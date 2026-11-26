@@ -8,6 +8,11 @@
      du document et on exécute les scripts de la page.
    - Firebase / Auth / i18n / thème restent chargés UNE seule fois :
      plus aucune ré-initialisation à chaque page.
+   - Après chaque échange de corps, un DOMContentLoaded « synthétique »
+     est émis : tous les scripts globaux (confirm, i18n, banner,
+     programmes, streak…) re-lient leurs comportements au nouveau DOM.
+   - Slot global window.__ARV_SPA_CLEAN__ : la page qui s'en sert pour
+     couper ses écouteurs temps réel (onSnapshot) quand on la quitte.
    - Prefetch : les pages sont téléchargées en silence (survol,
      appui, temps libre) → la navigation est déjà là quand on clique.
    - Repli total : le moindre problème → navigation classique, l'app
@@ -18,7 +23,7 @@
   if (window.__ARVEXA_SPA__) return;
   window.__ARVEXA_SPA__ = true;
 
-  var SPA_VERSION = 'v1.0';
+  var SPA_VERSION = 'v1.1';
   var MEM_MAX = 14;
 
   // Pages jamais interceptées (techniques / fallback)
@@ -27,10 +32,12 @@
   var SKIP_EXT_RE = /\.(pdf|png|jpe?g|gif|svg|webp|ico|css|js|json|zip|mp3|mp4|woff2?)$/i;
 
   var mem = new Map();          // url -> { text, ts }
-  var loadedSrcs = new Set();   // scripts src déjà présents dans ce document
+  var loadedSrcs = new Set();   // scripts src déjà exécutés dans ce document
   var spaStyles = [];           // éléments <style>/<link> posés par le moteur
   var inflight = null;          // AbortController de la navigation en cours
-  var currentKey = location.pathname + location.search;
+  var currentKey = normKey(location.pathname + location.search);
+
+  function normKey(url) { return String(url || '').split('#')[0]; }
 
   // ────────────────────────────────────────────────────────────────
   // Barre de progression (haut de l'écran)
@@ -99,7 +106,7 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.text();
     }).then(function (text) {
-      if (text && text.length > 200) memSet(url, text);
+      if (text && text.length > 200) memSet(normKey(url), text);
       return text;
     });
   }
@@ -207,6 +214,9 @@
 
   // ────────────────────────────────────────────────────────────────
   // Exécution des scripts du corps (dans l'ordre du document)
+  // ── v1.1 : les scripts avec src déjà exécutés dans la session sont
+  //    sautés (une seule exécution par script externe) ; leur (re)liaison
+  //    au nouveau DOM est assurée par le DOMContentLoaded synthétique.
   // ────────────────────────────────────────────────────────────────
   function runBodyScripts(container) {
     var scripts = container.querySelectorAll('script');
@@ -215,6 +225,12 @@
       chain = chain.then(function () {
         return new Promise(function (resolve) {
           try {
+            if (old.src) {
+              var abs = null;
+              try { abs = new URL(old.getAttribute('src'), location.href).href; } catch (e) {}
+              if (abs && loadedSrcs.has(abs)) { resolve(); return; } // déjà exécuté en session
+              if (abs) loadedSrcs.add(abs);
+            }
             var el = document.createElement('script');
             Array.prototype.forEach.call(old.attributes, function (a) { el.setAttribute(a.name, a.value); });
             if (old.src) {
@@ -234,37 +250,160 @@
   }
 
   // ────────────────────────────────────────────────────────────────
+  // Slot de nettoyage : la page qui quitte coupe ses écouteurs temps réel
+  // (la page pose window.__ARV_SPA_CLEAN__ = function(){ ...unsub... })
+  // ────────────────────────────────────────────────────────────────
+  function runCleanup() {
+    try {
+      if (typeof window.__ARV_SPA_CLEAN__ === 'function') window.__ARV_SPA_CLEAN__();
+    } catch (e) { /* jamais bloquer la navigation */ }
+    window.__ARV_SPA_CLEAN__ = null;
+  }
+
+  // ────────────────────────────────────────────────────────────────
+  // DOMContentLoaded synthétique : relance tous les scripts globaux
+  // (bindLogoutTriggers, applyContact, programmes.applyHome, banner,
+  // streak, boot analytics… enregistrés pendant le 1ᵉʳ chargement)
+  // ────────────────────────────────────────────────────────────────
+  function fireSyntheticDOMReady() {
+    // setTimeout(0) : garantit que les modules inline de la nouvelle page
+    // ont fini de s'évaluer (microtasks) avant l'émission de l'événement.
+    setTimeout(function () {
+      try {
+        document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
+      } catch (e) {}
+      try {
+        document.dispatchEvent(new CustomEvent('arvexa:after-spa-swap', { detail: { url: currentKey } }));
+      } catch (e) {}
+    }, 0);
+  }
+
+  // ────────────────────────────────────────────────────────────────
+  // ✅ v1.2.1 — Garde Firebase À L'EXÉCUTION.
+  // En SPA, le module d'une page se ré-exécute à chaque visite SANS
+  // rechargement du document : un 2ᵈ initializeApp(firebaseConfig) lève
+  // « app/duplicate-app » et un 2ᵈ initializeFirestore lève aussi — tout le
+  // script de la page meurt (plus de données chargées, page figée).
+  // Le moteur réécrit donc le code des modules de la page AVANT exécution :
+  //   - import getApps complété sur firebase-app.js ;
+  //   - = initializeApp(firebaseConfig) → getApps().find('[DEFAULT]') || initializeApp(...)
+  //   - initializeFirestore(app, {...}) → try/catch avec repli getFirestore(app)
+  //     + import getFirestore complété sur firebase-firestore.js.
+  // Idempotent : les pages déjà gardées en dur (v1.2) passent sans toucher.
+  // ────────────────────────────────────────────────────────────────
+  function escapeRegExp(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function patchSdkImport(text, fileSuffix, addName) {
+    var re = new RegExp('import\\s*\\{([^}]*)\\}\\s*from\\s*("[^"]*' + escapeRegExp(fileSuffix) + '")', 'g');
+    return text.replace(re, function (m, names, from) {
+      if (names.indexOf(addName) !== -1) return m; // déjà importé
+      var trimmed = names.replace(/\s+/g, ' ').trim();
+      return 'import { ' + (trimmed ? trimmed + ', ' : '') + addName + ' } from ' + from;
+    });
+  }
+
+  function guardInitializeFirestore(text) {
+    if (text.indexOf('initializeFirestore(') === -1) return text;
+    if (/catch\(_(spa|arvFs)\)/.test(text)) return text; // déjà gardé (v1.1 / v1.2)
+    var OPEN = 'initializeFirestore(';
+    var out = '';
+    var from = 0;
+    var guardCount = 0;
+    while (true) {
+      var idx = text.indexOf(OPEN, from);
+      if (idx === -1) { out += text.slice(from); break; }
+      // scan des parenthèses jusqu'au fermant de l'appel
+      var depth = 0;
+      var j = idx + OPEN.length - 1; // sur la parenthèse ouvrante
+      var end = -1;
+      for (; j < text.length; j++) {
+        var c = text.charAt(j);
+        if (c === '(') depth++;
+        else if (c === ')') { depth--; if (depth === 0) { end = j; break; } }
+      }
+      if (end === -1) { out += text.slice(from); break; } // appel mal formé : on ne touche pas
+      var call = text.slice(idx, end + 1);
+      out += text.slice(from, idx);
+      out += '(function(){try{return ' + call + '}catch(_arvFs){return getFirestore(app)}})()';
+      guardCount++;
+      from = end + 1;
+    }
+    if (guardCount) {
+      text = patchSdkImport(out, 'firebase-firestore.js', 'getFirestore');
+    }
+    return text;
+  }
+
+  function guardFirebase(doc) {
+    try {
+      Array.prototype.forEach.call(doc.querySelectorAll('script[type="module"]'), function (s) {
+        if (s.src) return; // auth-guard.js etc. : déjà gardés, module mis en cache
+        var code = s.textContent;
+        if (!code || (code.indexOf('initializeApp(') === -1 && code.indexOf('initializeFirestore(') === -1)) return;
+        var changed = false;
+        // 1) initializeApp(firebaseConfig) — garde anti app/duplicate-app
+        if (code.indexOf('initializeApp(firebaseConfig)') !== -1 && code.indexOf("getApps().find(a => a.name === '[DEFAULT]')") === -1) {
+          code = code.replace(/=\s*initializeApp\(firebaseConfig\)/g,
+            "= (getApps().find(a => a.name === '[DEFAULT]') || initializeApp(firebaseConfig))");
+          code = patchSdkImport(code, 'firebase-app.js', 'getApps');
+          changed = true;
+        }
+        // 2) initializeFirestore(app, {...}) — try/catch avec repli getFirestore(app)
+        var before = code;
+        code = guardInitializeFirestore(code);
+        if (code !== before) changed = true;
+        if (changed) s.textContent = code;
+      });
+    } catch (e) { /* jamais faire tomber la navigation à cause du patch */ }
+  }
+
+  // ────────────────────────────────────────────────────────────────
   // Échange du corps + initialisation
   // ────────────────────────────────────────────────────────────────
   var scrollMemory = {};
 
   function swap(doc, url, mode) {
     try { document.dispatchEvent(new CustomEvent('arvexa:before-spa-swap', { detail: { url: url } })); } catch (e) {}
+    runCleanup();
 
-    // mémoriser la position de la page qu'on quitte
+    // mémoriser la position de la page qu'on quitte (clé sans ancre)
     scrollMemory[currentKey] = window.scrollY || 0;
 
+    guardFirebase(doc);
     runHeadInline(doc);
     syncHead(doc);
 
     var newBody = document.importNode(doc.body, true);
+
+    // ✅ v1.1 — le splash n'est joué qu'au premier chargement de la
+    // session (marqueur « arvexa_splash_seen ») : dans une navigation SPA
+    // on est TOUJOURS en « retour de session » → on retire le splash du
+    // corps entrant avant insertion (zéro flash, jamais bloqué devant
+    // la page si un script oubliait de l'appeler).
+    try {
+      if (sessionStorage.getItem('arvexa_splash_seen') === '1') {
+        var sp = newBody.querySelector('#appSplash');
+        if (sp) sp.remove();
+      }
+    } catch (e) {}
+
     newBody.classList.add('arv-spa-enter');
     document.documentElement.replaceChild(newBody, document.body);
 
     document.title = doc.title || document.title;
 
-    currentKey = url.split('#')[0];
-    if (mode === 'pop' && scrollMemory[url] != null) {
-      window.scrollTo(0, scrollMemory[url]);
+    currentKey = normKey(url);
+    if (mode === 'pop' && scrollMemory[currentKey] != null) {
+      window.scrollTo(0, scrollMemory[currentKey]);
     } else {
       window.scrollTo(0, 0);
     }
 
     var done = runBodyScripts(newBody);
     setTimeout(function () { newBody.classList.remove('arv-spa-enter'); }, 300);
-    done.then(function () {
-      try { document.dispatchEvent(new CustomEvent('arvexa:after-spa-swap', { detail: { url: url } })); } catch (e) {}
-    });
+    done.then(function () { fireSyntheticDOMReady(); });
   }
 
   // ────────────────────────────────────────────────────────────────
@@ -276,7 +415,7 @@
     mode = mode || 'push';
     var token = ++navToken;
     var t0 = performance.now();
-    var fetchUrl = url.split('#')[0]; // ancre : pas de re-fetch, la page suffit
+    var fetchUrl = normKey(url); // ancre : pas de re-fetch, la page suffit
 
     var cached = memGet(fetchUrl);
     if (cached) {
@@ -300,7 +439,6 @@
         if (!doc.body) throw new Error('corps vide');
         if (mode === 'push') history.pushState({ arvspa: true }, '', url);
         swap(doc, url, mode);
-        // refresh silencieux du cache mémoire via le SW (déjà fait côté SW)
         console.info('[ARVEXA SPA]', fetchUrl, Math.round(performance.now() - t0) + 'ms');
       })
       .catch(function (err) {
@@ -348,7 +486,7 @@
   // Retour / avant du navigateur
   // ────────────────────────────────────────────────────────────────
   window.addEventListener('popstate', function () {
-    var url = location.pathname + location.search;
+    var url = normKey(location.pathname + location.search);
     if (url === currentKey) return;
     navigate(url, 'pop');
   });
@@ -385,11 +523,11 @@
   // les autres pages de l'app se téléchargent (une par une, tout doux)
   // ────────────────────────────────────────────────────────────────
   var IDLE_PAGES = [
-    '/marketplace.html', '/ambassadeur.html', '/progression.html', '/arv.html',
-    '/exam.html', '/exam-history.html', '/abonnement.html', '/notifications.html',
-    '/outils.html', '/calculatrice.html', '/mathmind.html', '/matiere.html',
-    '/chapitre.html', '/lecture.html', '/planificateur.html', '/quotidien.html',
-    '/tableau-periodique.html', '/formulaires.html', '/arv-progress.html', '/profil.html'
+    '/matiere.html', '/parcours.html', '/ma-journee.html', '/quotidien.html',
+    '/profil.html', '/exam.html', '/abonnement.html', '/notifications.html',
+    '/outils.html', '/classement.html', '/arv.html', '/lecture.html',
+    '/planificateur.html', '/exam-history.html', '/chapitre.html',
+    '/formulaires.html', '/arv-progress.html', '/tableau-periodique.html'
   ];
   function startIdlePrecache() {
     var conn = navigator.connection || {};
