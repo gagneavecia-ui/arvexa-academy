@@ -91,7 +91,7 @@
       width: 64px;
       height: 64px;
       border-radius: 16px;
-      background: linear-gradient(135deg, rgba(184, 134, 11, 0.15), rgba(184, 92, 58, 0.05));
+      background: linear-gradient(135deg, rgba(184, 134, 11, 0.15), rgba(184, 134, 11, 0.05));
       border: 1px solid rgba(184, 134, 11, 0.3);
       display: flex;
       align-items: center;

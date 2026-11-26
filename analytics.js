@@ -642,7 +642,7 @@ async function startTracking(uid) {
         flush().finally(() => {
           currentUid = null;
           if (flushTimer) clearInterval(flushTimer);
-          if (firstFlushTimer) clearInterval(firstFlushTimer);
+          if (firstFlushTimer) clearTimeout(firstFlushTimer);
           isStarted = false;
         });
       } catch (e) {}
