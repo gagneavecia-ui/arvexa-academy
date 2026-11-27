@@ -1653,6 +1653,11 @@
   };
   window.__arvexaPaintBadges = function () {
     var bsc = document.getElementById('badgesScroll');
+    /* ✅ v8.74-draft — porte « badges » fermée DÈS L'ENTRÉE de la
+       fonction : le bloc réalisations a été retiré de l'accueil (demande
+       du propriétaire) — sans #badgesScroll il n'y a plus rien à peindre,
+       mais la porte du splash doit se fermer quand même (idempotent). */
+    try { if (window.__arvexaReady) window.__arvexaReady('badges'); } catch (e) {}
     if (!bsc) return;
     var st = window.__arvexaBadgeStats();
     var items = bsc.querySelectorAll('.badge-item');
@@ -1791,17 +1796,14 @@
 
         <!-- ============================================================
              BLOC 4 — OUTILS
+             ✅ v8.74-draft — grille compressée à 3 outils sur UNE seule
+             ligne (demande du propriétaire : « tu supprimes formulaire,
+             calculatrice et l'assistant IA, donc tu alignes les trois
+             restants sur une seule ligne »). Les 3 outils retirés restent
+             accessibles via la page Outils et le menu latéral.
              ============================================================ -->
         <div class="section-title"><h3>🛠️ Outils & Ressources</h3></div>
         <div class="tools-grid" id="toolsGrid">
-          <a href="calculatrice.html" class="tool-card">
-            <div class="icon-badge"><i class="fas fa-calculator"></i></div>
-            <div class="name">Calculatrice</div>
-          </a>
-          <a href="formulaires.html" class="tool-card">
-            <div class="icon-badge"><i class="fas fa-square-root-variable"></i></div>
-            <div class="name">Formulaires</div>
-          </a>
           <a href="quotidien.html" class="tool-card">
             <div class="icon-badge"><i class="fas fa-bullseye"></i></div>
             <div class="name">Question du jour</div>
@@ -1814,31 +1816,13 @@
             <div class="icon-badge"><i class="fas fa-graduation-cap"></i></div>
             <div class="name">Résumé</div>
           </a>
-          <a href="arv.html" class="tool-card">
-            <div class="icon-badge"><i class="fas fa-comments"></i></div>
-            <div class="name">Chat IA</div>
-          </a>
         </div>
 
-        <!-- ============================================================
-             BLOC 5bis — RÉALISATIONS
-             ✅ v8.51a — LES 9 BADGES EN DUR : squelette statique fixé à la
-             page (icône + nom écrits dans le HTML), plus aucune liste
-             reconstruite au chargement — la peinture se limite à la classe
-             « unlocked » (moteur partagé __arvexaPaintBadges).
+        <!-- ✅ v8.74-draft — BLOC RÉALISATIONS retiré de l'accueil (demande
+             du propriétaire : « ta réalisation ça aussi tu supprimes ça »).
+             Le moteur de badges reste en tête de page et ferme la porte
+             « badges » du splash immédiatement (plus rien à peindre ici).
              ============================================================ -->
-        <div class="section-title"><h3>🏆 Tes réalisations</h3></div>
-        <div class="badges-scroll" id="badgesScroll" aria-label="Badges débloqués">
-          <div class="badge-item" data-badge="first"><div class="badge-coin">🧠</div><div class="badge-name">Premier résumé</div></div>
-          <div class="badge-item" data-badge="five"><div class="badge-coin">📚</div><div class="badge-name">5 sections résumées</div></div>
-          <div class="badge-item" data-badge="fifteen"><div class="badge-coin">🎓</div><div class="badge-name">15 sections résumées</div></div>
-          <div class="badge-item" data-badge="thirty"><div class="badge-coin">🏅</div><div class="badge-name">30 sections résumées</div></div>
-          <div class="badge-item" data-badge="subjects3"><div class="badge-coin">🗂️</div><div class="badge-name">3 matières explorées</div></div>
-          <div class="badge-item" data-badge="hour1"><div class="badge-coin">⏱️</div><div class="badge-name">1 heure d'étude</div></div>
-          <div class="badge-item" data-badge="hours5"><div class="badge-coin">💎</div><div class="badge-name">5 heures d'étude</div></div>
-          <div class="badge-item" data-badge="streak3"><div class="badge-coin">🔥</div><div class="badge-name">Série de 3 jours</div></div>
-          <div class="badge-item" data-badge="streak7"><div class="badge-coin">🚀</div><div class="badge-name">Série de 7 jours</div></div>
-        </div>
 
         <!-- ============================================================
              BLOC 5ter — AMBASSADEUR ARVEXA (✅ v8.55a)
@@ -1871,19 +1855,40 @@
 
         <!-- ============================================================
              BLOC 6 — AVIS
+             ✅ v8.74-draft — panneau d'avis ÉPHÉMÈRE sur l'accueil
+             (demande du propriétaire : « une fois confirmation que l'avis
+             a bien été envoyé le panneau disparaît, on le retrouve
+             uniquement dans le menu »). Flag persistant par appareil
+             « arvexa_avis_envoye » : posé à la confirmation d'envoi,
+             relu à chaque chargement — l'accès permanent reste le lien
+             « Donner mon avis » du menu latéral.
              ============================================================ -->
-        <div class="section-title"><h3>⭐ Ton avis compte</h3></div>
-        <div class="next-card avis-card">
-          <div class="badge"><i class="fas fa-star"></i> Aide-nous à nous améliorer</div>
-          <div class="title">Partage ton expérience</div>
-          <div class="message">
-            Ton avis est <strong>précieux</strong> pour nous aider à améliorer ARVEXA School.
-            Ça ne prend que 30 secondes et ça nous aide énormément !
+        <div id="avisHomeBlock">
+          <div class="section-title"><h3>⭐ Ton avis compte</h3></div>
+          <div class="next-card avis-card">
+            <div class="badge"><i class="fas fa-star"></i> Aide-nous à nous améliorer</div>
+            <div class="title">Partage ton expérience</div>
+            <div class="message">
+              Ton avis est <strong>précieux</strong> pour nous aider à améliorer ARVEXA School.
+              Ça ne prend que 30 secondes et ça nous aide énormément !
+            </div>
+            <button class="avis-btn-inline" id="avisBtnInline">
+              <i class="fas fa-star"></i> Donner mon avis
+            </button>
           </div>
-          <button class="avis-btn-inline" id="avisBtnInline">
-            <i class="fas fa-star"></i> Donner mon avis
-          </button>
         </div>
+        <script>
+          /* ✅ v8.74-draft — avis déjà envoyé sur cet appareil → le panneau
+             est retiré avant la première peinture (zéro flash). */
+          (function () {
+            try {
+              if (localStorage.getItem('arvexa_avis_envoye') === '1') {
+                var __blk = document.getElementById('avisHomeBlock');
+                if (__blk) __blk.style.display = 'none';
+              }
+            } catch (e) {}
+          })();
+        </script>
 
         <!-- ============================================================
              BLOC 7 — ABONNEMENT
@@ -3665,6 +3670,14 @@
         telegramSent ? 'Avis envoyé.' : 'Avis enregistré. Notification Telegram différée.',
         telegramSent ? 'success' : 'info'
       );
+      /* ✅ v8.74-draft — confirmation d'envoi affichée → le panneau d'avis
+         disparaît de l'accueil (flag persistant par appareil). Il reste
+         accessible uniquement via le lien « Donner mon avis » du menu. */
+      try {
+        localStorage.setItem('arvexa_avis_envoye', '1');
+        var __avisHome = document.getElementById('avisHomeBlock');
+        if (__avisHome) __avisHome.style.display = 'none';
+      } catch (e) {}
     } catch (error) {
       console.error('Erreur envoi avis:', error);
       showToast('Impossible d\'envoyer ton avis. Réessaie.', 'error');
