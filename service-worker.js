@@ -34,7 +34,7 @@
 // purgée et le précache repart sur le contenu frais.
 // ═══════════════════════════════════════════════════════════════════
 
-const SW_VERSION = 'arvexa-precache-v8.75-draft.1';
+const SW_VERSION = 'arvexa-precache-v8.75-draft.2';
 const CACHE_NAME = 'arvexa-pages-' + SW_VERSION;
 const META_CACHE = 'arvexa-meta-' + SW_VERSION;
 const REVALIDATE_MS = 10 * 60 * 1000; /* revalidation fond : 10 min */
@@ -225,7 +225,15 @@ async function handleGet(event, url) {
   let cache = null, meta = null;
   try { cache = await caches.open(CACHE_NAME); } catch (e) {}
   try { meta = await caches.open(META_CACHE); } catch (e) {}
-  const putReq = new Request(url.href, { method: 'GET' });
+  const req = event.request;
+  const isNav = (req.mode === 'navigate');
+  /* ✅ v8.75-draft.2 — la racine « / » (et /index.html) est servie depuis
+     l'entrée « index.html » du cache : hors ligne, la racine affiche
+     l'ACCUEIL au lieu du message de secours. */
+  const HOME_HREF = new URL('index.html', url.origin).href;
+  const keyHref = (isNav && (url.pathname === '/' || url.pathname === '/index.html'))
+    ? HOME_HREF : url.href;
+  const putReq = new Request(keyHref, { method: 'GET' });
   let cached = null;
   try { cached = cache ? await cache.match(putReq) : null; } catch (e) { cached = null; }
 
@@ -239,7 +247,7 @@ async function handleGet(event, url) {
           if (m) { const j = await m.json().catch(() => null); ts = (j && j.ts) || 0; }
         }
         if (Date.now() - ts > REVALIDATE_MS) {
-          const fresh = await fetch(url.href, { credentials: 'same-origin' }).catch(() => null);
+          const fresh = await fetch(keyHref, { credentials: 'same-origin' }).catch(() => null);
           if (fresh && fresh.ok) {
             if (cache) { try { await cache.put(putReq, fresh.clone()); } catch (e) {} }
             if (meta) { try { await meta.put(putReq, new Response(JSON.stringify({ ts: Date.now() }))); } catch (e) {} }
@@ -261,6 +269,15 @@ async function handleGet(event, url) {
     }
     return res;
   } catch (e) {
+    /* ✅ v8.75-draft.2 — navigation impossible (hors ligne) : filet de
+       sécurité — retombe sur l'ACCUEIL en cache plutôt qu'un message
+       brut, pour que l'élève ne reste jamais bloqué. */
+    if (isNav && cache) {
+      try {
+        const home = await cache.match(new Request(HOME_HREF, { method: 'GET' }));
+        if (home) return home;
+      } catch (e2) {}
+    }
     return new Response(
       'ARVEXA School — page non encore téléchargée sur cet appareil. Reconnecte-toi à Internet puis réessaie.',
       { status: 503, statusText: 'Offline', headers: { 'Content-Type': 'text/plain; charset=utf-8' } }
