@@ -2044,13 +2044,13 @@
   async function openExamDetail(examId) {
     var modal = $('detailModal');
     var content = $('detailModalContent');
+    /* ✅ v8.75 — chargement unifié ARVEXA (anneau doré), plus de squelette */
     content.innerHTML =
       '<div class="modal-body">' +
-      '<div class="skeleton skeleton-line" style="height:20px;width:60%;margin-bottom:14px;"></div>' +
-      '<div class="skeleton skeleton-line" style="height:14px;width:40%;margin-bottom:20px;"></div>' +
-      '<div class="skeleton skeleton-line" style="height:80px;margin-bottom:14px;"></div>' +
-      '<div class="skeleton skeleton-line" style="height:60px;margin-bottom:14px;"></div>' +
-      '<div class="skeleton skeleton-line" style="height:60px;"></div>' +
+      (window.ARVXLoader ? window.ARVXLoader.html('Chargement du détail…') :
+        '<div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:30px 10px">' +
+        '<div style="width:30px;height:30px;border-radius:50%;border:3px solid rgba(224,184,74,.18);border-top-color:#E0B84A;animation:arvxSpin 0.9s linear infinite"></div>' +
+        '<span style="font-size:12.5px;font-weight:600;color:var(--text-muted)">Chargement du détail…</span></div>') +
       '</div>';
     modal.classList.add('show');
 

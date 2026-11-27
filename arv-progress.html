@@ -3452,20 +3452,17 @@ function showToast(message, type = 'info', duration = 3000) {
 }
 
 function showLoadingState(el, text = 'Chargement...') {
-  /* ✅ v8.71a — plus aucun spinner : un squelette fidèle inline (la vraie
-     structure de la vue) pendant que les données arrivent. */
-  const ligne = '<span style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="b" style="height:11px;width:58%"></span><span class="b" style="height:9px;width:38%"></span></span>';
-  const carte = '<span class="ico" style="width:38px;height:38px;border-radius:12px"></span>' + ligne;
-  let html = '<div class="arv-sk arv-sk-arvp" style="max-width:none;padding:0;gap:10px">';
-  if (String(el.id || '').indexOf('notebooks') !== -1) {
-    html += '<div class="c stat"><span class="b" style="height:12px;width:40%"></span><div class="metrics"><span class="b"></span><span class="b"></span><span class="b"></span></div><span class="b" style="height:90px;border-radius:10px"></span></div>'
-      + '<span class="b" style="height:46px;border-radius:14px"></span>'
-      + '<div class="subjects">' + ('<div class="c scard">' + carte + '</div>').repeat(3) + '</div>';
+  /* ✅ v8.75 — plus aucun squelette : chargement unifié ARVEXA (anneau
+     doré + label). Le contenu peint ensuite arrive en fondu montant. */
+  const label = text || 'Chargement…';
+  if (window.ARVXLoader) {
+    el.innerHTML = window.ARVXLoader.html(label);
   } else {
-    html += ('<div class="c row">' + carte + '</div>').repeat(4);
+    el.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:36px 16px;color:var(--text-muted)">' +
+      '<div style="width:30px;height:30px;border-radius:50%;border:3px solid rgba(224,184,74,.18);border-top-color:#E0B84A;animation:arvxSpin 0.9s linear infinite"></div>' +
+      '<span style="font-size:12.5px;font-weight:600">' + label + '</span></div>' +
+      '<style>@keyframes arvxSpin{to{transform:rotate(360deg)}}</style>';
   }
-  html += '</div>';
-  el.innerHTML = html;
 }
 
 function showGeneratingState(el, profile) {
@@ -3506,6 +3503,7 @@ function showGeneratingState(el, profile) {
       </p>
     </div>
   `;
+  try { if (window.ARVXLoader) window.ARVXLoader.animateIn(el); } catch (e) {}
 
   let currentStep = 1;
   const interval = setInterval(() => {
@@ -3528,6 +3526,7 @@ function showEmptyState(el, icon, title, message) {
       <p>${escapeHtml(message)}</p>
     </div>
   `;
+  try { if (window.ARVXLoader) window.ARVXLoader.animateIn(el); } catch (e) {}
 }
 
 // ✅ v4.13 — actions légères (lecture/écriture directe, SANS IA) : sur un 429
@@ -4176,6 +4175,8 @@ function paintDashboard(data) {
 
       ${activityHtml}
     `;
+    /* ✅ v8.75 — apparition animée du cahier peint (fluidité) */
+    try { if (window.ARVXLoader) window.ARVXLoader.animateIn(el); } catch (e) {}
 
     /* ✅ v8.53a — l'animation de tracé ne tourne qu'à la PREMIÈRE peinture
        (exactement UNE actualisation animée par chargement) ; les peintures
@@ -4286,6 +4287,8 @@ async function renderNotebookView(params) {
         </button>
       </div>
     `;
+    /* ✅ v8.75 — apparition animée du contenu peint (fluidité) */
+    try { if (window.ARVXLoader) window.ARVXLoader.animateIn(el); } catch (e) {}
 
     el.querySelectorAll('[data-chapter]').forEach((item) => {
       const chapterId = item.dataset.chapter;
@@ -4406,6 +4409,8 @@ async function renderChapterView(params) {
         </button>
       </div>
     `;
+    /* ✅ v8.75 — apparition animée du contenu peint (fluidité) */
+    try { if (window.ARVXLoader) window.ARVXLoader.animateIn(el); } catch (e) {}
 
     el.querySelectorAll('[data-section]').forEach((item) => {
       const sectionId = item.dataset.section;
@@ -5129,6 +5134,8 @@ async function renderSectionView(params) {
         </div>
       </div>` : '')}
     `;
+    /* ✅ v8.75 — apparition animée de la section peinte (fluidité) */
+    try { if (window.ARVXLoader) window.ARVXLoader.animateIn(el); } catch (e) {}
 
     const container = $('analysisContainer');
     // ✅ v8.48a — signature de complétion : « complete » si explication + parties
@@ -5953,6 +5960,8 @@ async function renderLessonView(params) {
 
       ${sectionsHtml}
     `;
+    /* ✅ v8.75 — apparition animée de la leçon peinte (fluidité) */
+    try { if (window.ARVXLoader) window.ARVXLoader.animateIn(el); } catch (e) {}
 
     $('goToExamLessonBtn')?.addEventListener('click', function () {
       var subj = $('goToExamLessonBtn').dataset.subject;

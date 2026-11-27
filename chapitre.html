@@ -1573,9 +1573,15 @@
 function loadManifest() {
   window.ARVSkel && ARVSkel.gate('manifest');
   const container = document.getElementById('cardsView');
-container.innerHTML = '<div class="arv-sk arv-sk-chap" style="max-width:none;padding:0;gap:10px">'
-    + '<div class="c part"><span class="ico"></span><span style="flex:1;display:flex;flex-direction:column;gap:7px"><span class="b" style="height:12px;width:58%"></span><span class="b" style="height:9px;width:42%"></span></span></div>'.repeat(4)
-    + '</div>';
+  /* ✅ v8.75 — chargement unifié ARVEXA (anneau doré), plus de squelette */
+  if (window.ARVXLoader) {
+    window.ARVXLoader.show(container, 'Chargement de la matière…');
+  } else {
+    container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:36px 16px;color:var(--text-muted)">' +
+      '<div style="width:30px;height:30px;border-radius:50%;border:3px solid rgba(224,184,74,.18);border-top-color:#E0B84A;animation:arvxSpin 0.9s linear infinite"></div>' +
+      '<span style="font-size:12.5px;font-weight:600">Chargement de la matière…</span></div>' +
+      '<style>@keyframes arvxSpin{to{transform:rotate(360deg)}}</style>';
+  }
 
   // ⚡ Charger le fichier unique de la matière
   const manifestPath = 'cours/' + subjectKey + '.json';

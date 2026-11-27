@@ -3580,23 +3580,16 @@ function showToast(message, type = 'success') {
 
 function renderSkeleton(count = 4) {
 
-  let html = `<div class="skeleton-category"></div>`;
-
-  for (let i = 0; i < count; i++) {
-
-    html += `<div class="skeleton-card">
-
-      <div class="skeleton-header"><div class="skeleton-line title"></div><div class="skeleton-icon"></div></div>
-
-      <div class="skeleton-line formula"></div>
-
-      <div class="skeleton-line meta"></div>
-
-    </div>`;
-
+  /* ✅ v8.75 — chargement unifié ARVEXA (anneau doré), plus de squelette */
+  if (window.ARVXLoader) {
+    contentEl.innerHTML = window.ARVXLoader.html('Chargement des formules…');
+  } else {
+    contentEl.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:36px 16px">' +
+      '<div style="width:30px;height:30px;border-radius:50%;border:3px solid rgba(224,184,74,.18);border-top-color:#E0B84A;animation:arvxSpin 0.9s linear infinite"></div>' +
+      '<span style="font-size:12.5px;font-weight:600;color:var(--text-muted)">Chargement des formules…</span></div>' +
+      '<style>@keyframes arvxSpin{to{transform:rotate(360deg)}}</style>';
   }
-
-  contentEl.innerHTML = html;
 
 }
 

@@ -3737,15 +3737,12 @@ function showArvPdfError(pdfPath) {
   `;
   const retry = document.getElementById('arvPdfRetry');
   if (retry) retry.addEventListener('click', () => {
-    // ✅ v5.3 — skeleton + libellé « cours » (plus de spinner « PDF »)
-    status.innerHTML = `
-      <div class="arv-pdf-skel" aria-hidden="true">
-        <div class="arv-pdf-skel-page"><span class="arv-pdf-skel-line t"></span><span class="arv-pdf-skel-line l1"></span><span class="arv-pdf-skel-line l3"></span><span class="arv-pdf-skel-line l5"></span></div>
-        <div class="arv-pdf-skel-page"><span class="arv-pdf-skel-line t"></span><span class="arv-pdf-skel-line l1"></span><span class="arv-pdf-skel-line l2"></span><span class="arv-pdf-skel-line l4"></span><span class="arv-pdf-skel-line l5"></span></div>
-        <div class="arv-pdf-skel-page"><span class="arv-pdf-skel-line t"></span><span class="arv-pdf-skel-line l2"></span><span class="arv-pdf-skel-line l3"></span><span class="arv-pdf-skel-line l5"></span></div>
-      </div>
-      <p>Chargement du cours…</p>
-    `;
+    // ✅ v8.75 — chargement unifié ARVEXA (anneau doré), plus de squelette
+    status.innerHTML = window.ARVXLoader
+      ? window.ARVXLoader.html('Chargement du cours…')
+      : '<div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:30px 10px">' +
+        '<div style="width:30px;height:30px;border-radius:50%;border:3px solid rgba(224,184,74,.18);border-top-color:#E0B84A;animation:arvxSpin 0.9s linear infinite"></div>' +
+        '<p>Chargement du cours…</p></div>';
     openArvPdf(pdfPath, pdfPath);
   });
 }

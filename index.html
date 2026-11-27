@@ -1178,16 +1178,14 @@
        (le SEUL état de chargement : les données arrivent progressivement,
         la page elle-même reste fixe)
        ============================================================ */
-    .profile-skeleton {
-      display: inline-block; width: 72px; height: 0.9em;
-      border-radius: 999px; background: rgba(224,184,74,0.18);
-      animation: profilePulse 1.2s ease-in-out infinite;
-      vertical-align: middle;
-    }
-    .header .profile-skeleton { width: 54px; height: 0.8em; }
-    @keyframes profilePulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    /* ✅ v8.75 — plus de squelette : points de chargement ARVEXA (arvx-dots) */
+    .arvx-name-dots { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; }
+    .arvx-name-dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--accent-bright, #E0B84A); animation: profilePulse 1.2s ease-in-out infinite; }
+    .arvx-name-dots i:nth-child(2) { animation-delay: 0.15s; }
+    .arvx-name-dots i:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes profilePulse { 0%, 100% { opacity: 0.35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-2px); } }
     @media (prefers-reduced-motion: reduce) {
-      .profile-skeleton { animation: none; opacity: 0.6; }
+      .arvx-name-dots i { animation: none; opacity: 0.6; }
     }
 
     /* ============================================================
@@ -2110,7 +2108,7 @@
       var ge = $('greetingEmoji'); if (ge) ge.textContent = g.e;
       var hg = $('heroGreeting'); if (hg) hg.textContent = g.t;
       var hn = $('heroName'); if (hn) hn.textContent = name;
-      var sk = document.querySelectorAll('.profile-skeleton');
+      var sk = document.querySelectorAll('.profile-skeleton, .arvx-name-dots');
       for (var i = 0; i < sk.length; i++) sk[i].remove();
 
       var sub = snap.sub;
@@ -2802,9 +2800,11 @@
       if (!el) return;
       el.classList.add('loading');
       el.textContent = '';
+      /* ✅ v8.75 — points de chargement ARVEXA (plus de squelette) */
       const sk = document.createElement('span');
-      sk.className = 'profile-skeleton';
+      sk.className = 'arvx-name-dots';
       sk.setAttribute('aria-label', 'Chargement du profil');
+      sk.innerHTML = '<i></i><i></i><i></i>';
       el.appendChild(sk);
     });
   }
