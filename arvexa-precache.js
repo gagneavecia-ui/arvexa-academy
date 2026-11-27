@@ -31,6 +31,8 @@
   var FLAG = 'arvexa_precache_done';
   var FORCE_MS = 25000;      /* filet : jamais enfermé plus de 25 s */
   var BATCH = 4;             /* pages téléchargées en parallèle */
+  var FETCH_TIMEOUT_MS = 12000; /* chaque page : 12 s max, puis reprise */
+  var PASSES = 3;            /* jusqu'à 3 passages pour tout télécharger */
 
   /* Toutes les pages HTML du site (mêmes fichiers que le SW sert ensuite) */
   var PAGES = [
@@ -119,26 +121,50 @@
     } catch (e) {}
   }
 
-  /* ── Téléchargement complet des pages (via le SW → cache) ── */
+  /* ── Téléchargement complet des pages (via le SW → cache) ──
+     ✅ v8.75-draft.5 — robuste : timeout par page + reprises. Le flag
+     n'est posé QUE quand TOUTES les pages sont réellement en cache. */
+  async function fetchOne(u) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, FETCH_TIMEOUT_MS);
+      try {
+        const r = await fetch(u, { cache: 'reload', credentials: 'same-origin', signal: ctrl.signal });
+        clearTimeout(timer);
+        if (r.ok) return true;
+      } catch (e) { /* timeout ou réseau : on retente */ }
+      clearTimeout(timer);
+      await new Promise(function (res) { setTimeout(res, 400 * (attempt + 1)); });
+    }
+    return false;
+  }
+
   async function precacheAll() {
-    var cur = 0, total = PAGES.length, failed = 0;
-    var i = 0;
-    async function worker() {
-      while (i < PAGES.length) {
-        var u = PAGES[i++];
-        try {
-          const r = await fetch(u, { cache: 'reload', credentials: 'same-origin' });
-          if (!r.ok) failed++;
-        } catch (e) { failed++; }
-        cur++;
-        setProgress(cur, total);
+    var total = PAGES.length;
+    var pending = PAGES.slice();
+    var doneCount = 0, failed = [];
+    for (var pass = 1; pass <= PASSES && pending.length; pass++) {
+      var i = 0;
+      async function worker() {
+        while (i < pending.length) {
+          var u = pending[i++];
+          var ok = await fetchOne(u);
+          if (ok) doneCount++; else failed.push(u);
+          setProgress(doneCount, total);
+        }
+      }
+      var ws = [];
+      for (var k = 0; k < BATCH; k++) ws.push(worker());
+      await Promise.all(ws);
+      /* les pages non passées sont retentées au passage suivant */
+      pending = failed.slice();
+      failed = [];
+      if (pending.length && pass < PASSES) {
+        await new Promise(function (res) { setTimeout(res, 600); });
       }
     }
-    var ws = [];
-    for (var k = 0; k < BATCH; k++) ws.push(worker());
-    await Promise.all(ws);
-    /* succès si tout est passé ; sinon on retentera à la prochaine visite */
-    if (failed === 0) markDone();
+    /* succès si TOUT est passé ; sinon on retentera à la prochaine visite */
+    if (pending.length === 0) markDone();
     else settle();
     /* toast montré APRÈS la révélation du bureau (splash dissipé) */
     setTimeout(showToastFast, 1700);
