@@ -12,7 +12,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
-<script src="theme.js"></script><script src="arvexa-loading-cap.js" defer></script><script>/* ✅ v8.67a — retours de session : l'écran de chargement de l'accueil ne se montre JAMAIS (premier chargement uniquement, demande du propriétaire). Marque posée AVANT la 1ʳᵉ peinture. */try{if(sessionStorage.getItem('arvexa_splash_seen')==='1')document.documentElement.classList.add('arv-return')}catch(e){}</script><script src="arvexa-soon.js" defer></script><script src="arvexa-i18n.js" defer></script><script src="arvexa-menu.js" defer></script><!-- ⚡ v8.60a — menu instantané, n'attend jamais Firebase -->
+<script src="theme.js"></script><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script>/* ✅ v8.67a — retours de session : l'écran de chargement de l'accueil ne se montre JAMAIS (premier chargement uniquement, demande du propriétaire). Marque posée AVANT la 1ʳᵉ peinture. */try{if(sessionStorage.getItem('arvexa_splash_seen')==='1')document.documentElement.classList.add('arv-return')}catch(e){}</script><script src="arvexa-soon.js" defer></script><script src="arvexa-i18n.js" defer></script><script src="arvexa-menu.js" defer></script><!-- ⚡ v8.60a — menu instantané, n'attend jamais Firebase -->
 <script src="arvexa-sync.js" defer></script><!-- ✅ v8.0 sync Firebase des progressions (par compte) -->
   <meta name="description" content="ARVEXA School - Tableau de bord">
   <link rel="manifest" href="manifest.json">
@@ -24,6 +24,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <script src="analytics.js"></script>
   <script src="register-sw.js" defer></script>
+  <script src="arvexa-precache.js" defer></script><!-- ✅ v8.75 — téléchargement complet à la 1ʳᵉ visite : le bureau n'est présenté qu'après -->
 
   <script src="register-fcm-sw.js" defer></script>
   <script src="bac-date.js"></script>
@@ -253,35 +254,53 @@
     .subject-chip .subject-chapters.has-progress { color: var(--accent-bright); font-weight: 600; }
 
     /* ============================================================
-       OUTILS
+       OUTILS — ✅ v8.75-draft : cartes redessinées (dorées, plus grandes,
+       avec descriptions) — 3 sur une ligne, sans débordement
        ============================================================ */
     .tools-grid {
       display: grid; grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 12px;
     }
     .tool-card {
-      background: var(--bg-card); backdrop-filter: blur(10px);
-      border: 1px solid var(--card-border); border-radius: 16px;
-      padding: 16px 8px; text-align: center; transition: var(--transition);
+      background: linear-gradient(160deg, rgba(224,184,74,0.10), rgba(var(--rgb-card), 0.72) 58%);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(224, 184, 74, 0.30); border-radius: 18px;
+      padding: 16px 8px 14px; text-align: center; transition: var(--transition);
       text-decoration: none; color: var(--text-light);
       display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 6px; min-height: 88px;
+      justify-content: flex-start; gap: 7px; min-height: 118px;
+      position: relative; overflow: hidden;
     }
+    .tool-card::before {
+      /* halo doré au survol */
+      content: ''; position: absolute; left: -20%; right: -20%; top: -45%;
+      height: 95%; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(224,184,74,0.18), transparent);
+      opacity: 0; transition: opacity .35s ease; pointer-events: none;
+    }
+    .tool-card:hover::before { opacity: 1; }
     .tool-card:hover {
-      border-color: rgba(224, 184, 74, 0.22); transform: translateY(-3px);
-      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+      border-color: rgba(224, 184, 74, 0.5); transform: translateY(-3px);
+      box-shadow: 0 10px 34px rgba(184,134,11,0.24);
     }
     .tool-card:active { transform: scale(0.97); }
     .tool-card .icon-badge {
-      width: 36px; height: 36px; border-radius: 10px;
+      width: 48px; height: 48px; border-radius: 14px;
       display: flex; align-items: center; justify-content: center;
-      background: rgba(184, 134, 11, 0.08); color: var(--accent-bright);
-      font-size: 15px; transition: var(--transition);
+      background: linear-gradient(135deg, rgba(184,134,11,0.20), rgba(224,184,74,0.10));
+      border: 1px solid rgba(224,184,74,0.24);
+      color: var(--accent-bright);
+      font-size: 19px; transition: var(--transition);
     }
     .tool-card:hover .icon-badge {
-      background: rgba(184, 134, 11, 0.15);
+      background: linear-gradient(135deg, rgba(184,134,11,0.32), rgba(224,184,74,0.20));
+      transform: scale(1.06);
     }
-    .tool-card .name { font-size: clamp(11px, 1.1vw, 12px); font-weight: 600; }
+    .tool-card .name { font-size: clamp(12px, 1.2vw, 13.5px); font-weight: 700; letter-spacing: 0.01em; }
+    .tool-card .desc {
+      font-size: clamp(10px, 1vw, 11px); color: var(--text-muted);
+      line-height: 1.35; max-width: 100%;
+    }
 
     /* ============================================================
        AVIS / ABONNEMENT
@@ -1240,10 +1259,11 @@
       .subjects-grid { gap: 8px; }
       .subject-chip { padding: 12px; }
       .subject-chip .icon-badge { width: 34px; height: 34px; font-size: 14px; }
-      .tools-grid { gap: 6px; }
-      .tool-card { padding: 12px 6px; min-height: 76px; }
-      .tool-card .icon-badge { width: 30px; height: 30px; font-size: 13px; }
-      .tool-card .name { font-size: 10px; }
+      .tools-grid { gap: 8px; }
+      .tool-card { padding: 14px 6px 12px; min-height: 108px; }
+      .tool-card .icon-badge { width: 42px; height: 42px; font-size: 17px; }
+      .tool-card .name { font-size: 11px; }
+      .tool-card .desc { font-size: 9.5px; }
       .header .header-actions button { width: 32px; height: 32px; font-size: 13px; }
       .next-card .title { font-size: 16px; }
       .next-card .message { font-size: 13px; }
@@ -1258,10 +1278,11 @@
     @media (max-width: 480px) {
       .container { padding: 10px 10px 16px; }
       .subjects-grid { grid-template-columns: 1fr 1fr; }
-      .tools-grid { grid-template-columns: repeat(3, 1fr); gap: 5px; }
-      .tool-card { padding: 10px 4px; min-height: 68px; border-radius: 10px; }
-      .tool-card .icon-badge { width: 28px; height: 28px; font-size: 12px; }
-      .tool-card .name { font-size: 9px; }
+      .tools-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .tool-card { padding: 12px 4px 10px; min-height: 100px; border-radius: 14px; }
+      .tool-card .icon-badge { width: 38px; height: 38px; font-size: 15px; border-radius: 12px; }
+      .tool-card .name { font-size: 10px; }
+      .tool-card .desc { font-size: 9px; }
       .header .greeting { font-size: 11px; }
       .card { padding: 14px; }
       .section-title { margin: 18px 0 8px; }
@@ -1282,10 +1303,11 @@
     }
 
     @media (max-width: 360px) {
-      .tools-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; }
-      .tool-card { padding: 8px 2px; min-height: 60px; border-radius: 10px; }
-      .tool-card .icon-badge { width: 24px; height: 24px; font-size: 11px; border-radius: 8px; }
-      .tool-card .name { font-size: 8px; }
+      .tools-grid { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+      .tool-card { padding: 10px 3px 9px; min-height: 94px; border-radius: 12px; }
+      .tool-card .icon-badge { width: 32px; height: 32px; font-size: 13px; border-radius: 10px; }
+      .tool-card .name { font-size: 9px; }
+      .tool-card .desc { font-size: 8.5px; line-height: 1.25; }
       .avis-star { font-size: 24px; gap: 4px; }
       .arvexa-confirm-modal { padding: 22px 18px 18px; }
     }
@@ -1468,10 +1490,13 @@
       setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 600);
     }
     /* ✅ v8.51a — PORTES « DONNÉES COMPLÈTES ». __arvexaReady('profile' |
-       'badges' | 'parcours') est appelé par chaque sous-système QUAND sa
-       peinture est terminée ; le splash ne sort que les trois fermées. */
-    var G = window.__ARVEXA_GATES__ = { profile: false, badges: false, parcours: false, __out: false };
-    function gatesDone() { return G.profile && G.badges && G.parcours; }
+       'badges' | 'parcours' | 'precache') est appelé par chaque sous-système
+       QUAND sa peinture est terminée ; le splash ne sort que les quatre
+       fermées. ✅ v8.75 — la porte 'precache' (arvexa-precache.js) reste
+       fermée tant que le téléchargement complet des pages n'est pas fini
+       (1ʳᵉ visite) : le bureau n'est présenté qu'après. */
+    var G = window.__ARVEXA_GATES__ = { profile: false, badges: false, parcours: false, precache: false, __out: false };
+    function gatesDone() { return G.profile && G.badges && G.parcours && G.precache; }
     function tryDismiss() {
       var sp = document.getElementById('appSplash');
       if (!sp || !gatesDone()) return;
@@ -1493,13 +1518,22 @@
       if (!sp || G.__out) return;
       G.__out = true;
       if (!gatesDone()) {
-        /* ✅ v8.51a — filet : au bout de 6 s on laisse entrer quoi qu'il
-           arrive (données partielles acceptées plutôt qu'écran bloqué). */
+        /* ✅ v8.51a — filet : au bout de 6 s on prépare l'entrée quoi qu'il
+           arrive (données partielles acceptées plutôt qu'écran bloqué).
+           ✅ v8.75 — la porte 'precache' a son PROPRE filet (25 s, géré par
+           arvexa-precache.js) : le téléchargement complet prime. Filet
+           absolu à 30 s si le script de précachage n'a jamais pu charger. */
         setTimeout(function () {
           if (!gatesDone()) { G.profile = G.badges = G.parcours = true; }
           try { document.documentElement.classList.add('ready'); } catch (e) {}
-          removeSplash(document.getElementById('appSplash'));
+          tryDismiss();
         }, GATES_FORCE_MS);
+        setTimeout(function () {
+          if (!gatesDone()) { G.precache = true; }
+          try { document.documentElement.classList.add('ready'); } catch (e) {}
+          removeSplash(document.getElementById('appSplash'));
+        }, 30000);
+        return;
       }
       tryDismiss();
     };
@@ -1686,12 +1720,11 @@
     <a href="index.html" class="logo">ARVEX<span>A School</span></a>
     <nav class="nav">
       <a href="index.html" class="active"><i class="fas fa-home"></i> Accueil</a>
-      <a href="progression.html"><i class="fas fa-chart-line"></i> Progression</a>
       <a href="profil.html"><i class="fas fa-user"></i> Mon profil</a>
+      <a href="progression.html"><i class="fas fa-chart-line"></i> Progression</a>
       <a href="abonnement.html"><i class="fas fa-crown"></i> Mon abonnement</a>
       <a href="notifications.html"><i class="fas fa-bell"></i> Notifications</a>
       <a href="arv-progress.html"><i class="fas fa-graduation-cap"></i> Résumé</a>
-      <a href="outils.html"><i class="fas fa-toolbox"></i> Outils</a>
       <a href="marketplace.html"><i class="fas fa-store"></i> Marketplace</a>
       <div class="nav-divider"></div>
       <a href="#" class="avis-link" id="avisLinkSidebar">
@@ -1795,24 +1828,28 @@
         <!-- ============================================================
              BLOC 4 — OUTILS
              ✅ v8.74-draft — grille compressée à 3 outils sur UNE seule
-             ligne (demande du propriétaire : « tu supprimes formulaire,
-             calculatrice et l'assistant IA, donc tu alignes les trois
-             restants sur une seule ligne »). Les 3 outils retirés restent
-             accessibles via la page Outils et le menu latéral.
+             ligne. ✅ v8.75-draft — nouveau titre + cartes redessinées
+             (demande du propriétaire : « change le nom par quelque chose
+             qui montre que c'est ici que les solutions se trouvent » +
+             « améliore l'apparence et la grandeur mais stabilise bien
+             sur la page sans déborder »).
              ============================================================ -->
-        <div class="section-title"><h3>🛠️ Outils & Ressources</h3></div>
+        <div class="section-title"><h3>✨ Tes solutions sont ici</h3></div>
         <div class="tools-grid" id="toolsGrid">
           <a href="quotidien.html" class="tool-card">
             <div class="icon-badge"><i class="fas fa-bullseye"></i></div>
             <div class="name">Question du jour</div>
+            <div class="desc">Ta dose quotidienne</div>
           </a>
           <a href="exam.html" class="tool-card">
             <div class="icon-badge"><i class="fas fa-stopwatch"></i></div>
             <div class="name">Épreuves</div>
+            <div class="desc">Concours &amp; examens blancs</div>
           </a>
           <a href="arv-progress.html" class="tool-card">
             <div class="icon-badge"><i class="fas fa-graduation-cap"></i></div>
             <div class="name">Résumé</div>
+            <div class="desc">Toutes les matières résumées</div>
           </a>
         </div>
 
@@ -3975,6 +4012,43 @@
   function initAuthGuard(onAuthenticated) {
     if (authUnsubscribe) return;
 
+    /* ✅ v8.75 — STABILISATEUR DE SESSION (déconnexions légères corrigées) :
+       après résolution, un null passager de Firebase (raté de
+       rafraîchissement de token, micro-coupure réseau, défilement rapide
+       entre les pages) ne déconnecte PLUS l'élève. On sonde
+       auth.currentUser chaque seconde pendant 15 s — la session revient
+       dans la quasi-totalité des cas. Une déconnexion DÉLIBÉRÉE
+       (window.__ARVEXA_LOGGING_OUT, posée par arvexa-confirm.js) éjecte
+       tout de suite, comme demandé. */
+    let looseTimer = null;
+    function stabilizeLooseSession() {
+      try { if (window.__ARVEXA_LOGGING_OUT) { ejectNow(); return; } } catch (e) {}
+      if (looseTimer) return;
+      let tries = 0;
+      looseTimer = setInterval(() => {
+        tries++;
+        const u = auth.currentUser;
+        if (u) {
+          clearInterval(looseTimer); looseTimer = null;
+          currentUid = u.uid;
+          saveSession(u);
+          onAuthenticated(u);
+          return;
+        }
+        if (tries >= 15) {
+          clearInterval(looseTimer); looseTimer = null;
+          ejectNow();
+        }
+      }, 1000);
+    }
+    function ejectNow() {
+      if (looseTimer) { clearInterval(looseTimer); looseTimer = null; }
+      currentUid = null;
+      lastSnapshotUid = null;
+      clearSession();
+      redirectToLogin();
+    }
+
     authUnsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) {
         if (authGraceTimer) { clearTimeout(authGraceTimer); authGraceTimer = null; }
@@ -4018,10 +4092,9 @@
         return;
       }
 
-      currentUid = null;
-      lastSnapshotUid = null;
-      clearSession();
-      redirectToLogin();
+      /* ✅ v8.75 — après résolution : null passager → stabilisation
+         (15 s) au lieu d'une éjection immédiate. */
+      stabilizeLooseSession();
     });
   }
 

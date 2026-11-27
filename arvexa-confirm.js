@@ -352,6 +352,10 @@
   const SESSION_KEYS_SESSION = ['arvexa_session', 'redirectAfterLogin', 'redirectAfterAuth'];
 
   async function performStandardLogout() {
+    /* ✅ v8.75 — flag global : les gardes de session (auth-guard.js, index,
+       profil…) voient qu'une déconnexion DÉLIBÉRÉE est en cours et ne
+       relancent plus la stabilisation (aucune reconnexion automatique). */
+    try { window.__ARVEXA_LOGGING_OUT = true; } catch (e) {}
     SESSION_KEYS_LOCAL.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
     SESSION_KEYS_SESSION.forEach((k) => { try { sessionStorage.removeItem(k); } catch (e) {} });
     try {

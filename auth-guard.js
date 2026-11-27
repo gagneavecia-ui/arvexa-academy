@@ -101,6 +101,9 @@ export async function requireAuth({
   let lastKnownUid = null;
   let looseTimer = null;
   const stabilizeLooseSession = () => {
+    /* ✅ v8.75 — déconnexion DÉLIBÉRÉE (arvexa-confirm.js) : ne JAMAIS
+       stabiliser ni recharger — l'élève veut partir, on le laisse partir. */
+    try { if (window.__ARVEXA_LOGGING_OUT) return; } catch (e) {}
     if (looseTimer) return;
     let tries = 0;
     looseTimer = setInterval(() => {
@@ -169,6 +172,7 @@ export async function requireAuth({
           } catch (e) {}
         }
       } else if (lastKnownUid) {
+        try { if (window.__ARVEXA_LOGGING_OUT) return; } catch (e0) {}
         stabilizeLooseSession();
       }
       return;

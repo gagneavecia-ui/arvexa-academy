@@ -14,7 +14,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
-<script src="theme.js"></script><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-sidebar.js" defer></script><!-- ✅ v8.62a — menu latéral unifié --><script src="arvexa-i18n.js" defer></script>
+<script src="theme.js"></script><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-sidebar.js" defer></script><!-- ✅ v8.62a — menu latéral unifié --><script src="arvexa-i18n.js" defer></script>
 <script src="arvexa-sync.js" defer></script><!-- ✅ v8.0 sync Firebase des progressions (par compte) -->
   <meta name="description" content="ARVEXA School - Chapitre">
   <link rel="manifest" href="manifest.json">
@@ -59,7 +59,9 @@
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     html { scroll-behavior: smooth; width: 100%; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+
     body {
       font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
       background: var(--bg-dark);
@@ -85,7 +87,9 @@
       position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: -1;
       opacity: 0.12;
     }
+
     .glow-1 { width: 300px; height: 300px; background: rgba(184, 134, 11, 0.20); top: -80px; right: -80px; }
+
     .glow-2 { width: 180px; height: 180px; background: rgba(184,134,11,0.06); bottom: 0; left: 0; }
 
     /* ============================================================
@@ -102,6 +106,7 @@
       gap: 12px;
       min-height: 60px;
     }
+
     .header::after {
       content: '';
       position: absolute;
@@ -109,7 +114,9 @@
       background: linear-gradient(90deg, transparent, rgba(224, 184, 74, 0.35), transparent);
       pointer-events: none;
     }
+
     .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+
     .brand-mark {
       display: inline-flex;
       align-items: baseline;
@@ -122,16 +129,19 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
+
     .brand-mark span {
       color: var(--accent-bright);
       font-style: italic;
       margin-left: 1px;
     }
+
     .header-divider {
       width: 1px; height: 20px;
       background: rgba(var(--rgb-soft), 0.08);
       flex-shrink: 0;
     }
+
     /* ✅ v8.62a — barre du haut unifiée : bouton menu ☰ + rafraîchir */
     .menu-toggle {
       display: flex; align-items: center; justify-content: center;
@@ -140,14 +150,17 @@
       color: var(--text-dim); cursor: pointer; transition: var(--transition-fast);
       font-size: 15px; flex-shrink: 0;
     }
+
     .menu-toggle:hover {
       border-color: rgba(224, 184, 74, 0.30);
       color: var(--accent-bright);
       background: rgba(224, 184, 74, 0.05);
     }
+
     .header-actions {
       display: flex; align-items: center; gap: 6px; flex-shrink: 0;
     }
+
     .header-actions button {
       display: flex; align-items: center; justify-content: center;
       width: 38px; height: 38px; border-radius: 10px;
@@ -155,11 +168,13 @@
       color: var(--text-dim); cursor: pointer; transition: var(--transition-fast);
       font-size: 14px;
     }
+
     .header-actions button:hover {
       border-color: rgba(224, 184, 74, 0.30);
       color: var(--accent-bright);
       background: rgba(224, 184, 74, 0.05);
     }
+
     .back-btn {
       display: flex; align-items: center; justify-content: center;
       width: 38px; height: 38px; border-radius: 10px;
@@ -167,15 +182,18 @@
       color: var(--text-dim); cursor: pointer; transition: var(--transition-fast);
       font-size: 15px; text-decoration: none; flex-shrink: 0;
     }
+
     .back-btn:hover {
       border-color: rgba(224, 184, 74, 0.30);
       color: var(--accent-bright);
       background: rgba(224, 184, 74, 0.05);
     }
+
     .back-btn:focus-visible {
       outline: 2px solid var(--accent-bright);
       outline-offset: 2px;
     }
+
     .page-title {
       font-size: clamp(13px, 1.6vw, 15px); font-weight: 600; color: var(--text-light);
       font-family: 'Playfair Display', serif;
@@ -184,6 +202,7 @@
       min-width: 0;
       letter-spacing: -0.01em;
     }
+
     .page-title i { color: var(--accent-bright); margin-right: 6px; font-size: 13px; }
 
     /* ============================================================
@@ -206,10 +225,12 @@
       border: 1px solid rgba(224, 184, 74, 0.14);
       position: relative; overflow: hidden;
     }
+
     .chapter-info::before {
       content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
       background: linear-gradient(90deg, transparent, rgba(224, 184, 74, 0.55), transparent);
     }
+
     .ci-num {
       width: clamp(40px, 5vw, 46px); height: clamp(40px, 5vw, 46px);
       border-radius: 12px; display: flex; align-items: center;
@@ -220,22 +241,29 @@
       color: var(--accent-bright);
       border: 1px solid rgba(224, 184, 74, 0.18);
     }
+
     .ci-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+
     .ci-title {
       font-size: clamp(14px, 1.6vw, 17px);
       font-weight: 600; color: var(--text-light); line-height: 1.3;
     }
+
     .ci-sub {
       font-size: clamp(11px, 1.1vw, 12px);
       color: var(--text-muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     }
+
     .ci-status {
       font-size: clamp(10px, 0.9vw, 11px);
       font-weight: 600; padding: 2px 10px; border-radius: 999px;
       white-space: nowrap;
     }
+
     .ci-status.premium { background: rgba(224,184,74,0.12); color: var(--accent-bright); border: 1px solid rgba(224,184,74,0.22); }
+
     .ci-status.free { background: rgba(45,125,90,0.12); color: var(--success-light); border: 1px solid rgba(45,125,90,0.22); }
+
     .ci-status.locked { background: rgba(184,92,58,0.12); color: var(--danger-light); border: 1px solid rgba(184,92,58,0.22); }
 
     /* ============================================================
@@ -250,22 +278,28 @@
       padding: clamp(12px, 1.2vw, 16px) clamp(16px, 1.8vw, 20px);
       transition: var(--transition-fast);
     }
+
     .chapter-progress:hover { border-color: rgba(224, 184, 74, 0.20); }
+
     .chapter-progress .cp-header {
       display: flex; justify-content: space-between; align-items: center;
       font-size: clamp(11px, 1.1vw, 13px);
       color: var(--text-dim); flex-wrap: wrap; gap: 4px;
     }
+
     .chapter-progress .cp-header strong { color: var(--text-light); font-weight: 700; }
+
     .chapter-progress .cp-header .cp-percent {
       font-weight: 700; color: var(--accent-bright);
       font-size: clamp(12px, 1.2vw, 13.5px);
     }
+
     .chapter-progress .cp-track {
       width: 100%; height: 6px; border-radius: 999px;
       background: rgba(var(--rgb-soft), 0.06); overflow: hidden; margin-top: 8px;
       position: relative;
     }
+
     .chapter-progress .cp-track .cp-fill {
       height: 100%; border-radius: 999px;
       background: linear-gradient(90deg, var(--accent), var(--accent-bright));
@@ -280,6 +314,7 @@
       display: flex; gap: 4px; background: rgba(var(--rgb-soft), 0.02); border-radius: 16px;
       padding: 4px; border: 1px solid rgba(var(--rgb-soft), 0.05);
     }
+
     .tab-btn {
       flex: 1; padding: clamp(10px, 1vw, 12px) clamp(6px, 0.8vw, 10px);
       border: none; border-radius: 12px; background: transparent;
@@ -291,13 +326,18 @@
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
     }
+
     .tab-btn i { font-size: clamp(11px, 1.1vw, 14px); }
+
     .tab-btn.active {
       background: rgba(224, 184, 74, 0.10); color: var(--accent-bright);
       border: 1px solid rgba(224, 184, 74, 0.22);
     }
+
     .tab-btn:not(.active) { border: 1px solid transparent; }
+
     .tab-btn:hover:not(.active) { color: var(--text-light); background: rgba(var(--rgb-soft), 0.03); }
+
     .tab-btn:focus-visible {
       outline: 2px solid var(--accent-bright);
       outline-offset: 2px;
@@ -324,24 +364,30 @@
       position: relative; overflow: hidden;
       text-decoration: none; color: inherit;
     }
+
     .part-card:hover {
       border-color: rgba(224, 184, 74, 0.22);
       transform: translateY(-2px);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.30);
     }
+
     .part-card:active { transform: scale(0.995); }
+
     .part-card.locked { opacity: 0.72; }
+
     .part-card.locked:hover { opacity: 0.88; }
 
     .part-card.read {
       border-color: rgba(58, 182, 126, 0.30);
       background: rgba(58, 182, 126, 0.035);
     }
+
     .part-card.read::before {
       content: '';
       position: absolute; top: 0; left: 0; bottom: 0; width: 3px;
       background: linear-gradient(180deg, var(--success), var(--success-light));
     }
+
     .part-card.read .pc-icon {
       background: rgba(58, 182, 126, 0.12);
       color: var(--success-light);
@@ -359,43 +405,53 @@
       border: 1px solid rgba(224, 184, 74, 0.15);
       transition: var(--transition-fast);
     }
+
     .pc-icon.exo { background: rgba(45,125,90,0.08); color: var(--success-light); border-color: rgba(45,125,90,0.18); }
+
     .pc-icon.corr { background: rgba(74,175,224,0.08); color: var(--info); border-color: rgba(74,175,224,0.18); }
 
     .pc-info { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+
     .pc-title {
       font-size: clamp(14px, 1.5vw, 15px);
       font-weight: 600; color: var(--text-light); line-height: 1.35;
       display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
     }
+
     .pc-title .pc-badge {
       font-size: 10px;
       font-weight: 600; padding: 2px 9px; border-radius: 999px;
       white-space: nowrap;
       display: inline-flex; align-items: center; gap: 3px;
     }
+
     .pc-title .pc-badge.read {
       color: var(--success-light); background: rgba(45,125,90,0.12);
       border: 1px solid rgba(45,125,90,0.22);
     }
+
     .pc-title .pc-badge.premium {
       color: var(--accent-bright); background: rgba(224,184,74,0.12);
       border: 1px solid rgba(224,184,74,0.22);
     }
+
     .pc-title .pc-badge.free {
       color: var(--success-light); background: rgba(45,125,90,0.12);
       border: 1px solid rgba(45,125,90,0.22);
     }
+
     .pc-sub {
       font-size: clamp(11px, 1vw, 12.5px);
       color: var(--text-muted);
     }
+
     .pc-arrow {
       display: flex; align-items: center; justify-content: center;
       width: 30px; height: 30px; border-radius: 10px;
       background: rgba(var(--rgb-soft), 0.03); color: var(--text-muted);
       flex-shrink: 0; transition: var(--transition-fast); font-size: clamp(11px, 1vw, 12px);
     }
+
     .part-card:hover .pc-arrow {
       color: var(--accent-bright); background: rgba(224,184,74,0.10);
       transform: translateX(2px);
@@ -408,25 +464,31 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: 60px 20px; gap: 14px; min-height: 200px;
     }
+
     .spinner {
       width: 32px; height: 32px; border: 3px solid rgba(224,184,74,0.15);
       border-top-color: var(--accent-bright); border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
+
     @keyframes spin { to { transform: rotate(360deg); } }
+
     .loading-state p { font-size: 13px; color: var(--text-muted); }
 
     .empty-state {
       text-align: center; padding: 56px 24px; display: flex; flex-direction: column;
       align-items: center; gap: 14px;
     }
+
     .empty-state .es-icon {
       width: 72px; height: 72px; border-radius: 20px; display: flex; align-items: center;
       justify-content: center; background: rgba(224,184,74,0.08);
       border: 1px solid rgba(224,184,74,0.14);
       font-size: 28px; color: var(--accent-bright);
     }
+
     .empty-state h4 { font-size: 16px; color: var(--text-dim); font-weight: 600; }
+
     .empty-state p { font-size: 13px; color: var(--text-muted); max-width: 320px; line-height: 1.65; }
 
     /* ✅ v8.4 — le pop-up Premium utilise le composant UNIFORME du site
@@ -445,75 +507,100 @@
       .pc-icon { width: 40px; height: 40px; font-size: 16px; }
       .pc-title { font-size: 14px; }
     }
+@media (max-width: 480px){.header { padding: 8px 12px; padding-top: calc(8px + var(--safe-top)); min-height: 54px; }
 
-    @media (max-width: 480px) {
-      .header { padding: 8px 12px; padding-top: calc(8px + var(--safe-top)); min-height: 54px; }
       .brand-mark { font-size: 11.5px; }
+
       .back-btn { width: 34px; height: 34px; font-size: 13px; }
+
       .menu-toggle { width: 34px; height: 34px; font-size: 13px; }
+
       .header-actions button { width: 34px; height: 34px; font-size: 13px; }
+
       .page-title { font-size: 12.5px; max-width: 180px; }
 
       .container { padding: 12px 12px 32px; gap: 10px; }
+
       .chapter-info { padding: 12px 14px; gap: 12px; border-radius: 16px; }
+
       .ci-num { width: 38px; height: 38px; font-size: 14px; border-radius: 10px; }
+
       .ci-title { font-size: 13.5px; }
 
       .chapter-progress { padding: 10px 14px; border-radius: 16px; }
+
       .chapter-progress .cp-header { font-size: 11px; }
 
       .tabs { border-radius: 16px; padding: 3px; gap: 3px; }
+
       .tab-btn { font-size: 11px; padding: 9px 4px; border-radius: 10px; }
+
       .tab-btn i { font-size: 11px; }
 
       .part-card { padding: 12px 14px; border-radius: 16px; gap: 12px; }
-      .pc-icon { width: 38px; height: 38px; font-size: 15px; border-radius: 10px; }
-      .pc-title { font-size: 13.5px; }
-      .pc-title .pc-badge { font-size: 9.5px; padding: 1px 7px; }
-      .pc-sub { font-size: 11px; }
-      .pc-arrow { width: 26px; height: 26px; font-size: 11px; }
-    }
 
-    @media (max-width: 380px) {
-      .header { padding: 6px 10px; padding-top: calc(6px + var(--safe-top)); min-height: 50px; gap: 8px; }
+      .pc-icon { width: 38px; height: 38px; font-size: 15px; border-radius: 10px; }
+
+      .pc-title { font-size: 13.5px; }
+
+      .pc-title .pc-badge { font-size: 9.5px; padding: 1px 7px; }
+
+      .pc-sub { font-size: 11px; }
+
+      .pc-arrow { width: 26px; height: 26px; font-size: 11px; }}
+@media (max-width: 380px){.header { padding: 6px 10px; padding-top: calc(6px + var(--safe-top)); min-height: 50px; gap: 8px; }
+
       .brand-mark { display: none; }
+
       .header-divider { display: none; }
+
       .back-btn { width: 32px; height: 32px; font-size: 12px; }
+
       .menu-toggle { width: 32px; height: 32px; font-size: 12px; }
+
       .header-actions button { width: 32px; height: 32px; font-size: 12px; }
+
       .page-title { font-size: 12px; max-width: 160px; }
+
       .page-title i { font-size: 11px; }
 
       .container { padding: 10px 10px 24px; gap: 8px; }
+
       .chapter-info { padding: 10px 12px; gap: 10px; border-radius: 12px; }
+
       .ci-num { width: 34px; height: 34px; font-size: 13px; border-radius: 10px; }
+
       .ci-title { font-size: 12.5px; }
+
       .ci-sub { font-size: 10px; gap: 5px; }
+
       .ci-status { font-size: 9.5px; padding: 2px 8px; }
 
       .chapter-progress { padding: 10px 12px; border-radius: 12px; }
+
       .chapter-progress .cp-header { font-size: 10.5px; }
+
       .chapter-progress .cp-track { height: 5px; }
 
       .tabs { border-radius: 12px; padding: 3px; gap: 2px; }
+
       .tab-btn { font-size: 10px; padding: 8px 3px; border-radius: 10px; }
+
       .tab-btn i { font-size: 10px; }
 
       .part-card { padding: 10px 12px; border-radius: 12px; gap: 10px; }
+
       .pc-icon { width: 34px; height: 34px; font-size: 13px; border-radius: 10px; }
+
       .pc-title { font-size: 12.5px; }
+
       .pc-title .pc-badge { font-size: 9px; padding: 1px 6px; }
+
       .pc-sub { font-size: 10.5px; }
-      .pc-arrow { width: 24px; height: 24px; font-size: 10px; }
-    }
 
-    @media (min-width: 768px) {
-      .container { max-width: 720px; padding: 24px 24px 56px; }
-    }
-
-    @media (min-width: 1024px) {
-      .container { max-width: 760px; }
-    }
+      .pc-arrow { width: 24px; height: 24px; font-size: 10px; }}
+@media (min-width: 768px){.container { max-width: 720px; padding: 24px 24px 56px; }}
+@media (min-width: 1024px){.container { max-width: 760px; }}
 
     /* ============================================================
        ACCESSIBILITÉ
@@ -542,9 +629,13 @@
     }
 
     ::-webkit-scrollbar { width: 5px; }
+
     ::-webkit-scrollbar-track { background: transparent; }
+
     ::-webkit-scrollbar-thumb { background: rgba(224,184,74,0.25); border-radius: 10px; }
+
     ::-webkit-scrollbar-thumb:hover { background: rgba(224,184,74,0.45); }
+
       /* ═══════════════════════════════════════════════════════════════════
        ARVEXA — POP-UP PREMIUM UNIVERSEL
        ⚠️ NE PAS MODIFIER — réutilisé par d'autres pages
@@ -568,6 +659,7 @@
       overscroll-behavior: contain;
       -webkit-overflow-scrolling: touch;
     }
+
     .arvexa-popup-overlay.show {
       opacity: 1;
       visibility: visible;
@@ -596,6 +688,7 @@
       overflow: hidden;
       isolation: isolate;
     }
+
     .arvexa-popup-overlay.show .arvexa-popup {
       transform: scale(1) translateY(0);
     }
@@ -652,11 +745,13 @@
       z-index: 4;
       -webkit-tap-highlight-color: transparent;
     }
+
     .arvexa-popup-close:hover {
       background: rgba(224, 184, 74, 0.12);
       color: var(--accent-bright);
       transform: rotate(90deg) scale(1.05);
     }
+
     .arvexa-popup-close:active {
       transform: rotate(90deg) scale(0.95);
     }
@@ -681,6 +776,7 @@
         0 0 20px rgba(224, 184, 74, 0.15),
         inset 0 1px 0 rgba(var(--rgb-soft), 0.08);
     }
+
     @keyframes arvexaCrownPulse {
       0%, 100% {
         transform: scale(1);
@@ -707,6 +803,7 @@
       position: relative;
       z-index: 1;
     }
+
     .arvexa-popup-title em {
       color: var(--accent-bright);
       font-style: italic;
@@ -722,6 +819,7 @@
       position: relative;
       z-index: 1;
     }
+
     .arvexa-popup-message strong {
       color: var(--accent-bright);
       font-weight: 700;
@@ -738,6 +836,7 @@
       position: relative;
       z-index: 1;
     }
+
     .arvexa-popup-benefits span {
       display: flex;
       flex-direction: column;
@@ -750,6 +849,7 @@
       text-align: center;
       font-weight: 500;
     }
+
     .arvexa-popup-benefits span::before {
       content: '✓';
       display: flex;
@@ -765,18 +865,16 @@
       font-size: 11px;
       line-height: 1;
     }
-
-    @media (min-width: 600px) {
-      .arvexa-popup-benefits {
+@media (min-width: 600px){.arvexa-popup-benefits {
         display: grid;
-      }
-    }
+      }}
 
     .arvexa-popup-actions {
       display: flex;
       position: relative;
       z-index: 1;
     }
+
     .arvexa-popup-actions .arvexa-popup-btn {
       flex: 1;
       width: 100%;
@@ -809,6 +907,7 @@
       color: var(--on-gold);
       box-shadow: 0 4px 16px rgba(224, 184, 74, 0.28);
     }
+
     .arvexa-popup-btn.primary::before {
       content: '';
       position: absolute;
@@ -824,104 +923,109 @@
       transition: left 0.7s cubic-bezier(0.25, 1, 0.5, 1);
       pointer-events: none;
     }
+
     .arvexa-popup-btn.primary:hover::before {
       left: 130%;
     }
+
     .arvexa-popup-btn.primary:hover {
       transform: translateY(-1px);
       box-shadow: 0 8px 26px rgba(224, 184, 74, 0.45);
     }
+
     .arvexa-popup-btn.primary:active {
       transform: translateY(0) scale(0.97);
     }
+
     .arvexa-popup-btn.primary i {
       font-size: 12px;
     }
-
-    @media (max-width: 599px) {
-      .arvexa-popup-overlay {
+@media (max-width: 599px){.arvexa-popup-overlay {
         padding: 16px;
       }
+
       .arvexa-popup {
         max-width: 100%;
         padding: 28px 22px 20px;
         border-radius: 20px;
       }
+
       .arvexa-popup-icon {
         width: 56px;
         height: 56px;
         font-size: 24px;
         margin-bottom: 14px;
       }
+
       .arvexa-popup-title {
         font-size: 21px;
       }
+
       .arvexa-popup-message {
         font-size: 13.5px;
         margin-bottom: 18px;
       }
+
       .arvexa-popup-btn {
         min-height: 46px;
         font-size: 13.5px;
-      }
-    }
-
-    @media (max-width: 380px) {
-      .arvexa-popup-overlay {
+      }}
+@media (max-width: 380px){.arvexa-popup-overlay {
         padding: 12px;
       }
+
       .arvexa-popup {
         padding: 24px 18px 16px;
         border-radius: 20px;
       }
+
       .arvexa-popup::before {
         left: 24%;
         right: 24%;
       }
+
       .arvexa-popup-icon {
         width: 50px;
         height: 50px;
         font-size: 21px;
         margin-bottom: 12px;
       }
+
       .arvexa-popup-title {
         font-size: 19px;
       }
+
       .arvexa-popup-message {
         font-size: 13px;
         margin-bottom: 16px;
       }
+
       .arvexa-popup-btn {
         min-height: 44px;
         font-size: 13px;
         padding: 12px 14px;
       }
+
       .arvexa-popup-close {
         width: 28px;
         height: 28px;
         top: 10px;
         right: 10px;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .arvexa-popup,
+      }}
+@media (prefers-reduced-motion: reduce){.arvexa-popup,
       .arvexa-popup-overlay,
       .arvexa-popup-icon,
       .arvexa-popup-btn {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
-      }
-    }
+      }}
 
     .arvexa-popup-btn:focus-visible,
     .arvexa-popup-close:focus-visible {
       outline: 2px solid var(--accent-bright);
       outline-offset: 3px;
-    }
-
-    </style>
+    }</style>
 <script src="arvexa-applock.js" defer></script>
 </head>
 <body>
@@ -931,56 +1035,47 @@
      qu'une fois ses données prêtes (comme l'accueil). Opaque → zéro flash,
      zéro cercle flottant sur une page déjà visible. */
   .arv-boot{position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 120% at 50% 0%, #16130A 0%, #0A0A0A 55%, #050505 100%);transition:opacity .45s ease}
+
   .arv-boot.gone{opacity:0;pointer-events:none}
+
   .arv-boot-inner{display:flex;flex-direction:column;align-items:center;gap:16px}
+
   .arv-boot-ring{position:relative;width:72px;height:72px;border-radius:50%;border:2px solid rgba(212,175,55,.15);border-top-color:#D4AF37;animation:arvBootSpin 1s linear infinite}
+
   .arv-boot-ring::after{content:'';position:absolute;inset:9px;border-radius:50%;border:2px solid rgba(212,175,55,.08);border-bottom-color:rgba(212,175,55,.45);animation:arvBootSpinRev 1.4s linear infinite}
+
   .arv-boot-word{font-family:'Playfair Display',Georgia,serif;font-size:22px;font-weight:700;letter-spacing:2px;color:#F5EFE0}
+
   .arv-boot-word em{color:#D4AF37;font-style:italic}
+
   .arv-boot-bar{width:130px;height:2px;border-radius:2px;background:rgba(212,175,55,.14);overflow:hidden;position:relative}
+
   .arv-boot-bar::after{content:'';position:absolute;top:0;left:-40%;width:40%;height:100%;background:linear-gradient(90deg,transparent,#D4AF37,transparent);animation:arvBootShimmer 1.3s ease-in-out infinite}
+
   .arv-boot-label{font-size:12.5px;font-weight:600;letter-spacing:.02em;color:rgba(236,231,220,.85)}
+
   html[data-theme="light"] .arv-boot{background:radial-gradient(120% 120% at 50% 0%, #FFFFFF 0%, #F5F1E6 60%, #EFE9D9 100%)}
+
   html[data-theme="light"] .arv-boot-word{color:#3A3428}
+
   html[data-theme="light"] .arv-boot-label{color:rgba(80,72,52,.8)}
+
   @keyframes arvBootSpin{to{transform:rotate(360deg)}}
+
   @keyframes arvBootSpinRev{to{transform:rotate(-360deg)}}
+
   @keyframes arvBootShimmer{to{left:100%}}
-  @media (prefers-reduced-motion:reduce){.arv-boot-ring,.arv-boot-ring::after{animation-duration:1.8s}.arv-boot-bar::after{animation:none}}
-    /* ✅ v8.70a — SQUELETTE FIDÈLE (miroir de la structure réelle) piloté par
-       les données via ARVSkel : reste tant que Firebase travaille, fondu à la
-       résolution réelle (succès / vide / erreur), jamais sur un minuteur. */
-    .arv-boot{align-items:flex-start;justify-content:center}
-    .arv-sk{width:100%;box-sizing:border-box;display:flex;flex-direction:column}
-    .arv-sk .b{position:relative;overflow:hidden;border-radius:8px;background:rgba(212,175,55,.10)}
-    .arv-sk .c{position:relative;overflow:hidden;border:1px solid rgba(212,175,55,.10);background:rgba(212,175,55,.05)}
-    .arv-sk .ico{position:relative;overflow:hidden;background:rgba(212,175,55,.12);flex-shrink:0}
-    .arv-sk .b::after,.arv-sk .c::after,.arv-sk .ico::after{content:'';position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(224,184,74,.15),transparent);animation:arvSkShimmer 1.5s ease-in-out infinite}
-    @keyframes arvSkShimmer{to{transform:translateX(100%)}}
-    @media (prefers-reduced-motion:reduce){.arv-sk .b::after,.arv-sk .c::after,.arv-sk .ico::after{animation:none}}
-    html[data-theme="light"] .arv-sk .b{background:rgba(184,134,11,.13)}
-    html[data-theme="light"] .arv-sk .c{background:rgba(184,134,11,.06);border-color:rgba(184,134,11,.15)}
-    html[data-theme="light"] .arv-sk .ico{background:rgba(184,134,11,.13)}
-    .arv-sk-chap{max-width:680px;padding:calc(58px + 10px) 16px 0;gap:14px}
-    .arv-sk-chap .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-    .arv-sk-chap .tabs .b{height:36px;border-radius:12px}
-    .arv-sk-chap .part{border-radius:16px;padding:16px 18px;display:flex;gap:14px;align-items:center}
-    .arv-sk-chap .part .ico{width:40px;height:40px;border-radius:12px}
-    .arv-sk-chap .track{height:8px;border-radius:99px}
-</style>
+@media (prefers-reduced-motion:reduce){.arv-boot-ring,.arv-boot-ring::after{animation-duration:1.8s}
+.arv-boot-bar::after{animation:none}}
+
+    
+    .arv-boot{align-items:flex-start;justify-content:center}</style>
 <div class="arv-boot" id="bootLoader" role="status" aria-label="Chargement de la page">
-  <div class="arv-sk arv-sk-chap">
-    <div style="display:flex;gap:12px;align-items:center;"><span class="ico" style="width:40px;height:40px;border-radius:12px;"></span><span style="flex:1;display:flex;flex-direction:column;gap:7px;"><span class="b" style="height:14px;width:55%;"></span><span class="b" style="height:9px;width:40%;"></span></span></div>
-    <div class="c" style="border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;"><span class="b" style="height:9px;width:40%;"></span><span class="b track"></span></div>
-    <div class="tabs"><span class="b"></span><span class="b"></span><span class="b"></span></div>
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      <div class="c part"><span class="ico"></span><span style="flex:1;display:flex;flex-direction:column;gap:7px;"><span class="b" style="height:12px;width:58%;"></span><span class="b" style="height:9px;width:42%;"></span></span><span class="b" style="width:18px;height:18px;border-radius:6px;"></span></div>
-      <div class="c part"><span class="ico"></span><span style="flex:1;display:flex;flex-direction:column;gap:7px;"><span class="b" style="height:12px;width:52%;"></span><span class="b" style="height:9px;width:46%;"></span></span><span class="b" style="width:18px;height:18px;border-radius:6px;"></span></div>
-      <div class="c part"><span class="ico"></span><span style="flex:1;display:flex;flex-direction:column;gap:7px;"><span class="b" style="height:12px;width:60%;"></span><span class="b" style="height:9px;width:38%;"></span></span><span class="b" style="width:18px;height:18px;border-radius:6px;"></span></div>
-      <div class="c part"><span class="ico"></span><span style="flex:1;display:flex;flex-direction:column;gap:7px;"><span class="b" style="height:12px;width:48%;"></span><span class="b" style="height:9px;width:44%;"></span></span><span class="b" style="width:18px;height:18px;border-radius:6px;"></span></div>
-    </div>
-      <div class="arv-boot-label" style="opacity:.6;">Chargement…</div>
-  </div>
+  <div class="arvx-boot" role="status" aria-label="Chargement de la page">
+  <div class="arvx-ring"></div>
+  <div class="arvx-boot-word">ARVEX<span>A</span> School</div>
+  <div class="arvx-label">Chargement…</div>
+</div>
 </div>
 <script>
 (function(){
@@ -1177,7 +1272,10 @@
 
     <!-- ===== CARDS VIEW ===== -->
     <div class="cards-view" id="cardsView">
-      <div class="arv-sk arv-sk-chap" style="max-width:none;padding:0;gap:10px"><div class="c part"><span class="ico"></span><span style="flex:1;display:flex;flex-direction:column;gap:7px"><span class="b" style="height:12px;width:58%"></span><span class="b" style="height:9px;width:42%"></span></span></div><div class="c part"><span class="ico"></span><span style="flex:1;display:flex;flex-direction:column;gap:7px"><span class="b" style="height:12px;width:52%"></span><span class="b" style="height:9px;width:46%"></span></span></div><div class="c part"><span class="ico"></span><span style="flex:1;display:flex;flex-direction:column;gap:7px"><span class="b" style="height:12px;width:60%"></span><span class="b" style="height:9px;width:38%"></span></span></div><div class="c part"><span class="ico"></span><span style="flex:1;display:flex;flex-direction:column;gap:7px"><span class="b" style="height:12px;width:48%"></span><span class="b" style="height:9px;width:44%"></span></span></div></div>
+      <div class="arvx-loader" role="status" aria-label="Chargement des données">
+      <div class="arvx-ring"></div>
+      <div class="arvx-label">Chargement…</div>
+    </div>
     </div>
 
   </main>
@@ -1816,9 +1914,23 @@ function loadManifest() {
           saveSession(user);
           onAuthenticated(user);
         } else if (!user && currentUid) {
-          currentUid = null;
-          clearSession();
-          redirectToLogin();
+          /* ✅ v8.75 — null passager de Firebase (token raté, micro-coupure,
+             défilement rapide) : on OBSERVE 15 s au lieu d'éjecter — la
+             session revient dans la quasi-totalité des cas. Déconnexion
+             DÉLIBÉRÉE (__ARVEXA_LOGGING_OUT) → éjection immédiate. */
+          try { if (window.__ARVEXA_LOGGING_OUT) {
+            currentUid = null;
+            clearSession();
+            redirectToLogin();
+            return; } } catch (e0) {}
+          if (window.__arvxLooseT) return;
+          window.__arvxLooseT = setTimeout(() => {
+            window.__arvxLooseT = null;
+            if (auth.currentUser) return; /* session revenue : rien à faire */
+            currentUid = null;
+            clearSession();
+            redirectToLogin();
+          }, 15000);
         }
         return;
       }

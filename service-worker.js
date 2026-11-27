@@ -1,35 +1,91 @@
 // ================================================================
-// SERVICE WORKER — ARVEXA School
-// ✅ v8.61a — MODE 100 % EN LIGNE (demande du propriétaire) :
-//   « on va enlever le mode hors ligne pour éviter de mettre des pages
-//    en cache… le site sera 100 % en ligne ».
+// SERVICE WORKER — ARVEXA School — ✅ v8.75 MODE RAPIDE (précachage)
 // ─────────────────────────────────────────────────────────────────
-// Ce service worker est NEUTRE et VOLONTAIREMENT sans interception :
-//   1. INSTALL  → skipWaiting immédiat (remplace toute ancienne version
-//      qui précachait des pages — cause des données d'un autre compte
-//      affichées après un changement de compte).
-//   2. ACTIVATE → SUPPRESSION DE TOUS LES CACHES (Cache Storage) de
-//      l'origine, puis clients.claim() pour prendre le contrôle tout
-//      de suite, sans attendre un rechargement.
-//   3. FETCH    → AUCUNE interception : chaque requête part sur le réseau
-//      (fraîcheur garantie, zéro page périmée, zéro fuite entre comptes).
-// Le fichier DOIT rester à cette URL : c'est lui qui évince, chez chaque
-// appareil déjà installé, l'ancien SW qui mettait les pages en cache.
+// Demande du propriétaire (v8.75) : « au premier accès au site, tout
+// doit être téléchargé en cache ; l'élève ne voit son espace que quand
+// le téléchargement est fini ; ensuite la navigation entre les pages
+// est instantanée. »
+// ─────────────────────────────────────────────────────────────────
+// COMPORTEMENT :
+//   1. INSTALL  → précachage des fichiers ESSENTIELS (scripts/CSS) puis
+//      skipWaiting (remplace proprement toute version précédente).
+//   2. ACTIVATE → suppression des caches d'anciennes versions, claim(),
+//      message SW_ACTIVATED (contrat conservé avec register-sw.js).
+//   3. FETCH    →
+//      · pages HTML du site : CACHE-D'ABORD + revalidation silencieuse
+//        en arrière-plan (stale-while-revalidate) → navigation
+//        INSTANTANÉE et contenu toujours rafraîchi pour la fois suivante ;
+//      · fichiers statiques même origine (css/js/json/svg/woff2) :
+//        idem cache-d'abord + revalidation ;
+//      · JAMAIS intercepté : /api/** (paiements, IA, progression), les
+//        PDF lourds (cours), tout domaine tiers (Firebase, gstatic,
+//        cdnjs, Google Fonts — laissés au cache HTTP du navigateur).
+// Fraîcheur : la revalidation en arrière-plan remplace le cache après
+// chaque visite — l'élève voit vite ET toujours la dernière version.
 // ================================================================
 
-let SW_VERSION = 'arvexa-online-v8.72a';
+let SW_VERSION = 'arvexa-fast-v8.75';
+
+const PRECACHE = 'arvexa-precache-v8.75';
+
+/* Fichiers essentiels précachés à l'installation (rapide, sans HTML) */
+const CORE_ASSETS = [
+  'arvexa-ui.css',
+  'perf.css',
+  'arvexa-loader.js',
+  'arvexa-modal.js',
+  'arvexa-confirm.js',
+  'arvexa-menu.js',
+  'arvexa-sidebar.js',
+  'arvexa-applock.js',
+  'arvexa-loading-cap.js',
+  'arvexa-i18n.js',
+  'arvexa-soon.js',
+  'arvexa-classes.js',
+  'arvexa-contact.js',
+  'arvexa-country.js',
+  'arvexa-data.js',
+  'arvexa-sync.js',
+  'arvexa-streak.js',
+  'arvexa-vivant.js',
+  'arvexa-cache.js',
+  'auth-guard.js',
+  'register-sw.js',
+  'arvexa-precache.js',
+  'analytics.js',
+  'theme.js',
+  'wake-lock.js',
+  'bac-date.js',
+  'install-banner.js'
+];
+
+/* Pages HTML du site (précachées par arvexa-precache.js côté page,
+   re-servies instantanément par le SW ; revalidées en arrière-plan) */
+const PAGE_RE = /\.html?($|\?)/i;
+const STATIC_RE = /\.(css|js|mjs|json|svg|png|jpg|jpeg|webp|woff2?|ttf)($|\?)/i;
+const NEVER_RE = /\/api\//i;
+const HEAVY_RE = /\.(pdf|mp4|mp3|wav|ogg|zip)($|\?)/i;
+const MAX_CACHE_BYTES = 5 * 1024 * 1024; /* ne rien cacher de > 5 Mo */
 
 self.addEventListener('install', (event) => {
-  // Aucun précache : rien à mettre en cache, jamais.
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(PRECACHE);
+      /* individuel : un fichier manquant n'annule pas tout le précachage */
+      await Promise.all(CORE_ASSETS.map(async (u) => {
+        try { await cache.add(new Request(u, { cache: 'reload' })); } catch (e) {}
+      }));
+    } catch (e) {}
+    self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     try {
       const names = await caches.keys();
-      await Promise.all(names.map((n) => caches.delete(n)));
-    } catch (e) { /* purge best-effort */ }
+      await Promise.all(names.filter((n) => n !== PRECACHE).map((n) => caches.delete(n)));
+    } catch (e) {}
     try { await self.clients.claim(); } catch (e) {}
     try {
       const all = await self.clients.matchAll({ includeUncontrolled: true });
@@ -38,10 +94,73 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
-// ─── PASS-THROUGH TOTAL ───
-// Pas de gestionnaire fetch : le navigateur va toujours sur le réseau.
-// (Aucun écouteur 'fetch' n'est volontairement posé — toute réponse
-// interceptée, même en network-first, peut servir une réponse stockée.)
+/* ── helpers ── */
+async function cacheAndReport(request, response) {
+  try {
+    const len = Number(response.headers.get('content-length') || 0);
+    if (len > MAX_CACHE_BYTES) return response;
+    const cache = await caches.open(PRECACHE);
+    await cache.put(request, response.clone());
+  } catch (e) {}
+  return response;
+}
+
+/* Revalidation silencieuse : rafraîchit le cache en arrière-plan */
+function revalidate(request) {
+  const url = request.url;
+  fetch(request).then((fresh) => {
+    if (fresh && fresh.ok) {
+      caches.open(PRECACHE).then((c) => c.put(request, fresh.clone())).catch(() => {});
+    }
+  }).catch(() => {});
+}
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  /* tiers (Firebase, gstatic, cdnjs, fonts…) → jamais intercepté */
+  if (url.origin !== self.location.origin) return;
+  /* API du site (paiements, IA, progression, analytics) → jamais caché */
+  if (NEVER_RE.test(url.pathname)) return;
+  /* PDF / vidéos / audio lourds → réseau direct */
+  if (HEAVY_RE.test(url.pathname)) return;
+
+  const isPage = req.mode === 'navigate' || PAGE_RE.test(url.pathname);
+  const isStatic = !isPage && STATIC_RE.test(url.pathname);
+  if (!isPage && !isStatic) return;
+
+  event.respondWith((async () => {
+    let cached = null;
+    try { cached = await caches.match(req, { ignoreSearch: isPage && url.search !== '' ? false : false }); } catch (e) {}
+    if (!cached) {
+      try { cached = await caches.match(url.href); } catch (e) {}
+    }
+    if (cached) {
+      revalidate(req); /* à jour pour la prochaine fois */
+      return cached;   /* ⚡ instantané */
+    }
+    /* pas en cache : réseau, puis mise en cache */
+    try {
+      const fresh = await fetch(req);
+      if (fresh && (fresh.ok || fresh.type === 'opaqueredirect')) {
+        return await cacheAndReport(req, fresh);
+      }
+      return fresh;
+    } catch (e) {
+      /* hors ligne et absent du cache : page d'accueil en dernier recours */
+      if (isPage) {
+        try {
+          const home = await caches.match('index.html');
+          if (home) return home;
+        } catch (e2) {}
+      }
+      throw e;
+    }
+  })());
+});
+
 self.addEventListener('message', (event) => {
   try {
     const data = event.data || {};
@@ -50,6 +169,18 @@ self.addEventListener('message', (event) => {
       if (event.source && event.source.postMessage) {
         event.source.postMessage({ type: 'SW_ACTIVATED', version: SW_VERSION });
       }
+    }
+    if (data.type === 'PRECACHE_PAGES' && Array.isArray(data.urls)) {
+      /* précachage piloté par la page (progression réelle côté page) */
+      event.waitUntil((async () => {
+        const cache = await caches.open(PRECACHE);
+        for (const u of data.urls) {
+          try {
+            const fresh = await fetch(new Request(u, { cache: 'reload' }));
+            if (fresh && fresh.ok) await cache.put(new Request(u), fresh.clone());
+          } catch (e) {}
+        }
+      })());
     }
   } catch (e) {}
 });

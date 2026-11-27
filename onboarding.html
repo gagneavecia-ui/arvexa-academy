@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
-<script src="theme.js"></script><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-classes.js" defer></script><script src="arvexa-i18n.js" defer></script>
+<script src="theme.js"></script><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-classes.js" defer></script><script src="arvexa-i18n.js" defer></script>
   <meta name="description" content="ARVEXA School - Bienvenue">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.png">
@@ -117,7 +117,9 @@
       opacity: 0.15;
       animation: glowFloat 12s ease-in-out infinite alternate;
     }
+
     .glow-1 { width: 380px; height: 380px; background: rgba(184, 134, 11,  0.25); top: -100px; right: -100px; }
+
     .glow-2 { width: 250px; height: 250px; background: rgba(184, 134, 11, 0.08); bottom: -60px; left: -60px; animation-delay: -6s; }
 
     @keyframes glowFloat {
@@ -159,6 +161,7 @@
       color: var(--text-light);
       transition: var(--transition-fast);
     }
+
     .logo .gold {
       background: linear-gradient(90deg, var(--accent), var(--accent-bright), var(--accent));
       background-size: 200% auto;
@@ -169,6 +172,7 @@
       margin: 0 1px;
       animation: shimmerText 5s linear infinite;
     }
+
     @keyframes shimmerText {
       0% { background-position: 0% center; }
       100% { background-position: 200% center; }
@@ -187,6 +191,7 @@
       border: 1px solid rgba(184, 134, 11, 0.15);
       letter-spacing: 0.3px;
     }
+
     .header-step i { font-size: 10px; }
 
     /* ============================================================
@@ -232,6 +237,7 @@
       animation: iconFloat 3s ease-in-out infinite;
       position: relative;
     }
+
     .hero-icon::before {
       content: '';
       position: absolute;
@@ -242,6 +248,7 @@
       filter: blur(8px);
       opacity: 0.6;
     }
+
     @keyframes iconFloat {
       0%, 100% { transform: translateY(0) rotate(-2deg); }
       50% { transform: translateY(-8px) rotate(2deg); }
@@ -256,6 +263,7 @@
       color: var(--text-light);
       margin-bottom: 10px;
     }
+
     .hero-title em {
       color: var(--accent);
       font-style: italic;
@@ -279,6 +287,7 @@
       gap: 8px;
       margin: 20px 0 24px;
     }
+
     .progress-dot {
       width: 24px;
       height: 3px;
@@ -286,13 +295,16 @@
       background: rgba(var(--rgb-soft), 0.06);
       transition: var(--transition);
     }
+
     .progress-dot.done {
       background: linear-gradient(90deg, var(--accent), var(--accent-bright));
     }
+
     .progress-dot.active {
       background: linear-gradient(90deg, var(--accent), var(--accent-bright));
       width: 36px;
     }
+
     .progress-label {
       font-size: 11px;
       color: var(--text-muted);
@@ -326,6 +338,7 @@
       background-size: 300% 100%;
       animation: borderShimmer 6s linear infinite;
     }
+
     @keyframes borderShimmer {
       0% { background-position: 0% 0%; }
       100% { background-position: 300% 0%; }
@@ -361,6 +374,7 @@
       box-shadow: 0 8px 24px rgba(184, 134, 11, 0.2);
       animation: avatarPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
+
     @keyframes avatarPop {
       from { opacity: 0; transform: scale(0.5); }
       to { opacity: 1; transform: scale(1); }
@@ -401,6 +415,7 @@
       transition: var(--transition-fast);
       min-width: 0;
     }
+
     .info-card:hover {
       background: rgba(184, 134, 11, 0.04);
       border-color: rgba(184, 134, 11, 0.12);
@@ -413,6 +428,7 @@
       display: block;
       line-height: 1;
     }
+
     .info-card .info-label {
       font-size: 9.5px;
       color: var(--text-muted);
@@ -421,6 +437,7 @@
       font-weight: 600;
       margin-bottom: 4px;
     }
+
     .info-card .info-value {
       font-size: clamp(12px, 1.5vw, 14px);
       font-weight: 700;
@@ -429,6 +446,7 @@
       overflow-wrap: break-word;
       word-break: break-word;
     }
+
     .info-card .info-value.gold { color: var(--accent-bright); }
 
     /* ============================================================
@@ -466,10 +484,12 @@
       transition: var(--transition-fast);
       white-space: nowrap;
     }
+
     .subject-chip:hover {
       background: rgba(184, 134, 11, 0.12);
       transform: translateY(-1px);
     }
+
     .subject-chip i {
       font-size: 11px;
       opacity: 0.9;
@@ -500,6 +520,7 @@
       box-shadow: 0 4px 20px rgba(184, 134, 11, 0.2);
       min-height: 54px;
     }
+
     .btn-start::before {
       content: '';
       position: absolute;
@@ -510,22 +531,28 @@
       background: linear-gradient(90deg, transparent, var(--shimmer), transparent);
       transition: left 0.6s ease;
     }
+
     .btn-start:not(:disabled):hover::before {
       left: 100%;
     }
+
     .btn-start:not(:disabled):hover {
       transform: translateY(-2px);
       box-shadow: 0 8px 32px rgba(184, 134, 11, 0.4);
     }
+
     .btn-start:not(:disabled):active {
       transform: translateY(0) scale(0.98);
     }
+
     .btn-start:disabled {
       opacity: 0.5;
       cursor: not-allowed;
       box-shadow: none;
     }
+
     .btn-start .btn-icon { font-size: 14px; }
+
     .btn-start .spinner {
       display: none;
       width: 18px;
@@ -535,9 +562,12 @@
       border-radius: 50%;
       animation: spin 0.7s linear infinite;
     }
+
     .btn-start.loading .spinner { display: block; }
+
     .btn-start.loading .btn-icon,
     .btn-start.loading .btn-text { display: none; }
+
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
@@ -552,6 +582,7 @@
       color: var(--text-muted);
       text-align: center;
     }
+
     .security-note i {
       color: var(--success-light);
       font-size: 10px;
@@ -566,46 +597,11 @@
       border-top: 1px solid rgba(var(--rgb-soft), 0.04);
       text-align: center;
     }
+
     .site-footer p {
       font-size: 11px;
       color: var(--text-muted);
       line-height: 1.6;
-    }
-
-    /* ============================================================
-       SKELETON LOADING
-       ============================================================ */
-    .skeleton {
-      background: linear-gradient(
-        90deg,
-        rgba(var(--rgb-soft), 0.03) 25%,
-        rgba(var(--rgb-soft), 0.06) 50%,
-        rgba(var(--rgb-soft), 0.03) 75%
-      );
-      background-size: 200% 100%;
-      animation: skeletonShimmer 1.6s infinite;
-      border-radius: 8px;
-    }
-    @keyframes skeletonShimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-    .skeleton-avatar {
-      width: 66px;
-      height: 66px;
-      border-radius: 50%;
-      margin: 0 auto 12px;
-    }
-    .skeleton-line {
-      height: 14px;
-      margin: 8px auto;
-    }
-    .skeleton-line.name { width: 60%; height: 18px; }
-    .skeleton-line.email { width: 75%; }
-    .skeleton-line.title { width: 40%; margin-top: 4px; }
-    .skeleton-block {
-      height: 70px;
-      border-radius: var(--radius);
     }
 
     /* ============================================================
@@ -624,6 +620,7 @@
       gap: 8px;
       pointer-events: none;
     }
+
     .toast {
       display: flex;
       align-items: center;
@@ -641,11 +638,17 @@
       animation: toastIn 0.4s cubic-bezier(0.25, 1, 0.5, 1);
       pointer-events: auto;
     }
+
     .toast.success { border-color: rgba(45, 125, 90, 0.4); }
+
     .toast.error { border-color: rgba(231, 76, 60, 0.4); }
+
     .toast i { font-size: 15px; flex-shrink: 0; }
+
     .toast.success i { color: var(--success-light); }
+
     .toast.error i { color: var(--danger); }
+
     .toast a { color: var(--accent-bright); font-weight: 600; text-decoration: underline; }
 
     @keyframes toastIn {
@@ -666,24 +669,28 @@
       .info-card { padding: 12px 10px; }
       .btn-start { padding: 13px 18px; min-height: 50px; font-size: 14px; }
     }
+@media (max-width: 360px){.site-header { padding: 12px 12px 0; }
 
-    @media (max-width: 360px) {
-      .site-header { padding: 12px 12px 0; }
       .page { padding: 0 12px 24px; }
-      .hero-icon { width: 56px; height: 56px; font-size: 26px; }
-      .hero-title { font-size: 22px; }
-      .card { padding: 20px 14px; border-radius: 16px; }
-      .identity-avatar { width: 58px; height: 58px; font-size: 22px; }
-      .info-grid { grid-template-columns: 1fr; gap: 6px; }
-      .btn-start { font-size: 13.5px; padding: 12px 16px; }
-      .header-step { font-size: 10.5px; padding: 5px 10px; }
-    }
 
-    @media (min-width: 768px) {
-      .site-header { max-width: 560px; padding: 24px 24px 0; }
+      .hero-icon { width: 56px; height: 56px; font-size: 26px; }
+
+      .hero-title { font-size: 22px; }
+
+      .card { padding: 20px 14px; border-radius: 16px; }
+
+      .identity-avatar { width: 58px; height: 58px; font-size: 22px; }
+
+      .info-grid { grid-template-columns: 1fr; gap: 6px; }
+
+      .btn-start { font-size: 13.5px; padding: 12px 16px; }
+
+      .header-step { font-size: 10.5px; padding: 5px 10px; }}
+@media (min-width: 768px){.site-header { max-width: 560px; padding: 24px 24px 0; }
+
       .page { max-width: 560px; padding: 0 24px 40px; }
-      .card { padding: 32px 28px; }
-    }
+
+      .card { padding: 32px 28px; }}
 
     /* ============================================================
        ACCESSIBILITÉ
@@ -701,12 +708,13 @@
     }
 
     ::-webkit-scrollbar { width: 6px; }
+
     ::-webkit-scrollbar-track { background: transparent; }
+
     ::-webkit-scrollbar-thumb {
       background: rgba(184, 134, 11, 0.25);
       border-radius: 10px;
-    }
-  </style>
+    }</style>
 <script src="arvexa-applock.js" defer></script>
 </head>
 <body>
@@ -753,24 +761,13 @@
     <!-- CARD -->
     <div class="card">
 
-      <!-- SKELETON -->
+      
       <div id="skeletonLoading">
-        <div class="skeleton skeleton-avatar"></div>
-        <div class="skeleton skeleton-line name"></div>
-        <div class="skeleton skeleton-line email"></div>
-
-        <div style="height:20px;"></div>
-
-        <div class="skeleton skeleton-line title"></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
-          <div class="skeleton skeleton-block"></div>
-          <div class="skeleton skeleton-block"></div>
-        </div>
-
-        <div style="height:20px;"></div>
-
-        <div class="skeleton" style="height:52px;border-radius:999px;"></div>
-      </div>
+      <div class="arvx-loader" role="status" aria-label="Chargement des données">
+      <div class="arvx-ring"></div>
+      <div class="arvx-label">Chargement…</div>
+    </div>
+    </div>
 
       <!-- CONTENU DYNAMIQUE -->
       <div id="dynamicContent" style="display:none;">
