@@ -35,9 +35,10 @@
     html[data-theme="light"] body { background: #F5F0E8; }
     /* Glyphe d'amorçage : visible un instant, remplacé par la première vue */
     #arv-boot {
-      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
       color: #B8860B; font-family: 'Playfair Display', Georgia, serif;
       font-size: 28px; letter-spacing: .3em; opacity: .85; user-select: none;
+      transition: opacity .25s ease;
     }
   </style>
 </head>
@@ -51,12 +52,10 @@
   </noscript>
   <script src="arvexa-shell.js"></script>
   <script>
-    // Dès que la première vue est affichée, le glyphe d'amorçage s'efface.
-    setTimeout(function hideBoot() {
-      var b = document.getElementById('arv-boot');
-      if (b && document.querySelector('#arv-shell-cadre iframe')) { b.remove(); return; }
-      setTimeout(hideBoot, 120);
-    }, 120);
+    // Le glyphe d'amorçage est fondu par la coquille dès la première vue
+    // visible (arvexa-shell.js). Garde-filet : s'il restait bloqué, on le
+    // retire après 4 s pour ne jamais piéger l'utilisateur.
+    setTimeout(function () { var b = document.getElementById('arv-boot'); if (b) b.remove(); }, 4000);
   </script>
 </body>
 </html>

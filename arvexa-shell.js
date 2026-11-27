@@ -49,8 +49,8 @@
   /* ── Configuration ── */
   var MAX_VUES = 5;                 // vues vivantes dans le pool (active comprise)
   var TRANSITION_MS = 160;
-  var PREFETCH_TEMPS_LIBRE = ['profil.html', 'notifications.html'];
-  var PREFETCH_APRES_MS = 15000;
+  var PREFETCH_TEMPS_LIBRE = ['login.html', 'register.html', 'abonnement.html'];
+  var PREFETCH_APRES_MS = 2500;
   var EXT_HORS_NAV_RE = /\.(pdf|png|jpe?g|gif|svg|webp|ico|css|js|json|zip|mp3|mp4|woff2?)(\?|$)/i;
   var REDUCED_MOTION = false;
   try { REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -60,6 +60,7 @@
   var creation = new Map();  // clé -> Promise<vue> en cours
   var idActive = null;       // identité (iframe.id) de la vue visible — jamais une URL
   var compteurVues = 0;      // identifiants uniques (arv-vue-N)
+  var premiereMontrer = true; // le glyphe d'amorçage ne s'estompe qu'au 1er affichage
 
   /* ── Aides URL ── */
   function normKey(url) { return String(url || '').split('#')[0]; }
@@ -145,11 +146,33 @@
         'camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen; autoplay');
       cadre.appendChild(iframe);
 
-      var vue = { id: iframe.id, url: cle, iframe: iframe, prete: false, derniereUtilisation: Date.now() };
+      var vue = { id: iframe.id, url: cle, iframe: iframe, prete: false,
+                  interceptee: false, docRef: null, derniereUtilisation: Date.now() };
       vues.set(cle, vue);
 
-      iframe.addEventListener('load', function () {
-        // 1) La page a pu se rediriger elle-même (auth) : suivre la clé réelle.
+      var resolu = false, sonde = null, garde = null;
+      var lenconnu = connLente();
+
+      /* Rendre la vue « prête » (montrable) dès que son DOM est analysé
+         (readyState 'interactive'), et non à 'complete' (qui attend les
+         images, polices et scripts différés). L'écran de chargement propre
+         à chaque page prend le relais pendant que Firebase et les polices
+         finissent de booter : l'entrée est perçue comme instantanée, sans
+         trou noir entre le squelette d'amorçage et le contenu. */
+      function finaliserPret() {
+        if (!vue.interceptee) {
+          try { intercepterDocument(iframe); } catch (e) {}
+          vue.interceptee = true;
+        }
+        if (!resolu) {
+          resolu = true;
+          if (!vue.prete) { vue.prete = true; resoudre(vue); }
+        }
+      }
+
+      /* À 'complete' : suivre les redirections internes (auth), gérer les
+         collisions, rafraîchir le titre, tailler le pool. */
+      function finaliserCharge() {
         try {
           var reel = normKey(iframe.contentWindow.location.pathname +
                              iframe.contentWindow.location.search);
@@ -160,8 +183,7 @@
             if (etablie && etablie !== vue && etablie.prete && !etaitActive) {
               // Collision sans l'utilisateur derrière : la vue établie gagne,
               // la nôtre est retirée du pool sans douleur.
-              detruireVue(vue);
-              return;
+              detruireVue(vue); viderSonde(); return;
             }
             if (etablie && etablie !== vue) detruireVue(etablie); // la visible gagne
             vues.delete(vue.url);
@@ -170,22 +192,42 @@
             if (etaitActive) remplacerHistorique(reel);
           }
         } catch (e) { /* cross-origin improbable : garder la clé */ }
-
-        // 2) Intercepter les clics / appuis du document fraîchement chargé.
-        try { intercepterDocument(iframe); } catch (e) {}
-
-        // 3) Déclarer la vue prête (premier chargement seulement).
-        if (!vue.prete) { vue.prete = true; resoudre(vue); }
-
-        // 4) Les préchargements accumulés ne doivent pas gonfler le pool :
-        //    chaque chargement est l'occasion de tailler.
+        try { document.title = iframe.contentDocument.title || 'ARVEXA School'; } catch (e) {}
         evincer();
-      });
+      }
+
+      function viderSonde() {
+        if (sonde) { clearInterval(sonde); sonde = null; }
+        if (garde) { clearTimeout(garde); garde = null; }
+      }
+
+      function tester() {
+        var doc = null, rs = '';
+        try { doc = iframe.contentDocument; rs = doc.readyState; } catch (e) { return; }
+        if (!doc) return;
+        // Nouveau document (redirection interne) → ré-intercepter les clics.
+        if (doc !== vue.docRef) { vue.docRef = doc; vue.interceptee = false; }
+        // Connexion lente : attendre 'complete' pour ne pas afficher une
+        // page à moitié rendue. Sinon, 'interactive' suffit (DOM analysé).
+        if (rs === 'interactive' || rs === 'complete') finaliserPret();
+        if (rs === 'complete') { finaliserCharge(); viderSonde(); }
+      }
+
+      sonde = setInterval(tester, 40);
+      // L'événement load complète aussi la sonde (au cas où la transition
+      // 'complete' serait manquée entre deux ticks).
+      iframe.addEventListener('load', tester);
 
       iframe.addEventListener('error', function () {
         // Repli total : navigation classique réelle.
+        viderSonde();
         try { window.location.assign(vue.url); } catch (e) {}
       });
+
+      // Garde-filet : si rien ne se déclenche en 8 s, repli MPA total.
+      garde = setTimeout(function () {
+        if (!vue.prete) { viderSonde(); try { window.location.assign(vue.url); } catch (e) {} }
+      }, 8000);
 
       iframe.src = cle;
     });
@@ -287,6 +329,21 @@
     if (urlTop !== vue.url) remplacerHistorique(vue.url);
 
     evincer();
+
+    // Premier affichage : le glyphe d'amorçage (#arv-boot) s'estompe en
+    // fondu exactement au moment où la première vue devient visible —
+    // plus aucun trou noir entre l'amorçage et la page.
+    if (premiereMontrer) {
+      premiereMontrer = false;
+      var boot = document.getElementById('arv-boot');
+      if (boot) {
+        try { boot.style.transition = 'opacity .25s ease'; } catch (e) {}
+        requestAnimationFrame(function () {
+          try { boot.style.opacity = '0'; } catch (e) {}
+          setTimeout(function () { try { boot.remove(); } catch (e) {} }, 280);
+        });
+      }
+    }
   }
 
   /* ── Synchronisation de l'URL racine (URLs réelles, pas de hash) ── */
