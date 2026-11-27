@@ -257,31 +257,52 @@
        ============================================================ */
     .tools-grid {
       display: grid; grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 12px;
     }
+    /* ✅ v8.75-draft — CARTES SOLUTIONS : les 3 cartes reprennent le
+       style luxe du site (dégradé doré, halo radial, liseré plus affirmé)
+       et gagnent en présence (plus grandes) — toujours 3 sur UNE ligne,
+       sans déborder du design (demande du propriétaire : « tout le site
+       repose sur ces trois pages… tu changes un peu l'apparence et un
+       peu la grandeur, sans déborder »). */
     .tool-card {
-      background: var(--bg-card); backdrop-filter: blur(10px);
-      border: 1px solid var(--card-border); border-radius: 16px;
-      padding: 16px 8px; text-align: center; transition: var(--transition);
+      position: relative; overflow: hidden;
+      background: linear-gradient(160deg, rgba(184, 134, 11, 0.12), rgba(var(--rgb-card), 0.5));
+      border: 1px solid rgba(224, 184, 74, 0.22); border-radius: 18px;
+      padding: 24px 10px 20px; text-align: center; transition: var(--transition);
       text-decoration: none; color: var(--text-light);
       display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 6px; min-height: 88px;
+      justify-content: center; gap: 8px; min-height: 122px;
+      box-shadow: inset 0 1px 0 rgba(224, 184, 74, 0.08);
+    }
+    .tool-card::before {
+      content: ''; position: absolute; top: -40%; left: 50%; transform: translateX(-50%);
+      width: 130%; height: 80%;
+      background: radial-gradient(ellipse at center, rgba(224, 184, 74, 0.12) 0%, transparent 65%);
+      pointer-events: none; transition: var(--transition);
     }
     .tool-card:hover {
-      border-color: rgba(224, 184, 74, 0.22); transform: translateY(-3px);
-      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+      border-color: rgba(224, 184, 74, 0.38); transform: translateY(-4px);
+      box-shadow: 0 10px 34px rgba(0,0,0,0.30), 0 0 24px rgba(224, 184, 74, 0.10);
     }
     .tool-card:active { transform: scale(0.97); }
     .tool-card .icon-badge {
-      width: 36px; height: 36px; border-radius: 10px;
+      width: 50px; height: 50px; border-radius: 15px;
       display: flex; align-items: center; justify-content: center;
-      background: rgba(184, 134, 11, 0.08); color: var(--accent-bright);
-      font-size: 15px; transition: var(--transition);
+      background: linear-gradient(140deg, rgba(224, 184, 74, 0.20), rgba(184, 134, 11, 0.10));
+      border: 1px solid rgba(224, 184, 74, 0.28);
+      color: var(--accent-bright);
+      font-size: 21px; transition: var(--transition);
     }
     .tool-card:hover .icon-badge {
-      background: rgba(184, 134, 11, 0.15);
+      background: linear-gradient(140deg, rgba(224, 184, 74, 0.30), rgba(184, 134, 11, 0.16));
+      transform: translateY(-2px) scale(1.05);
     }
-    .tool-card .name { font-size: clamp(11px, 1.1vw, 12px); font-weight: 600; }
+    .tool-card .name { font-size: clamp(12.5px, 1.2vw, 13.5px); font-weight: 700; letter-spacing: .2px; }
+    .tool-card .desc {
+      font-size: 9.5px; font-weight: 500; letter-spacing: .3px;
+      color: rgba(224, 184, 74, 0.75);
+    }
 
     /* ============================================================
        AVIS / ABONNEMENT
@@ -1242,10 +1263,11 @@
       .subjects-grid { gap: 8px; }
       .subject-chip { padding: 12px; }
       .subject-chip .icon-badge { width: 34px; height: 34px; font-size: 14px; }
-      .tools-grid { gap: 6px; }
-      .tool-card { padding: 12px 6px; min-height: 76px; }
-      .tool-card .icon-badge { width: 30px; height: 30px; font-size: 13px; }
-      .tool-card .name { font-size: 10px; }
+      .tools-grid { gap: 8px; }
+      .tool-card { padding: 16px 6px 13px; min-height: 102px; border-radius: 15px; }
+      .tool-card .icon-badge { width: 40px; height: 40px; font-size: 17px; border-radius: 12px; }
+      .tool-card .name { font-size: 11.5px; }
+      .tool-card .desc { font-size: 8.5px; }
       .header .header-actions button { width: 32px; height: 32px; font-size: 13px; }
       .next-card .title { font-size: 16px; }
       .next-card .message { font-size: 13px; }
@@ -1260,10 +1282,11 @@
     @media (max-width: 480px) {
       .container { padding: 10px 10px 16px; }
       .subjects-grid { grid-template-columns: 1fr 1fr; }
-      .tools-grid { grid-template-columns: repeat(3, 1fr); gap: 5px; }
-      .tool-card { padding: 10px 4px; min-height: 68px; border-radius: 10px; }
-      .tool-card .icon-badge { width: 28px; height: 28px; font-size: 12px; }
-      .tool-card .name { font-size: 9px; }
+      .tools-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .tool-card { padding: 12px 4px 10px; min-height: 88px; border-radius: 13px; }
+      .tool-card .icon-badge { width: 34px; height: 34px; font-size: 15px; border-radius: 11px; }
+      .tool-card .name { font-size: 10px; }
+      .tool-card .desc { font-size: 8px; }
       .header .greeting { font-size: 11px; }
       .card { padding: 14px; }
       .section-title { margin: 18px 0 8px; }
@@ -1795,26 +1818,31 @@
         </div>
 
         <!-- ============================================================
-             BLOC 4 — OUTILS
-             ✅ v8.74-draft — grille compressée à 3 outils sur UNE seule
-             ligne (demande du propriétaire : « tu supprimes formulaire,
-             calculatrice et l'assistant IA, donc tu alignes les trois
-             restants sur une seule ligne »). Les 3 outils retirés restent
-             accessibles via la page Outils et le menu latéral.
+             BLOC 4 — OUTILS (✅ v8.75-draft — « TES SOLUTIONS SONT ICI »)
+             Demande du propriétaire : « tout le site repose sur ces trois
+             pages… tu changes un peu l'apparence des cartes et un peu la
+             grandeur aussi, sans déborder l'apparence actuelle, et tu
+             changes le nom : quelque chose qui montre que c'est ici dans
+             les trois pages que les solutions se trouvent ». Les 3 outils
+             retirés (Calculatrice, Formulaires, Chat IA) restent accessibles
+             via la page Outils et le menu latéral.
              ============================================================ -->
-        <div class="section-title"><h3>🛠️ Outils & Ressources</h3></div>
+        <div class="section-title"><h3>✨ Tes solutions sont ici</h3></div>
         <div class="tools-grid" id="toolsGrid">
           <a href="quotidien.html" class="tool-card">
             <div class="icon-badge"><i class="fas fa-bullseye"></i></div>
             <div class="name">Question du jour</div>
+            <div class="desc">Ta dose quotidienne</div>
           </a>
           <a href="exam.html" class="tool-card">
             <div class="icon-badge"><i class="fas fa-stopwatch"></i></div>
             <div class="name">Épreuves</div>
+            <div class="desc">Concours & examens blancs</div>
           </a>
           <a href="arv-progress.html" class="tool-card">
             <div class="icon-badge"><i class="fas fa-graduation-cap"></i></div>
             <div class="name">Résumé</div>
+            <div class="desc">Toutes les matières résumées</div>
           </a>
         </div>
 
