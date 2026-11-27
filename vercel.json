@@ -73,11 +73,5 @@
       "src": "^/\\.firebase(/.*)?$",
       "status": 404
     }
-  ],
-  "crons": [
-    {
-      "path": "/api/verifier-paiement",
-      "schedule": "0 4 * * *"
-    }
   ]
 }
