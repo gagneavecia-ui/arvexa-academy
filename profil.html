@@ -1376,11 +1376,10 @@
 .arv-boot-bar::after{animation:none}}
 
     
-    .arv-boot{align-items:flex-start;justify-content:center}</style>
+    .arv-boot{align-items:center;justify-content:center}</style>
 <div class="arv-boot" id="bootLoader" role="status" aria-label="Chargement de la page">
   <div class="arvx-boot" role="status" aria-label="Chargement de la page">
   <div class="arvx-ring"></div>
-  <div class="arvx-boot-word">ARVEX<span>A</span> School</div>
   <div class="arvx-label">Chargement…</div>
 </div>
 </div>
@@ -1484,7 +1483,7 @@
     var tries = 0;
     liftTimer = setInterval(function(){
       tries++;
-      if (looksDone() || tries >= 36) { clearInterval(liftTimer); liftTimer = null; hideBoot(); }
+      if (looksDone()) { clearInterval(liftTimer); liftTimer = null; hideBoot(); }
     }, 250);
   }
   window.__arvexaBootHide = verifiedHide; /* sortie demandée par la page = VÉRIFIÉE */
@@ -1496,8 +1495,6 @@
     if (Date.now() - t0 > 6000) return;
     if (window.__ARVEXA_PAGE_RESTORED__ && looksDone()) verifiedHide();
   }, 200);
-  /* Filet : jamais enfermé plus de 10 s (page lente, module en échec). */
-  setTimeout(hideBoot, 10000);
   /* Une modale qui s'ouvre pendant l'amorçage lève le cache immédiatement —
      jamais de message (erreur, choix) piégé derrière l'écran. */
   try {

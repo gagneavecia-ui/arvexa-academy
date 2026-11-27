@@ -10,7 +10,10 @@
 
    SYSTÈME UNIQUE SUR TOUTES LES PAGES :
    1. ANNEAU DORÉ ARVEXA — remplace tous les squelettes :
-      · écran de démarrage de page (#bootLoader) : anneau + logo + label ;
+      · écran de démarrage de page (#bootLoader) : anneau + label —
+        ✅ v8.76 : PLUS DE NOM DE SITE, même motif que le chargement de
+        données (cercle qui tourne + « Chargement… » juste en dessous),
+        et l'écran ne disparaît que lorsque les données s'affichent ;
       · chargement de données DANS la page : anneau + label inline.
    2. APPARITIONS ANIMÉES : tout contenu révélé ou repeint monte en
       fondu (arvFadeUp .45 s, courbe douce) — jamais d'apparition sèche.
@@ -25,7 +28,7 @@
 (function () {
   'use strict';
   if (window.ARVXLoader) return;
-  window.ARVXLOADER_VERSION = '1.0';
+  window.ARVXLOADER_VERSION = '1.1'; /* v8.76 : boot sans nom de site */
 
   var REDUCED = false;
   try { REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -41,15 +44,9 @@
     '.arvx-loader.arvx-tight .arvx-ring{width:26px;height:26px;border-width:2.5px;}',
     '.arvx-label{font-size:12.5px;font-weight:600;letter-spacing:.02em;',
     '  color:var(--text-muted,#8C8577);animation:arvxLabelPulse 1.6s ease-in-out infinite;}',
-    '/* écran de démarrage de page : anneau + logo + label */',
+    '/* écran de démarrage de page : anneau + label (v8.76, sans nom de site) */',
     '.arvx-boot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;}',
     '.arvx-boot .arvx-ring{width:46px;height:46px;border-width:3.5px;}',
-    '.arvx-boot-word{font-family:\'Playfair Display\',Georgia,serif;font-size:20px;font-weight:700;',
-    '  letter-spacing:2px;color:var(--text-light,#ECE7DC);}',
-    '.arvx-boot-word em,.arvx-boot-word span{',
-    '  background:linear-gradient(90deg,#B8860B,#E0B84A,#B8860B);',
-    '  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;',
-    '  font-style:italic;}',
     "/* points de chargement discrets (nom de profil dans l'en-tête) */",
     '.arvx-dots{display:inline-flex;align-items:center;gap:3px;vertical-align:middle;}',
     '.arvx-dots i{width:5px;height:5px;border-radius:50%;background:#E0B84A;',
@@ -87,11 +84,11 @@
       '</div>';
   }
 
-  /* ── Markup de l'écran de démarrage (anneau + logo + label) ── */
+  /* ── Markup de l'écran de démarrage (✅ v8.76 : anneau + label, sans nom
+        de site — identique au chargement de données) ── */
   function bootHTML(label) {
     return '<div class="arvx-boot" role="status" aria-label="Chargement de la page">' +
       '<div class="arvx-ring"></div>' +
-      '<div class="arvx-boot-word">ARVEX<span>A</span> School</div>' +
       '<div class="arvx-label">' + (label || 'Chargement…') + '</div>' +
       '</div>';
   }

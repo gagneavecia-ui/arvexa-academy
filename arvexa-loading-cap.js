@@ -1,57 +1,77 @@
-/* ═══════════════════════════════════════════════════════════════════
-   ARVEXA-LOADING-CAP.JS — ⚡ v8.73a — CHARGEMENT 2 SECONDES FIXES
+/* ═══════════════════════════════════════════════════════════════
+   ARVEXA-LOADING-CAP.JS — ✅ v8.76 — VEILLEUR DE CHARGEMENT
    ─────────────────────────────────────────────────────────────────
-   Demande du propriétaire : « le chargement et le squelette dans chaque
-   page doivent disparaître en 2 secondes fixes — dès que les 2 secondes
-   sont écoulées il disparaît, ça donne le temps à Firebase et à la page
-   de charger ses données ».
+   Demande du propriétaire (v8.76) : « si les données ne se présentent
+   pas, le chargement ne disparaît pas ». L'ancien cap de 2 secondes
+   (v8.73a), qui levait l'écran de chargement à time fixe, est SUPPRIMÉ.
 
-   Fonctionne avec le mécanisme existant de chaque page :
-   - boot inline (#bootLoader + __arvexaBootHide) → appelé proprement
-     (les révélations de graphismes de la page sont déclenchées) ;
-   - squelettes ARVSkel (gates) → toutes les portes marquées réglées
-     (les callbacks de page remplacent le squelette par le contenu dès
-     qu'il arrive, même après le cap) ;
-   - filet CSS html.arv-cap-done → tout .arv-boot / .arv-sk résiduel
-     est masqué quoi qu'il arrive.
-   ═══════════════════════════════════════════════════════════════════ */
+   Nouveau rôle — AUCUNE levée forcée :
+   1. La durée du chargement reste pilotée par les DONNÉES réelles de
+      chaque page (portes ARVSkel + sortie vérifiée __arvexaBootHide).
+   2. Après 18 s d'attente continue, une note douce apparaît SOUS le
+      cercle : « Cela prend plus de temps que prévu — vérifie ta
+      connexion internet… ». Le cercle continue de tourner et l'écran
+      RESTE tant que les données ne sont pas affichées.
+   ═══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
-  var CAP_MS = 2000;
-  var fired = false;
+  var HINT_MS = 18000;
+  var hinted = false;
 
-  function cap() {
-    if (fired) return;
-    fired = true;
-    /* 1. Levée propre du boot de la page (révélations comprises). */
+  var CSS = [
+    '/* ARVEXA veilleur v8.76 — note douce pendant une attente longue */',
+    '.arvx-hint{font-size:11.5px;font-weight:500;letter-spacing:.01em;',
+    '  color:#8C8577;opacity:.9;margin-top:2px;max-width:260px;line-height:1.45;',
+    '  animation:arvxHintIn .6s ease both;text-align:center;}',
+    '@keyframes arvxHintIn{from{opacity:0;transform:translateY(5px)}to{opacity:.9;transform:translateY(0)}}',
+    '@media (prefers-reduced-motion:reduce){.arvx-hint{animation:none!important}}'
+  ].join('\n');
+
+  function injectCss() {
+    if (document.getElementById('arvexa-cap-style')) return;
     try {
-      if (typeof window.__arvexaBootHide === 'function') { window.__arvexaBootHide(); }
-      else {
-        var el = document.getElementById('bootLoader');
-        if (el) { el.classList.add('gone'); el.dataset.gone = '1'; }
-      }
+      var st = document.createElement('style');
+      st.id = 'arvexa-cap-style';
+      st.textContent = CSS;
+      (document.head || document.documentElement).appendChild(st);
     } catch (e) {}
-    /* 2. Toutes les portes de squelette sont réglées (jamais bloquantes). */
-    try {
-      if (window.ARVSkel && window.ARVSkel._g) {
-        for (var k in window.ARVSkel._g) { window.ARVSkel._g[k] = true; }
-        if (typeof window.ARVSkel._fire === 'function') window.ARVSkel._fire();
-      }
-      if (window.ARVSkel && window.ARVSkel._g && window.ARVSkel._g.__capDone === undefined) {
-        window.ARVSkel._g.__capDone = true;
-      }
-    } catch (e) {}
-    /* 3. Filet CSS : aucun squelette ni boot résiduel ne reste visible. */
-    try { document.documentElement.classList.add('arv-cap-done'); } catch (e) {}
   }
 
-  function arm() { setTimeout(cap, CAP_MS); }
+  function bootStillWaiting() {
+    var boot = null;
+    try { boot = document.getElementById('bootLoader'); } catch (e) {}
+    return !!(boot && boot.dataset.gone !== '1');
+  }
+
+  function addHint() {
+    if (hinted) return;
+    hinted = true;
+    if (!bootStillWaiting()) return;
+    injectCss();
+    try {
+      var boot = document.getElementById('bootLoader');
+      var holder = boot.querySelector('.arvx-boot') || boot;
+      if (holder.querySelector('.arvx-hint')) return;
+      var h = document.createElement('div');
+      h.className = 'arvx-hint';
+      h.setAttribute('role', 'note');
+      h.textContent = 'Cela prend plus de temps que prévu — vérifie ta connexion internet…';
+      holder.appendChild(h);
+    } catch (e) {}
+  }
+
+  function arm() {
+    injectCss();
+    setTimeout(function () { if (bootStillWaiting()) addHint(); }, HINT_MS);
+    /* Retour bfcache : si l'écran de chargement est encore là, re-vérifie. */
+    window.addEventListener('pageshow', function (ev) {
+      if (ev && ev.persisted && bootStillWaiting()) addHint();
+    });
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', arm);
   } else {
     arm();
   }
-  /* Sécurité double : même si DOMContentLoaded est manqué (bfcache), un
-     minuteur absolu depuis l'exécution du script ferme le cap à 2 s + marge. */
-  setTimeout(cap, CAP_MS + 1200);
 })();
