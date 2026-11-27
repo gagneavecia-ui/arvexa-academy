@@ -55,6 +55,16 @@
       });
     } catch (e) {}
 
+    // ✅ v8.75-draft — TOAST « MODE RAPIDE » : le SW annonce la fin du
+    // préchargement de toutes les pages (une seule fois par version).
+    try {
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        const data = event.data || {};
+        if (data.type !== 'ARVEXA_PRECACHE_DONE') return;
+        showQuickModeToast(data.version || '');
+      });
+    } catch (e) {}
+
     window.addEventListener('load', () => {
       navigator.serviceWorker
         .register('service-worker.js', {
@@ -104,6 +114,17 @@
               registration.update().catch(() => {});
             }
           });
+
+          // ═══ ✅ v8.75-draft — DÉCLENCHEUR PRÉCACHE ═══
+          // Toutes les pages chargent ce script : dès l'entrée (logo ou
+          // n'importe quel lien), on demande au SW de télécharger en
+          // tâche de fond toutes les pages du site. Le SW démarre aussi
+          // seul à l'activation — ce déclencheur est un filet idempotent.
+          const kickPre = () => {
+            try { if (registration.active) registration.active.postMessage({ type: 'ARVEXA_PRECACHE' }); } catch (e) {}
+          };
+          kickPre();
+          navigator.serviceWorker.ready.then(kickPre).catch(() => {});
         })
         .catch((error) => {
           console.warn('[SW] Erreur:', error.message);
@@ -159,6 +180,50 @@
         setTimeout(() => { try { pill.remove(); } catch (e) {} }, 400);
       }, 8000);
       console.log('[SW] Toast nouvelle version affiché (', version, ')');
+    } catch (e) {}
+  }
+
+  // ═══ 1c. TOAST « MODE RAPIDE » (✅ v8.75-draft) ═══
+  // Affiché UNE SEULE FOIS par version du SW : toutes les pages sont
+  // téléchargées sur l'appareil — navigation instantanée partout.
+  function showQuickModeToast(version) {
+    if (document.getElementById('arvexaQuickToast')) return;
+    try {
+      if (version && localStorage.getItem('arvexa-quick-toast-version') === version) return;
+      if (version) localStorage.setItem('arvexa-quick-toast-version', version);
+    } catch (e) {}
+    try {
+      const lang = (localStorage.getItem('arvexa-lang') || 'fr').startsWith('en') ? 'en' : 'fr';
+      const pill = document.createElement('div');
+      pill.id = 'arvexaQuickToast';
+      pill.textContent = lang === 'en'
+        ? '⚡ Quick mode ready — instant navigation'
+        : '⚡ Mode rapide activé — navigation instantanée';
+      pill.style.cssText = [
+        'position:fixed',
+        'left:50%',
+        'transform:translateX(-50%)',
+        'top:calc(14px + env(safe-area-inset-top, 0px))',
+        'z-index:99999',
+        'background:#141412',
+        'color:#E0B84A',
+        'border:1px solid rgba(224,184,74,.45)',
+        'border-radius:999px',
+        'padding:10px 16px',
+        'font:600 12.5px/1.25 Inter,system-ui,sans-serif',
+        'box-shadow:0 6px 24px rgba(0,0,0,.5)',
+        'max-width:calc(100vw - 32px)',
+        'text-align:center',
+        'opacity:0',
+        'transition:opacity .25s ease'
+      ].join(';');
+      document.body.appendChild(pill);
+      requestAnimationFrame(() => { pill.style.opacity = '1'; });
+      setTimeout(() => {
+        pill.style.opacity = '0';
+        setTimeout(() => { try { pill.remove(); } catch (e) {} }, 400);
+      }, 6000);
+      console.log('[SW] Toast mode rapide affiché (', version || 'v inconnue', ')');
     } catch (e) {}
   }
 

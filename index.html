@@ -261,6 +261,12 @@
       display: grid; grid-template-columns: repeat(3, 1fr);
       gap: 12px;
     }
+    /* ✅ v8.75-draft — CARTES SOLUTIONS : les 3 cartes reprennent le
+       style luxe du site (dégradé doré, halo radial, liseré plus affirmé)
+       et gagnent en présence (plus grandes) — toujours 3 sur UNE ligne,
+       sans déborder du design (demande du propriétaire : « tout le site
+       repose sur ces trois pages… tu changes un peu l'apparence et un
+       peu la grandeur, sans déborder »). */
     .tool-card {
       background: linear-gradient(160deg, rgba(224,184,74,0.10), rgba(var(--rgb-card), 0.72) 58%);
       backdrop-filter: blur(10px);
