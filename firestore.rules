@@ -89,7 +89,23 @@ service cloud.firestore {
                 && request.resource.data.examYear <= 2050))
         && (!('whatsapp' in request.resource.data)
             || (request.resource.data.whatsapp is string
-                && request.resource.data.whatsapp.matches('^\\+\\d{8,15}$')));
+                && request.resource.data.whatsapp.matches('^\\+\\d{8,15}$')))
+        // ✅ v8.78a — BIENVENUE 5 REQUÊTES / OUTIL : à la création, les
+        // soldes de crédits ne peuvent valoir QUE les valeurs exactes posées
+        // par register.html (5 résumé / 5 examen / 5 flash cards, 0 chat et
+        // 0 global) — plus de recharges quotidiennes gratuites, aucun
+        // auto-créditage possible via le client SDK.
+        && (!('aiCredits' in request.resource.data)
+            || request.resource.data.aiCredits == 0)
+        && (!('aiCreditsResume' in request.resource.data)
+            || request.resource.data.aiCreditsResume == 5)
+        && (!('aiCreditsChat' in request.resource.data)
+            || request.resource.data.aiCreditsChat == 0)
+        && (!('aiCreditsExam' in request.resource.data)
+            || request.resource.data.aiCreditsExam == 5)
+        && (!('aiCreditsFlash' in request.resource.data)
+            || request.resource.data.aiCreditsFlash == 5)
+        && !('creditsExpiry' in request.resource.data);
 
       // ─── Update : propriétaire SAUF champs sensibles ────────────
       // 🔒 Les champs d'abonnement et de paiement ne sont modifiables
@@ -121,6 +137,8 @@ service cloud.firestore {
                 'aiCreditsResume',
                 'aiCreditsChat',
                 'aiCreditsExam',
+                /* ✅ v8.77a — réserve Flash Cards (packs Marketplace du retapage) */
+                'aiCreditsFlash',
                 'creditsExpiry',
                 'referredBy'
               ]))
@@ -350,6 +368,25 @@ service cloud.firestore {
           allow update, delete: if false;
         }
       }
+
+      // ─── ⚡ v8.56a — Purchases : historique « Ma bibliothèque » (Marketplace) ──
+      // ✅ v8.79 — FIX (audit) : ce bloc se trouvait PAR ERREUR dans
+      // match /groups/ (copier-coller) — la variable userId y est
+      // inexistante et la règle ne s'appliquait donc jamais à
+      // users/{uid}/purchases → « Ma bibliothèque » de la Marketplace
+      // tombait en permission-denied à chaque ouverture. Le bloc est
+      // maintenant DANS match /users/ où il doit être.
+      // Écrit UNIQUEMENT par le webhook SasPay (SDK admin, bypass règles).
+      // Le client lit ses propres achats, jamais ne les crée.
+      match /purchases/{docId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false;
+      }
+
+      // ─── Toute autre sous-collection users/* : accès refusé par défaut ──
+      match /{otherSub=**} {
+        allow read, write: if false;
+      }
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -530,15 +567,7 @@ service cloud.firestore {
         allow create, update, delete: if isAdmin();
       }
 
-      // ─── ⚡ v8.56a — Purchases : historique « Ma bibliothèque » (Marketplace) ──
-      // Écrit UNIQUEMENT par le webhook SasPay (SDK admin, bypass règles).
-      // Le client lit ses propres achats, jamais ne les crée.
-      match /purchases/{docId} {
-        allow read: if request.auth != null && request.auth.uid == userId;
-        allow write: if false;
-      }
-
-      // ─── Toute autre sous-collection : accès refusé par défaut ──
+      // ─── Toute autre sous-collection groups/* : accès refusé par défaut ──
       match /{otherSub=**} {
         allow read, write: if false;
       }
@@ -547,7 +576,33 @@ service cloud.firestore {
     // ─── Notifications admin (lecture pour tous) ──────────────────
     match /admin_notifications/{docId} {
       allow read: if request.auth != null;
-      allow write: if false;
+      /* ✅ v8.79 — la console admin ne recevait AUCUNE notification
+         « Nouvelle inscription » : allow write était false alors que
+         register.html tente addDoc à chaque inscription. Création
+         désormais autorisée pour la SEULE notification d'inscription,
+         champs strictement bornés ; l'auteur ne peut notifier que son
+         propre uid. Update/delete restent interdits au client. */
+      allow create: if request.auth != null
+        && request.resource.data.kind == 'new_signup'
+        && request.resource.data.keys().hasOnly([
+             'kind', 'title', 'message', 'userUid', 'userEmail', 'userName',
+             'establishment', 'classId', 'exam', 'type', 'read', 'createdAt'
+           ])
+        && request.resource.data.userUid == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 80
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 240
+        && request.resource.data.userEmail is string
+        && request.resource.data.userEmail.size() <= 120
+        && request.resource.data.userName is string
+        && request.resource.data.userName.size() <= 80
+        && (!('establishment' in request.resource.data)
+            || (request.resource.data.establishment is string
+                && request.resource.data.establishment.size() <= 120))
+        && request.resource.data.type == 'success'
+        && request.resource.data.read == false;
+      allow update, delete: if false;
     }
 
     // ─── Codes promo : lecture pour connectés ────────────────────

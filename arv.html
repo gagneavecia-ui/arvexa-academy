@@ -6,7 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
-<script src="theme.js"></script><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-soon.js" defer></script><script src="wake-lock.js"></script><script src="arvexa-i18n.js" defer></script>
+<script src="theme.js"></script>
+  <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-soon.js" defer></script><script src="wake-lock.js"></script><script src="arvexa-i18n.js" defer></script>
   <meta name="description" content="ARV Assistant — Ton tuteur IA personnel">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.png" type="image/png">
@@ -1471,9 +1472,9 @@
 
     <!-- ✅ v8.54a — QUOTA SIMPLIFIÉ : petite pastille discrète (fini la longue barre) -->
     <div class="quota-wrap">
-      <span class="quota-pill" id="quotaBar" title="Questions du jour">
+      <span class="quota-pill" id="quotaBar" title="Réserve Chat — crédits ⚡">
         <i class="fas fa-bolt"></i>
-        <span class="quota-value" id="quotaValue">-- / --</span>
+        <span class="quota-value" id="quotaValue">⚡ --</span>
         <a href="abonnement.html" class="quota-upgrade" id="quotaUpgrade">
           <i class="fas fa-crown"></i> Premium
         </a>
@@ -1526,8 +1527,8 @@
     <span class="modal-icon">👑</span>
     <h2>Passe à <em>Premium</em></h2>
     <p id="premiumMessage">
-      Tu as utilisé tes <strong>10 questions gratuites</strong> du jour.
-      Débloque <strong>60 questions par jour</strong> avec ARV Assistant Premium.
+      Tu n'as plus de <strong>requêtes Chat ARV</strong>.
+      Recharge tes crédits ⚡ dans la Marketplace ou passe à <strong>Premium</strong> pour 60 questions par jour.
     </p>
     <div class="modal-features">
       <div class="modal-feature"><i class="fas fa-infinity"></i> 60 questions/jour</div>
@@ -1645,9 +1646,10 @@ const state = {
   messages: [],
   sending: false,
   remaining: 0,
-  limit: 10,
+  limit: null, /* ✅ v8.78a — null = mode crédits (compte gratuit : plus de quota du jour) */
   conversations: [],
-  images: []   /* ✅ v8.54a — images jointes (dataURL, max 2) */
+  images: [],  /* ✅ v8.54a — images jointes (dataURL, max 2) */
+  pendingTask: null /* ✅ v8.77a — 'flash' quand l'envoi vient d'une carte Flash Cards */
 };
 
 // ✅ C7 — Handlers online/offline stockés pour cleanup
@@ -1849,10 +1851,16 @@ function updateQuota() {
   const total = state.limit;
   const remaining = state.remaining;
 
-  /* ✅ v8.54a — pastille discrète : plus de barre de progression */
-  quotaValue.textContent = `${remaining}/${total}`;
+  /* ✅ v8.78a — compte gratuit : la pastille suit la RÉSERVE CHAT (⚡) au
+     lieu de l'ancien compteur du jour ; Premium garde son quota 60/jour. */
+  if (total === null) {
+    quotaValue.textContent = (remaining === null || remaining === undefined) ? '⚡ --' : `⚡ ${remaining}`;
+  } else {
+    quotaValue.textContent = `${remaining}/${total}`;
+  }
   quotaBar.classList.remove('low', 'danger', 'show-upgrade');
   if (state.isPremium) return;
+  if (typeof remaining !== 'number') return;
   if (remaining <= 0) {
     quotaBar.classList.add('danger', 'show-upgrade');
   } else if (remaining <= 3) {
@@ -1864,19 +1872,36 @@ function updateQuota() {
 async function fetchQuota() {
   if (!state.user) return;
   try {
-    const today = new Date().toISOString().slice(0, 10);
-    const ref = doc(db, 'users', state.user.uid, 'arvUsage', today);
-    const snap = await getDoc(ref);
-    const used = snap.exists() ? Number(snap.data().count || 0) : 0;
-    const total = state.isPremium ? 60 : 10;
-    state.limit = total;
-    state.remaining = Math.max(0, total - used);
+    if (state.isPremium) {
+      const today = new Date().toISOString().slice(0, 10);
+      const ref = doc(db, 'users', state.user.uid, 'arvUsage', today);
+      const snap = await getDoc(ref);
+      const used = snap.exists() ? Number(snap.data().count || 0) : 0;
+      state.limit = 60;
+      state.remaining = Math.max(0, 60 - used);
+      updateQuota();
+      return;
+    }
+    /* ✅ v8.78a — compte gratuit : PLUS de quota du jour (les 10 questions
+       quotidiennes sont supprimées — demande du propriétaire). La pastille
+       affiche la RÉSERVE CHAT du compte (crédits Marketplace + anciens
+       packs hérités) ; le serveur consomme 1 crédit par message. */
+    const pSnap = await getDoc(doc(db, 'users', state.user.uid));
+    const p = pSnap.exists() ? pSnap.data() : {};
+    let expMs = 0;
+    const ce = p.creditsExpiry;
+    if (ce?.toDate) expMs = ce.toDate().getTime();
+    else if (ce?.seconds) expMs = ce.seconds * 1000;
+    const expired = expMs && expMs <= Date.now();
+    const credits = expired ? 0 : Math.max(0, Number(p.aiCreditsChat || 0) + Number(p.aiCredits || 0));
+    state.limit = null;
+    state.remaining = credits;
     updateQuota();
   } catch (e) {
     // ✅ C3 — warn au lieu du silence
     console.warn('[ARV] fetchQuota:', e.code || e.message);
-    state.limit = state.isPremium ? 60 : 10;
-    state.remaining = state.limit;
+    state.limit = state.isPremium ? 60 : null;
+    state.remaining = state.isPremium ? 60 : null;
     updateQuota();
   }
 }
@@ -2030,34 +2055,39 @@ function renderWelcome() {
     <div class="welcome">
       <div class="welcome-mark">A</div>
       <h2>Salut ! Je suis <em>ARV Assistant</em></h2>
-      <p>Ton tuteur IA personnel. Je connais ton profil, tes examens et tes révisions. Pose-moi une question sur ton programme, ton niveau ou tes examens.</p>
+      <p>Ton tuteur IA personnel. Je connais ton profil, tes examens et tes révisions. Pose-moi une question — ou demande-moi un paquet de flash cards pour réviser vite.</p>
       <div class="suggestions">
-        <button class="suggestion" data-prompt="Explique-moi les nombres complexes simplement, avec des exemples.">
-          <div class="suggestion-icon"><i class="fas fa-square-root-variable"></i></div>
+        <!-- ✅ v8.77a — les 4 cartes du Réviseur deviennent des REQUÊTES FLASH CARDS
+             (demande du propriétaire : « pour le réviseur on garde 4 cartes » +
+             « tu supprimes les cartes de questions IA à la place tu mets requête
+             pour des flash cards »). 4 cartes, toutes en tâche « flash » : chaque
+             paquet = 1 requête débitée de la réserve Flash Cards (Marketplace). -->
+        <button class="suggestion" data-task="flash" data-prompt="Génère un paquet de flash cards sur les notions clés de mon dernier cours.">
+          <div class="suggestion-icon"><i class="fas fa-layer-group"></i></div>
           <div class="suggestion-body">
-            <strong>Explique-moi les complexes</strong>
-            <span>Une notion du programme Terminale D</span>
+            <strong>Flash cards · Mon cours</strong>
+            <span>Les points essentiels, prêts à réviser</span>
           </div>
         </button>
-        <button class="suggestion" data-prompt="Quels sont mes points faibles d'après mes derniers examens ?">
-          <div class="suggestion-icon"><i class="fas fa-chart-line"></i></div>
+        <button class="suggestion" data-task="flash" data-prompt="Génère un paquet de flash cards de révision pour mon examen, avec les pièges classiques et les réflexes gagnants.">
+          <div class="suggestion-icon"><i class="fas fa-stopwatch"></i></div>
           <div class="suggestion-body">
-            <strong>Analyse mes faiblesses</strong>
-            <span>Basé sur mes examens et quiz</span>
+            <strong>Flash cards · Mon examen</strong>
+            <span>Pièges classiques &amp; réflexes gagnants</span>
           </div>
         </button>
-        <button class="suggestion" data-prompt="Donne-moi une méthode simple pour résoudre une équation différentielle.">
-          <div class="suggestion-icon"><i class="fas fa-lightbulb"></i></div>
+        <button class="suggestion" data-task="flash" data-prompt="Génère un paquet de flash cards de définitions à connaître par cœur sur la matière où j'ai le plus de difficultés.">
+          <div class="suggestion-icon"><i class="fas fa-book-open"></i></div>
           <div class="suggestion-body">
-            <strong>Méthode des équations diff.</strong>
-            <span>Comment s'y prendre pas à pas</span>
+            <strong>Flash cards · Définitions</strong>
+            <span>Les définitions à connaître par cœur</span>
           </div>
         </button>
-        <button class="suggestion" data-prompt="Prépare-moi un petit quiz sur la cinématique.">
+        <button class="suggestion" data-task="flash" data-prompt="Interroge-moi avec un paquet de flash cards sur les formules et notions essentielles de ma série.">
           <div class="suggestion-icon"><i class="fas fa-bolt"></i></div>
           <div class="suggestion-body">
-            <strong>Quiz sur la cinématique</strong>
-            <span>Teste mes connaissances</span>
+            <strong>Flash cards · Interro-moi</strong>
+            <span>Teste-moi, carte par carte</span>
           </div>
         </button>
       </div>
@@ -2066,6 +2096,17 @@ function renderWelcome() {
 
   chatContainer.querySelectorAll('.suggestion').forEach((btn) => {
     btn.addEventListener('click', () => {
+      /* ✅ v8.77a — carte FLASH CARDS : envoi IMMÉDIAT en tâche « flash »
+         (1 paquet = 1 requête de la réserve Flash Cards). Les autres
+         suggestions remplissent le champ, comme avant. */
+      if (btn.dataset.task === 'flash') {
+        chatInput.value = btn.dataset.prompt;
+        autoResize();
+        updateSendBtn();
+        state.pendingTask = 'flash';
+        sendMessage();
+        return;
+      }
       chatInput.value = btn.dataset.prompt;
       autoResize();
       updateSendBtn();
@@ -2312,7 +2353,10 @@ async function sendMessage() {
   const images = state.images.slice(0, 2);
   if (!content && !images.length) return;
 
-  if (state.remaining <= 0 && !state.isPremium) {
+  /* ✅ v8.77a — tâche FLASH CARDS : le quota du jour du chat ne s'applique pas
+     (1 paquet = 1 requête de la réserve Flash Cards, vérifiée côté serveur). */
+  const isFlashSend = state.pendingTask === 'flash';
+  if (!isFlashSend && state.remaining <= 0 && !state.isPremium) {
     showPremiumModal();
     return;
   }
@@ -2335,7 +2379,7 @@ async function sendMessage() {
   updateSendBtn();
   sendBtn.classList.add('loading');
   sendBtn.innerHTML = '<i class="fas fa-circle-notch"></i>';
-  statusText.textContent = images.length ? 'Analyse de l\'image par tes IA...' : 'Réflexion en cours...';
+  statusText.textContent = images.length ? 'Analyse de l\'image par tes IA...' : (isFlashSend ? 'Préparation de tes flash cards...' : 'Réflexion en cours...');
 
   showTyping();
 
@@ -2351,7 +2395,10 @@ async function sendMessage() {
       body: JSON.stringify({
         message: content || 'Analyse cette image pour moi.',
         conversationId: state.conversationId,
-        images: images.length ? images : undefined
+        images: images.length ? images : undefined,
+        /* ✅ v8.77a — le serveur débite la réserve Flash Cards quand la
+           demande vient d'une carte Flash du Réviseur */
+        task: isFlashSend ? 'flash' : undefined
       })
     });
 
@@ -2359,13 +2406,29 @@ async function sendMessage() {
     const payload = await response.json().catch(() => null);
 
     if (response.status === 429 && payload?.code) {
+      /* ✅ v8.77a — réserve Flash Cards épuisée : le quota du chat reste
+         intact, on oriente vers les packs Flash Cards de la Marketplace. */
+      if (payload.code === 'ARV_FLASH_NO_CREDITS') {
+        statusText.textContent = 'Plus de requêtes Flash Cards — recharge-les ⚡';
+        showToast(payload.error || 'Plus de requêtes Flash Cards', 'error');
+        const flashShopLink = document.createElement('a');
+        flashShopLink.href = 'marketplace.html';
+        flashShopLink.className = 'suggestion';
+        flashShopLink.innerHTML = '<i class="fas fa-layer-group"></i> Recharger mes Flash Cards (Marketplace)';
+        try {
+          const list = document.querySelector('.suggestions, .suggestion-list, [class*=suggestion]');
+          if (list && list.parentElement) list.parentElement.insertBefore(flashShopLink, list);
+          else document.querySelector('.chat-messages')?.appendChild(flashShopLink);
+        } catch (e) { /* non bloquant */ }
+        return;
+      }
       state.remaining = 0;
       updateQuota();
       showPremiumModal();
-      // ⚡ v8.56a — limite du jour : orienter vers les crédits Marketplace
+      // ⚡ v8.78a — plus de limite du jour : la réserve chat est épuisée, orienter vers les crédits Marketplace
       const isCreditsEmpty = typeof payload.creditsRemaining === 'number' && payload.creditsRemaining <= 0;
       statusText.textContent = isCreditsEmpty
-        ? 'Limite du jour — recharge des crédits ⚡'
+        ? 'Plus de requêtes — recharge des crédits ⚡'
         : 'Limite atteinte';
       if (!payload.premium && payload.code === 'ARV_LIMIT_REACHED' && payload.creditsRemaining <= 0) {
         const shopLink = document.createElement('a');
@@ -2405,7 +2468,28 @@ async function sendMessage() {
       updateQuota();
     }
 
-    statusText.textContent = 'Prêt à t\'aider';
+    /* ✅ v8.78a — mode crédits (compte gratuit) : la pastille suit la
+       réserve chat restante renvoyée par le serveur après chaque message. */
+    if (typeof payload.creditsRemaining === 'number' && !state.isPremium) {
+      state.limit = null;
+      state.remaining = payload.creditsRemaining;
+      updateQuota();
+    }
+
+    /* ✅ v8.77a — après un paquet flash : le solde Flash Cards s'affiche
+       dans la barre de statut (le compteur du chat reste inchangé). */
+    if (isFlashSend) {
+      state.pendingTask = null;
+      if (payload.flashMode && payload.premium) {
+        statusText.textContent = '👑 Premium — flash cards illimitées';
+      } else if (typeof payload.flashRemaining === 'number') {
+        statusText.textContent = `🃏 Flash Cards restantes : ${payload.flashRemaining}`;
+      } else {
+        statusText.textContent = 'Prêt à t\'aider';
+      }
+    } else {
+      statusText.textContent = 'Prêt à t\'aider';
+    }
 
   } catch (error) {
     hideTyping();
@@ -2442,8 +2526,8 @@ function showPremiumModal() {
     premiumMessage.innerHTML = 'Tu as atteint ta limite quotidienne Premium (60 questions). Reviens demain !';
   } else {
     premiumMessage.innerHTML = `
-      Tu as utilisé tes <strong>10 questions gratuites</strong> du jour.
-      Passe à <strong>Premium</strong> pour en profiter plus.
+      Tu n'as plus de <strong>requêtes Chat ARV</strong>.
+      Recharge tes crédits ⚡ dans la Marketplace ou passe à <strong>Premium</strong> pour en profiter plus.
     `;
   }
   premiumModal.classList.add('show');

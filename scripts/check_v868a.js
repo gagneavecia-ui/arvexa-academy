@@ -27,7 +27,7 @@ for (const f of PAGES) {
   T(/__ARVEXA_PAGE_RESTORED__ && looksDone\(\)/.test(s), f + ' : levée anticipée si snapshot restaurée');
   T(s.includes('ARVData.save(PAGE_KEY)'), f + ' : snapshot mémorisée à la levée');
   T(s.includes('window.__arvexaBootHide = verifiedHide'), f + ' : sortie vérifiée conservée (v8.67a)');
-  T(s.includes('setTimeout(hideBoot, 10000)'), f + ' : filet 10 s conservé');
+  T(!s.includes('setTimeout(hideBoot, 10000)'), f + ' : filet 10 s supprimé (✅ v8.76 — le chargement ne disparaît plus sans données)');
 }
 
 console.log('— 2. Restore instantané des données (19 pages, clé propre) —');
@@ -68,7 +68,7 @@ for (const f of [...PAGES, 'index.html']) {
 }
 
 console.log('— 7. Version —');
-T(/let SW_VERSION = 'arvexa-online-v8\.(68|69|[789]\d)a';/.test(R('service-worker.js')), 'SW : version ≥ v8.68a');
+T(/let SW_VERSION = 'arvexa-(online|fast)-v8\.(68|69|[789]\d)/.test(R('service-worker.js')), 'SW : version ≥ v8.68a');
 
 console.log('— 8. Syntaxe —');
 let syn = 0, synKo = 0;

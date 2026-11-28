@@ -1,0 +1,505 @@
+/* ═══════════════════════════════════════════════════════════════════
+   ARVEXA — ARVEXA-SPA.JS (✅ v8.77a)
+   NAVIGATION SANS CHARGEMENT — coquille SPA sur pages réelles same-origin
+   ═══════════════════════════════════════════════════════════════════
+   Demande du propriétaire : « ajoute SPA pour garantir plus la rapidité
+   entre les pages pour avoir un sans chargement ».
+
+   PRINCIPE (Turbo-like, sans framework) :
+     · Les liens internes (*.html même origine) sont interceptés.
+     · La page cible est récupérée (SW précache v8.75 → quasi instantané),
+       analysée, puis SON CONTENU RÉEL remplace celui de la page courante :
+       head (styles de page, méta) + body (avec ré-exécution des scripts).
+     · pushState → l'URL est la vraie URL ; retour/avant (popstate) rejoue
+       l'échange avec restauration du scroll.
+     · L'écran de chargement de la page cible est retiré avant insertion :
+       AUCUN écran « Chargement… » entre deux pages — la coquille se peint
+       à l'instant, les données Firebase arrivent ensuite par-dessus
+       (snapshots ARVData restaurés à l'adoption du body).
+
+   FIABILITÉ (leçons de la coquille v10 retirée) :
+     · Scripts partagés ré-exécutés APRÈS adoption du body (thème, menu,
+       i18n, contact, streak, parcours…) → jamais d'éléments orphelins.
+     · Script UNIQUEMENT-UNE-FOIS (SW, précache, analytics, bannières) :
+       jamais ré-exécutés — registre SKIP.
+     · Timers : setInterval d'une page sont balayés quand on la quitte ;
+       les services partagés se recrée à chaque échange (ils ré-exécutent).
+     · Modules ES (Firebase, confirm) : le navigateur les évalue UNE fois
+       par document — réinsertion sans effet, zéro double boot.
+     · FIRET TOTAL : la moindre erreur → navigation classique native
+       (location.assign) — l'élève n'est JAMAIS coincé.
+   ═══════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.__ARV_SPA__) return; /* déjà installé (idempotent) */
+
+  /* ── 0. Balayage des timers par génération ────────────────────────
+     Chaque échange ouvre une génération ; les setInterval de la
+     génération précédente sont tués (les setTimeout se résolvent seuls
+     et ne fuient pas). Les services partagés ré-exécutés après l'échange
+     recréent les leurs dans la NOUVELLE génération. */
+  var _si = window.setInterval;
+  var _ci = window.clearInterval;
+  var __gen = 0;
+  var __genIntervals = {};
+  __genIntervals[0] = [];
+  window.setInterval = function () {
+    var id = _si.apply(window, arguments);
+    try {
+      if (!__genIntervals[__gen]) __genIntervals[__gen] = [];
+      __genIntervals[__gen].push(id);
+    } catch (e) {}
+    return id;
+  };
+  function sweepGen(prev) {
+    var list = __genIntervals[prev];
+    if (!list) return;
+    for (var i = 0; i < list.length; i++) {
+      try { _ci.call(window, list[i]); } catch (e) {}
+    }
+    delete __genIntervals[prev];
+  }
+
+  /* ── 1. Pages HORS SPA (navigation native conservée) ──────────────
+     Auth, administration, pages de démonstration : redirects, sessions
+     et états fragiles → jamais échangées. */
+  var EXCLUDED = {
+    'login.html': 1, 'register.html': 1, 'forgot-password.html': 1,
+    'auth-choice.html': 1, 'onboarding.html': 1, '404.html': 1,
+    'formulaires.html': 1, 'probe-products.html': 1, 'arv-ia-demo.html': 1,
+    'demo.html': 1, 'diagnostic.html': 1
+  };
+
+  /* Scripts qui ne doivent JAMAIS être ré-exécutés (orchestrateurs
+     une-fois-par-session : SW, précachage, statistiques, bannières,
+     écrans de démarrage pilotés par la page native uniquement). */
+  var SKIP_SRC = {
+    'register-sw.js': 1, 'register-fcm-sw.js': 1, 'install-banner.js': 1,
+    'analytics.js': 1, 'arvexa-precache.js': 1, 'arvexa-loading-cap.js': 1,
+    'arvexa-loader.js': 1, 'firebase-messaging-sw.js': 1
+  };
+
+  function fileName(u) {
+    try {
+      var p = String(u).split('?')[0].split('#')[0];
+      var i = p.lastIndexOf('/');
+      return i >= 0 ? p.slice(i + 1) : p;
+    } catch (e) { return String(u); }
+  }
+
+  function isExcluded(u) {
+    var f = fileName(u).toLowerCase();
+    if (!f || f === 'index.html' || f === '/') return false;
+    return !!EXCLUDED[f];
+  }
+
+  function internalHref(a) {
+    if (!a || a.dataset.arvSpaSkip === '1') return null;
+    if (a.target && a.target !== '_self') return null;
+    if (a.hasAttribute('download')) return null;
+    var rel = a.getAttribute('rel') || '';
+    if (/\bexternal\b/i.test(rel)) return null;
+    var href = a.getAttribute('href') || '';
+    if (!href || href.charAt(0) === '#' || /^(mailto:|tel:|javascript:|whatsapp:|sms:|data:)/i.test(href)) return null;
+    var url;
+    try { url = new URL(href, location.href); } catch (e) { return null; }
+    if (url.origin !== location.origin) return null;
+    var file = fileName(url.pathname).toLowerCase();
+    var isPage = file === '' || file === '/' || /\.html?$/i.test(file);
+    if (!isPage) return null;
+    if (isExcluded(url.pathname)) return null;
+    return url;
+  }
+
+  /* ── 2. Barre de progression (2 px dorée — jamais d'écran plein) ── */
+  var barEl = null, barTimer = null, barRAF = null;
+  function barStart() {
+    if (barEl) return;
+    barEl = document.createElement('div');
+    barEl.id = 'arvSpaBar';
+    barEl.setAttribute('aria-hidden', 'true');
+    barEl.style.cssText = 'position:fixed;top:0;left:0;height:2.5px;width:0;z-index:2147483000;' +
+      'background:linear-gradient(90deg,#B8860B,#E0B84A);box-shadow:0 0 8px rgba(224,184,74,.5);' +
+      'transition:width .25s ease,opacity .3s ease;border-radius:0 3px 3px 0;pointer-events:none;';
+    document.documentElement.appendChild(barEl);
+    barRAF = requestAnimationFrame(function () { if (barEl) barEl.style.width = '62%'; });
+    barTimer = setTimeout(function () { if (barEl) barEl.style.width = '86%'; }, 900);
+  }
+  function barDone() {
+    if (barTimer) { clearTimeout(barTimer); barTimer = null; }
+    if (barRAF) { cancelAnimationFrame(barRAF); barRAF = null; }
+    if (barEl) {
+      var el = barEl; barEl = null;
+      el.style.width = '100%';
+      el.style.opacity = '0';
+      setTimeout(function () { try { if (el.parentNode) el.parentNode.removeChild(el); } catch (e) {} }, 350);
+    }
+  }
+
+  /* ── 3. Préchargage léger (survol / appui / temps libre) ────────── */
+  var prefetchCache = new Map(); /* url absolue → texte HTML */
+  var PREFETCH_MAX = 8;
+  var prefetchHoverTimer = null, prefetchHoverUrl = null;
+
+  function cachePut(url, text) {
+    if (prefetchCache.has(url)) prefetchCache.delete(url);
+    prefetchCache.set(url, text);
+    while (prefetchCache.size > PREFETCH_MAX) {
+      var oldest = prefetchCache.keys().next().value;
+      prefetchCache.delete(oldest);
+    }
+  }
+
+  function prefetch(url) {
+    if (prefetchCache.has(url)) return;
+    try {
+      fetch(url, { credentials: 'same-origin', priority: 'low' })
+        .then(function (r) {
+          if (!r.ok || r.redirected) return null;
+          var ct = r.headers.get('content-type') || '';
+          if (ct.indexOf('text/html') < 0) return null;
+          return r.text();
+        })
+        .then(function (t) { if (t) cachePut(url, t); })
+        .catch(function () {});
+    } catch (e) {}
+  }
+
+  document.addEventListener('pointerenter', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || e.target !== a) return;
+    var url = internalHref(a);
+    if (!url) return;
+    prefetchHoverUrl = url.href;
+    if (prefetchHoverTimer) clearTimeout(prefetchHoverTimer);
+    prefetchHoverTimer = setTimeout(function () {
+      if (prefetchHoverUrl) prefetch(prefetchHoverUrl);
+    }, 90);
+  }, true);
+  document.addEventListener('pointerleave', function (e) {
+    if (prefetchHoverTimer) { clearTimeout(prefetchHoverTimer); prefetchHoverTimer = null; }
+    prefetchHoverUrl = null;
+  }, true);
+  document.addEventListener('touchstart', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var url = internalHref(a);
+    if (url) prefetch(url.href);
+  }, { passive: true, capture: true });
+
+  /* ── 4. Échange réel (fetch → parse → remplacement) ─────────────── */
+  var navAbort = null; /* { url, ctrl } */
+  var scrollMemory = {}; /* href → scrollY */
+  /* scripts SESSION déjà exécutés dans ce document (repérés au démarrage) */
+  var RAN_SRC = {};
+  try {
+    document.querySelectorAll('script[src]').forEach(function (s) {
+      RAN_SRC[fileName(s.getAttribute('src'))] = 1;
+    });
+  } catch (e) {}
+
+  /* ✅ v8.78a — les <style> NATIFS de la page d'origine sont tagués dès
+     l'installation de la coquille : le 1ᵉʳ échange les retire comme les
+     styles adoptés (sinon le CSS de la page d'origine fuit dans la page
+     cible et déforme sa mise en page). */
+  try {
+    document.querySelectorAll('head style:not([data-arv-spa-page])').forEach(function (st) {
+      st.setAttribute('data-arv-spa-page', '1');
+    });
+  } catch (e) {}
+
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
+
+  function currentHref() { return location.pathname + location.search; }
+
+  function adoptHead(newDoc) {
+    var head = document.head;
+    /* styles de page précédents → retirés (tagués à l'adoption) */
+    head.querySelectorAll('style[data-arv-spa-page]').forEach(function (n) { n.remove(); });
+
+    newDoc.head.querySelectorAll(':scope > style').forEach(function (st) {
+      var clone = document.importNode(st, true);
+      clone.setAttribute('data-arv-spa-page', '1');
+      head.appendChild(clone);
+    });
+
+    newDoc.head.querySelectorAll(':scope > link').forEach(function (lk) {
+      var href = lk.getAttribute('href');
+      if (!href) return;
+      var rel = (lk.getAttribute('rel') || '').toLowerCase();
+      if (rel.indexOf('stylesheet') < 0 && rel.indexOf('icon') < 0 && rel.indexOf('apple-touch') < 0 && rel.indexOf('manifest') < 0 && rel.indexOf('preconnect') < 0 && rel.indexOf('preload') < 0) return;
+      var sel = 'link[href="' + href.replace(/"/g, '\\"') + '"]';
+      if (head.querySelector(sel)) return;
+      head.appendChild(document.importNode(lk, true));
+    });
+
+    newDoc.head.querySelectorAll(':scope > meta').forEach(function (mt) {
+      var name = mt.getAttribute('name');
+      if (name === 'description' || name === 'theme-color') {
+        var sel = name === 'description' ? 'meta[name="description"]' : 'meta[name="theme-color"]';
+        var old = head.querySelector(sel);
+        if (old) old.remove();
+        head.appendChild(document.importNode(mt, true));
+      }
+    });
+
+    /* importmap : UN SEUL par document — recréé FRAÎCHEMENT (un importmap
+       importé depuis DOMParser ne s'enregistre pas non plus) */
+    newDoc.head.querySelectorAll(':scope > script[type="importmap"]').forEach(function (sc) {
+      if (!head.querySelector('script[type="importmap"]')) {
+        var im = document.createElement('script');
+        im.type = 'importmap';
+        im.textContent = sc.textContent;
+        head.appendChild(im);
+      }
+    });
+    /* modules externes : la carte des modules du document les évalue une
+       seule fois — insertion seulement s'ils sont absents (sans effet sinon) */
+    newDoc.head.querySelectorAll(':scope > script[type="module"][src]').forEach(function (sc) {
+      var srcM = sc.getAttribute('src');
+      if (srcM && !head.querySelector('script[type="module"][src="' + srcM.replace(/"/g, '\\"') + '"]')) {
+        head.appendChild(document.importNode(sc, true));
+      }
+    });
+    /* scripts classiques : gérés APRÈS adoption par postPass (ils doivent
+       voir le NOUVEAU body) — rien à faire ici. */
+  }
+
+  function adoptBody(newDoc) {
+    var liveBody = document.body;
+    var newBody = newDoc.body;
+
+    /* attributs du body (classes, data-*) copiés */
+    try {
+      Array.prototype.forEach.call(liveBody.attributes, function (at) {
+        liveBody.removeAttribute(at.name);
+      });
+      Array.prototype.forEach.call(newBody.attributes, function (at) {
+        liveBody.setAttribute(at.name, at.value);
+      });
+    } catch (e) {}
+
+    /* écran de chargement de la page cible : RETIRÉ avant insertion
+       (demande du propriétaire : navigation SANS écran de chargement) */
+    var boot = newBody.querySelector('#bootLoader');
+    if (boot) boot.remove();
+    newBody.querySelectorAll('.arv-boot').forEach(function (n) { n.remove(); });
+    /* ✅ v8.78a — splash de l'accueil retiré AUSSI : après la première
+       ouverture du site, l'écran de chargement de l'accueil doit rester
+       caché (demande du propriétaire) — y compris en retour/avant via les
+       boutons de navigation de l'écran (popstate). Sans lui, le script
+       splash de la page réadoptée devient un no-op (il teste getElementById). */
+    var splash = newBody.querySelector('#appSplash');
+    if (splash) splash.remove();
+
+    var frag = document.createDocumentFragment();
+    Array.prototype.forEach.call(newBody.childNodes, function (n) {
+      frag.appendChild(document.importNode(n, true));
+    });
+
+    /* ✅ CRUCIAL (constat testé) : les <script> importés depuis un document
+       DOMParser NE S'EXÉCUTENT PAS à l'insertion (Chromium/Firefox). Chaque
+       script est donc remplacé par un élément FRAÎCHEMENT CRÉÉ (mêmes
+       attributs + même code) — c'est lui qui s'exécute, dans l'ordre du
+       document. Les modules inline sont réévalués ; les modules src sont
+       dédoublonnés par la carte des modules du document (pas de double
+       boot Firebase). Les scripts SESSION (SKIP_SRC : SW, analytics,
+       bannières…) déjà exécutés dans ce document sont RETIRÉS du fragment
+       — jamais rejoués (sinon bannière d'installation répétée…). */
+    var deadScripts = frag.querySelectorAll ? Array.prototype.slice.call(frag.querySelectorAll('script')) : [];
+    for (var ds = 0; ds < deadScripts.length; ds++) {
+      var old = deadScripts[ds];
+      var oldSrc = old.getAttribute && old.getAttribute('src');
+      if (oldSrc && SKIP_SRC[fileName(oldSrc)] && RAN_SRC[fileName(oldSrc)]) {
+        if (old.parentNode) old.parentNode.removeChild(old);
+        continue;
+      }
+      if (oldSrc) RAN_SRC[fileName(oldSrc)] = 1;
+      var fresh = document.createElement('script');
+      for (var at = 0; at < old.attributes.length; at++) {
+        var a = old.attributes[at];
+        try { fresh.setAttribute(a.name, a.value); } catch (e) {}
+      }
+      fresh.textContent = old.textContent;
+      if (old.parentNode) old.parentNode.replaceChild(fresh, old);
+    }
+
+    liveBody.replaceChildren(frag);
+  }
+
+  function postPass(newDoc, onDone) {
+    /* Scripts externes CLASSIQUES de la page → ré-exécutés APRÈS adoption
+       dans l'ORDRE DU DOCUMENT, via une chaîne de chargements (chaque
+       script attend le précédent → katex → mhchem → auto-render →
+       katex-utils fonctionnent comme au chargement natif). Les passés
+       précédents sont retirés (tag data-arv-spa-run) → le head ne grossit
+       jamais. Les modules ES ne se réévaluent pas (carte des modules du
+       document) — zéro double boot Firebase. */
+    var tagged = document.querySelectorAll('script[data-arv-spa-run]');
+    for (var t = 0; t < tagged.length; t++) { tagged[t].remove(); }
+
+    var list = [];
+    newDoc.head.querySelectorAll(':scope > script[src]').forEach(function (sc) {
+      var type = (sc.getAttribute('type') || '').toLowerCase();
+      if (type === 'module' || type === 'importmap') return;
+      var file = fileName(sc.getAttribute('src'));
+      if (SKIP_SRC[file]) return;
+      list.push(sc.getAttribute('src'));
+    });
+
+    if (!list.length) { if (onDone) onDone(); return; }
+
+    var i = 0;
+    function next() {
+      if (i >= list.length) { if (onDone) onDone(); return; }
+      var src = list[i++];
+      var cl = document.createElement('script');
+      cl.setAttribute('data-arv-spa-run', '1');
+      cl.addEventListener('load', next);
+      cl.addEventListener('error', next);
+      cl.src = src;
+      document.head.appendChild(cl);
+    }
+    next();
+  }
+
+  function finalizeSwap(newDoc, url, opts) {
+    /* URL réelle AVANT le post-pass : les scripts ré-exécutés (menu
+       latéral…) voient la BONNE page pour surligner le lien actif. */
+    try {
+      if (opts.push) {
+        history.pushState({ arvSpa: 1, url: url.href }, '', url.href);
+      } else {
+        history.replaceState({ arvSpa: 1, url: url.href }, '', url.href);
+      }
+    } catch (e) {}
+
+    try { document.title = newDoc.title || document.title; } catch (e) {}
+    /* ✅ v8.78a — marque « retour dans la session » : posé au 1ᵉʳ échange,
+       toute page réadoptée est traitée comme un retour (l'accueil masque
+       son splash par CSS en plus de la suppression physique). */
+    try { document.documentElement.classList.add('arv-return'); } catch (e) {}
+    postPass(newDoc, function () {
+      /* scroll : en haut pour une nouvelle page, restauré pour retour/avant */
+      try {
+        if (opts.push) window.scrollTo(0, 0);
+        else window.scrollTo(0, opts.scrollY || 0);
+      } catch (e) {}
+
+      /* focus : sorti de l'élément actif (détruit avec l'ancien body) */
+      try {
+        if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      } catch (e) {}
+
+      /* événements pour les autres scripts (menu latéral, analytics…) —
+         envoyés APRÈS que les scripts de la page sont re-liés */
+      try { document.dispatchEvent(new CustomEvent('arvexa:spa:navigated', { detail: { url: url.href } })); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent('arvexa:revealed')); } catch (e) {}
+    });
+  }
+
+  function swapTo(url, opts) {
+    opts = opts || { push: true };
+    var ctrl = new AbortController();
+    if (navAbort && navAbort.ctrl) { try { navAbort.ctrl.abort(); } catch (e) {} }
+    navAbort = { url: url.href, ctrl: ctrl };
+    var myNav = navAbort;
+
+    /* mémorise le scroll de la page QUITTÉE (restauré au retour/avant) */
+    try { scrollMemory[currentHref()] = Math.round(window.scrollY || 0); } catch (e) {}
+
+    var started = Date.now();
+    var barArmed = setTimeout(function () { if (navAbort === myNav) barStart(); }, 220);
+
+    var cached = prefetchCache.get(url.href);
+
+    var p = cached
+      ? Promise.resolve(cached)
+      : fetch(url.href, { credentials: 'same-origin', signal: ctrl.signal })
+          .then(function (r) {
+            if (r.redirected) { /* la cible a redirigé (auth…) → natif */ return { __redirect: r.url }; }
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            var ct = r.headers.get('content-type') || '';
+            if (ct.indexOf('text/html') < 0) throw new Error('not html');
+            return r.text();
+          });
+
+    Promise.resolve(p).then(function (out) {
+      clearTimeout(barArmed);
+      if (navAbort !== myNav) return; /* navigation plus récente */
+      if (out && out.__redirect) {
+        barDone();
+        window.location.replace(out.__redirect);
+        return;
+      }
+      var htmlText = out;
+      if (htmlText != null) cachePut(url.href, htmlText);
+      var newDoc = new DOMParser().parseFromString(htmlText, 'text/html');
+      if (!newDoc || !newDoc.body) throw new Error('parse vide');
+
+      sweepGen(__gen);
+      __gen++;
+      adoptHead(newDoc);
+      adoptBody(newDoc);
+      finalizeSwap(newDoc, url, opts);
+      navAbort = null;
+      barDone();
+    }).catch(function (err) {
+      clearTimeout(barArmed);
+      if (navAbort === myNav) { navAbort = null; barDone(); }
+      if (err && (err.name === 'AbortError')) return;
+      /* ✅ FILET TOTAL : la moindre erreur → navigation native classique */
+      try { console.warn('[SPA] repli navigation native :', err && err.message); } catch (e) {}
+      window.location.assign(url.href);
+    });
+  }
+
+  /* ── 5. Interception des clics (délégation globale) ─────────────── */
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (e.__arvSpaHandled) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var url = internalHref(a);
+    if (!url) return;
+    e.preventDefault();
+    e.__arvSpaHandled = true;
+
+    if (fileName(url.pathname).toLowerCase() === (fileName(location.pathname).toLowerCase())) {
+      /* même page : refresh doux — scroll haut + rechargement des données
+         par la page elle-même via son bouton ↻ si besoin */
+      if (url.search === location.search) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+    }
+    swapTo(url, { push: true });
+  }, false);
+
+  /* ── 6. Retour / avant (popstate) ───────────────────────────────── */
+  window.addEventListener('popstate', function (ev) {
+    var target = location.pathname + location.search;
+    var isExcl = isExcluded(location.pathname);
+    if (isExcl) { window.location.reload(); return; }
+    if (ev.state && ev.state.arvSpa && ev.state.url) {
+      try {
+        var u = new URL(ev.state.url, location.href);
+        swapTo(u, { push: false, scrollY: ev.state.scrollY || scrollMemory[target] || 0 });
+        return;
+      } catch (e) {}
+    }
+    /* entrée hors-SPA (page ouverte nativement) → recharge natif */
+    swapTo(new URL(target, location.href), { push: false, scrollY: scrollMemory[target] || 0 });
+  });
+
+  /* ── 7. Marqueurs globaux + API publique ────────────────────────── */
+  window.__ARV_SPA__ = {
+    version: '8.78a',
+    prefetch: function (u) { try { prefetch(new URL(u, location.href).href); } catch (e) {} },
+    navigate: function (u) {
+      try { swapTo(new URL(u, location.href), { push: true }); } catch (e) { window.location.href = u; }
+    },
+    prefetchCache: prefetchCache
+  };
+  try { document.documentElement.setAttribute('data-arv-spa', '1'); } catch (e) {}
+})();

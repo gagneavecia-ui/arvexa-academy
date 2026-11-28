@@ -12,7 +12,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
-<script src="theme.js"></script><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-sidebar.js" defer></script><!-- ✅ v8.62a — menu latéral unifié --><script src="arvexa-i18n.js" defer></script>
+<script src="theme.js"></script>
+  <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-sidebar.js" defer></script><!-- ✅ v8.62a — menu latéral unifié --><script src="arvexa-i18n.js" defer></script>
   <meta name="description" content="ARVEXA School - Calculatrice scientifique">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.png">
@@ -1108,7 +1109,7 @@
     var tries = 0;
     liftTimer = setInterval(function(){
       tries++;
-      if (looksDone() || tries >= 36) { clearInterval(liftTimer); liftTimer = null; hideBoot(); }
+      if (looksDone()) { clearInterval(liftTimer); liftTimer = null; hideBoot(); }
     }, 250);
   }
   window.__arvexaBootHide = verifiedHide; /* sortie demandée par la page = VÉRIFIÉE */
@@ -1120,8 +1121,6 @@
     if (Date.now() - t0 > 6000) return;
     if (window.__ARVEXA_PAGE_RESTORED__ && looksDone()) verifiedHide();
   }, 200);
-  /* Filet : jamais enfermé plus de 10 s (page lente, module en échec). */
-  setTimeout(hideBoot, 10000);
   /* Une modale qui s'ouvre pendant l'amorçage lève le cache immédiatement —
      jamais de message (erreur, choix) piégé derrière l'écran. */
   try {

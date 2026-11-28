@@ -11,7 +11,7 @@ const WINDOW_MS = 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 25;
 const requestLog = new Map();
 
-const FREE_DAILY_LIMIT = 10;
+const FREE_DAILY_LIMIT = 0; // ✅ v8.78a — plus de questions gratuites du jour (demande du propriétaire) : la discussion consomme la réserve « chat » dès le 1ᵉʳ message (Premium : 60/jour conservé)
 const PREMIUM_DAILY_LIMIT = 60;
 
 const MAX_MESSAGE_LENGTH = 2000;
@@ -19,7 +19,9 @@ const MAX_HISTORY_MESSAGES = 10;
 
 // ⚡ v8.56a — CRÉDITS IA (packs Marketplace) : quand le quota du jour est épuisé,
 // le serveur consomme automatiquement 1 crédit au lieu de bloquer l'élève.
-const { COSTS, consumeCredits } = require('./_credits');
+// ✅ v8.77a — refundCredits : un paquet de flash cards débité puis échoué est
+// recrédité (l'élève ne perd jamais une requête payée à cause d'une panne IA).
+const { COSTS, consumeCredits, refundCredits } = require('./_credits');
 
 /* ✅ v8.54a — VISION : images jointes au chat (« capable d'envoyer des
    images pour qu'il puisse analyser ces images »). Même cascade éprouvée
@@ -744,7 +746,7 @@ module.exports = async function handler(request, response) {
     if (!kitCredit.allowed) {
       return response.status(429).json({
         success: false,
-        error: 'Limite du jour atteinte. Recharge tes crédits ⚡ dans la Marketplace ou passe Premium.',
+        error: 'Plus de requêtes Chat ARV. Recharge tes crédits ⚡ dans la Marketplace ou passe Premium.',
         code: 'ARV_LIMIT_REACHED',
         creditsRemaining: kitCredit.remaining || 0
       });
@@ -791,8 +793,32 @@ module.exports = async function handler(request, response) {
     const today = new Date().toISOString().slice(0, 10);
     try {
       const refObj = dbObj.collection('users').doc(user.uid);
+      /* ✅ v8.79 — FIX INSCRIPTION (bug « vérifie ta connexion ») :
+         l'ancienne transaction PRÉ-CREAIT users/{uid} (tx.set merge sur un
+         document inexistant) avec seulement objectifReqDate/objectifReqCount.
+         Résultat : le setDoc de register.html (aiCreditsResume/Exam/Flash=5,
+         rôle, classe…) devenait un UPDATE sur un document existant → les
+         règles Firestore interdisent au client de toucher aux champs
+         verrouillés aiCredits* sur update → « Missing or insufficient
+         permissions » ×3 → « Impossible de créer ton profil. Vérifie ta
+         connexion » ALORS QUE LE RÉSEAU EST BON. Chaque nouvelle
+         inscription était cassée.
+         Désormais : si le profil n'existe PAS encore (inscription en cours),
+         on n'écrit RIEN dans users/{uid} — comptage en mémoire uniquement.
+         Si le profil existe, le comptage transactionnel d'origine continue. */
+      const objReqMemKey = user.uid + '|' + today;
       const allowed = await dbObj.runTransaction(async (tx) => {
         const snap = await tx.get(refObj);
+        if (!snap.exists) {
+          const n = ((globalThis.__arvexaObjReqMem || (globalThis.__arvexaObjReqMem = new Map())).get(objReqMemKey) || 0) + 1;
+          globalThis.__arvexaObjReqMem.set(objReqMemKey, n);
+          if (globalThis.__arvexaObjReqMem.size > 20000) {
+            for (const [k, v] of globalThis.__arvexaObjReqMem) {
+              if (!k.endsWith(today)) globalThis.__arvexaObjReqMem.delete(k);
+            }
+          }
+          return n <= 6;
+        }
         const d = snap.data() || {};
         let count = d.objectifReqDate === today ? (Number(d.objectifReqCount) || 0) : 0;
         if (count >= 6) return false;
@@ -841,6 +867,13 @@ module.exports = async function handler(request, response) {
   /* ✅ v8.54a — images jointes (vision) : dataURL validés, 2 max */
   const images = validateChatImages(body.images);
 
+  /* ✅ v8.77a — TÂCHE « FLASH » (cartes Flash Cards du Réviseur, arv.html) :
+     1 paquet de flash cards = 1 requête, débitée de la réserve DÉDIÉE
+     « flash » (aiCreditsFlash — packs Marketplace Flash Cards). JAMAIS du
+     quota du jour (les 10 messages gratuits ne bougent pas) ni de la
+     réserve « chat ». Premium = illimité, comme partout. */
+  const isFlashTask = String(body.task || '') === 'flash';
+
   if (!userMessage) {
     return jsonError(response, 400, 'Message vide.');
   }
@@ -852,48 +885,84 @@ module.exports = async function handler(request, response) {
 
   // ═══ Réservation du quota ═══
   let reservation;
-  try {
-    reservation = await reserveArvUsage(uid);
-  } catch (error) {
-    console.error('ARV quota error:', error.message);
-    return jsonError(response, 503, 'Vérification du quota temporairement indisponible.');
-  }
-
-  if (reservation.limitReached) {
-    // ⚡ v8.56a — QUOTA DU JOUR ÉPUISÉ → tentative de consommation d'un crédit
-    if (!reservation.premium) {
-      try {
-        // ⚡ v8.64a — CRÉDITS PAR PAGE : la discussion consomme la réserve « chat »
-        // (aiCreditsChat) d'abord, puis l'ancienne réserve globale héritée.
-        const creditResult = await consumeCredits(getAdminServices().db, uid, COSTS.chat, 'chat');
-        if (creditResult.allowed) {
-          reservation.limitReached = false;
-          reservation.creditMode = true;
-          reservation.creditRemaining = creditResult.remaining;
-        }
-      } catch (creditError) {
-        console.error('ARV credits error:', creditError.message);
-        return jsonError(response, 503, 'Vérification des crédits temporairement indisponible.');
+  if (isFlashTask) {
+    /* ✅ v8.77a — FLASH CARDS : hors quota du jour, réserve dédiée « flash ».
+       Lecture du statut Premium sans toucher au compteur arvUsage. */
+    let flashPremium = false;
+    let flashResult = null;
+    try {
+      const userSnap = await getAdminServices().db.collection('users').doc(uid).get();
+      flashPremium = isPremiumUser(userSnap.data() || {});
+      if (!flashPremium) {
+        flashResult = await consumeCredits(getAdminServices().db, uid, COSTS.flash, 'flash');
       }
+    } catch (creditError) {
+      console.error('ARV flash credits error:', creditError.message);
+      return jsonError(response, 503, 'Vérification des crédits temporairement indisponible.');
     }
-    if (reservation.limitReached) {
-      const { readCreditsBalance } = require('./_credits');
-      let creditsRemaining = 0;
-      try {
-        const userSnap = await getAdminServices().db.collection('users').doc(uid).get();
-        creditsRemaining = readCreditsBalance(userSnap.data() || {}, 'chat').credits;
-      } catch (_) {}
+    if (!flashPremium && (!flashResult || !flashResult.allowed)) {
       return response.status(429).json({
         success: false,
-        error: reservation.premium
-          ? 'Limite quotidienne Premium atteinte.'
-          : 'Limite du jour atteinte. Recharge tes crédits ⚡ dans la Marketplace ou passe Premium.',
-        code: reservation.premium ? 'ARV_DAILY_LIMIT' : 'ARV_LIMIT_REACHED',
-        used: reservation.used,
-        limit: reservation.limit,
-        premium: reservation.premium,
-        creditsRemaining
+        error: 'Plus de requêtes Flash Cards. Recharge-les dans la Marketplace ou passe Premium.',
+        code: 'ARV_FLASH_NO_CREDITS',
+        flashRemaining: flashResult ? Math.max(0, Number(flashResult.remaining) || 0) : 0,
+        premium: false
       });
+    }
+    reservation = {
+      premium: flashPremium,
+      limitReached: false,
+      used: 0,
+      limit: 0,
+      remaining: null,
+      usageDate: null,
+      flashMode: true,
+      flashRemaining: flashPremium ? null : (flashResult ? flashResult.remaining : null)
+    };
+  } else {
+    try {
+      reservation = await reserveArvUsage(uid);
+    } catch (error) {
+      console.error('ARV quota error:', error.message);
+      return jsonError(response, 503, 'Vérification du quota temporairement indisponible.');
+    }
+
+    if (reservation.limitReached) {
+      // ⚡ v8.56a — QUOTA DU JOUR ÉPUISÉ → tentative de consommation d'un crédit
+      if (!reservation.premium) {
+        try {
+          // ⚡ v8.64a — CRÉDITS PAR PAGE : la discussion consomme la réserve « chat »
+          // (aiCreditsChat) d'abord, puis l'ancienne réserve globale héritée.
+          const creditResult = await consumeCredits(getAdminServices().db, uid, COSTS.chat, 'chat');
+          if (creditResult.allowed) {
+            reservation.limitReached = false;
+            reservation.creditMode = true;
+            reservation.creditRemaining = creditResult.remaining;
+          }
+        } catch (creditError) {
+          console.error('ARV credits error:', creditError.message);
+          return jsonError(response, 503, 'Vérification des crédits temporairement indisponible.');
+        }
+      }
+      if (reservation.limitReached) {
+        const { readCreditsBalance } = require('./_credits');
+        let creditsRemaining = 0;
+        try {
+          const userSnap = await getAdminServices().db.collection('users').doc(uid).get();
+          creditsRemaining = readCreditsBalance(userSnap.data() || {}, 'chat').credits;
+        } catch (_) {}
+        return response.status(429).json({
+          success: false,
+          error: reservation.premium
+            ? 'Limite quotidienne Premium atteinte.'
+            : 'Plus de requêtes Chat ARV. Recharge tes crédits ⚡ dans la Marketplace ou passe Premium.',
+          code: reservation.premium ? 'ARV_DAILY_LIMIT' : 'ARV_LIMIT_REACHED',
+          used: reservation.used,
+          limit: reservation.limit,
+          premium: reservation.premium,
+          creditsRemaining
+        });
+      }
     }
   }
 
@@ -907,6 +976,24 @@ module.exports = async function handler(request, response) {
     // ═══ Construction des messages pour l'IA ═══
     const systemPrompt = buildSystemPrompt(context);
     const messages = [{ role: 'system', content: systemPrompt }];
+
+    /* ✅ v8.77a — consigne FLASH CARDS : le paquet est un Q&R recto/verso
+       numéroté, adapté au niveau de l'élève (contexte fourni), sans blabla. */
+    if (isFlashTask) {
+      messages.push({
+        role: 'system',
+        content: 'MODE FLASH CARDS : la demande est une demande de paquet de flash cards. '
+          + 'Produis UNIQUEMENT des flash cards — aucune introduction, aucune conclusion, aucun commentaire. '
+          + 'Format EXACT de chaque carte (une carte après l\u2019autre) :\n'
+          + '\u{1F0CF} CARTE 1\n'
+          + 'FRONT: la question courte et précise\n'
+          + 'BACK: la réponse concise (2 phrases maximum)\n'
+          + 'Règles : 8 à 12 cartes selon le sujet demandé ; une seule idée par carte ; '
+          + 'couvre les notions clés du sujet au niveau de l\u2019élève (contexte fourni) ; '
+          + 'les formules, définitions et dates importantes vont dans BACK. Terminale, concours ou collège : '
+          + 'adapte la difficulté. Réponds en français.'
+      });
+    }
 
     // Historique
     history.forEach((m) => messages.push(m));
@@ -953,7 +1040,10 @@ module.exports = async function handler(request, response) {
       limit: reservation.limit,
       premium: reservation.premium,
       creditMode: !!reservation.creditMode,
-      creditsRemaining: reservation.creditMode ? reservation.creditRemaining : undefined
+      creditsRemaining: reservation.creditMode ? reservation.creditRemaining : undefined,
+      /* ✅ v8.77a — solde Flash Cards renvoyé au Réviseur après un paquet */
+      flashRemaining: reservation.flashMode ? reservation.flashRemaining : undefined,
+      flashMode: !!reservation.flashMode
     });
 
   } catch (error) {
@@ -962,6 +1052,12 @@ module.exports = async function handler(request, response) {
     // Libérer le crédit
     if (reservation?.usageDate) {
       await releaseArvUsage(uid, reservation.usageDate);
+    }
+    /* ✅ v8.77a — paquet flash débité mais échoué → recrédité (jamais de perte) */
+    if (reservation?.flashMode && !reservation?.premium) {
+      try {
+        await refundCredits(getAdminServices().db, uid, COSTS.flash, 'flash');
+      } catch (_) {}
     }
 
     // Fallback local

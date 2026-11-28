@@ -102,7 +102,7 @@ var SUBJECT_INFO = {
 const MIN_CONTENT_LENGTH = 40;
 const MAX_CONTENT_LENGTH = 2500; // calibré IA : aligné sur le cahier (budget analyse)
 
-const FREE_SECTION_LIMIT = 5;
+const FREE_SECTION_LIMIT = 0; // ✅ v8.78a — plus de quota gratuit mensuel (demande du propriétaire : « il n'y a plus de recharges gratuites par jour ») — la réserve dédiée « résumés » (5 requêtes offertes à l'inscription + packs Marketplace) prend le relais dès la 1ʳᵉ analyse
 // ✅ v8.48a — Vercel HOBBY = plafond RÉEL 60 s par exécution de fonction
 // (constaté : plan hobby sur l'équipe gagneavecia-9207s-projects). L'ancien
 // budget 78 s + maxDuration 90 dépassaient le plafond → la fonction était
@@ -3361,7 +3361,7 @@ async function createSection(uid, body) {
   if (!quota.allowed) {
     throw {
       status: 429,
-      message: `Limite gratuite atteinte (${quota.limit} résumés/mois). Recharge ta réserve de résumés ⚡ dans la Marketplace ou passe Premium.`,
+      message: `Plus de requêtes Résumé. Recharge ta réserve ⚡ dans la Marketplace ou passe Premium.`,
       code: 'FREE_SECTION_LIMIT'
     };
   }
@@ -3712,7 +3712,7 @@ async function autoAddSection(uid, body) {
   if (!quota.allowed) {
     throw {
       status: 429,
-      message: `Limite gratuite atteinte (${quota.limit} résumés/mois). Recharge ta réserve de résumés ⚡ dans la Marketplace ou passe Premium.`,
+      message: `Plus de requêtes Résumé. Recharge ta réserve ⚡ dans la Marketplace ou passe Premium.`,
       code: 'FREE_SECTION_LIMIT'
     };
   }

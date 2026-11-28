@@ -12,7 +12,8 @@
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
   <meta name="theme-color" content="#0A0A0A">
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
-<script src="theme.js"></script><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-soon.js" defer></script><script src="arvexa-classes.js" defer></script><script src="arvexa-i18n.js" defer></script><script src="arvexa-menu.js" defer></script><!-- ⚡ v8.60a — menu instantané, n'attend jamais Firebase -->
+<script src="theme.js"></script>
+  <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-soon.js" defer></script><script src="arvexa-classes.js" defer></script><script src="arvexa-i18n.js" defer></script><script src="arvexa-menu.js" defer></script><!-- ⚡ v8.60a — menu instantané, n'attend jamais Firebase -->
   <meta name="description" content="ARVEXA School - Mon profil">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.png">
@@ -85,7 +86,9 @@
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     html { scroll-behavior: smooth; width: 100%; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+
     body {
       font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
       background: var(--bg-dark);
@@ -110,18 +113,23 @@
                   radial-gradient(ellipse 35% 25% at 75% 85%, rgba(184, 134, 11, 0.05) 0%, transparent 60%),
                   linear-gradient(180deg, var(--bg-dark) 0%, var(--bg-deep) 100%);
     }
+
     .glow {
       position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: -1;
       opacity: 0.12;
     }
+
     .glow-1 { width: 350px; height: 350px; background: rgba(184, 134, 11, 0.18); top: -80px; right: -80px; }
+
     .glow-2 { width: 200px; height: 200px; background: rgba(184,134,11,0.05); bottom: 0; left: 0; }
+
     .glow-3 { width: 250px; height: 250px; background: rgba(184, 134, 11, 0.1); top: 30%; left: 60%; transform: translate(-50%,-50%); }
 
     .sidebar-overlay {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
       background: rgba(0,0,0,0.6); z-index: 99; opacity: 0; transition: opacity 0.3s ease;
     }
+
     .sidebar-overlay.active { display: block; opacity: 1; }
 
     /* ============================================================
@@ -136,42 +144,57 @@
       display: flex; flex-direction: column; z-index: 100;
       overflow-y: auto; transition: left 0.3s cubic-bezier(0.25, 1, 0.5, 1);
     }
+
     .sidebar.open { left: 0; }
+
     .sidebar .logo {
       display: flex; align-items: center; text-decoration: none; color: var(--text-light);
       font-size: 20px; font-weight: 700; font-family: 'Playfair Display', Georgia, serif;
       letter-spacing: 2px; padding-bottom: 20px; margin-bottom: 16px;
       border-bottom: 1px solid rgba(var(--rgb-soft), 0.04);
     }
+
     .sidebar .logo span {
       background: linear-gradient(90deg, var(--accent), var(--accent-bright), var(--accent));
       -webkit-background-clip: text; background-clip: text;
       -webkit-text-fill-color: transparent; font-style: italic;
       margin-left: 4px;
     }
+
     .sidebar .nav { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+
     .sidebar .nav a {
       display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px;
       color: var(--text-dim); text-decoration: none; transition: var(--transition);
       font-size: 13px; font-weight: 500;
     }
+
     .sidebar .nav a i { width: 20px; text-align: center; font-size: 15px; }
+
     .sidebar .nav a:hover { color: var(--text-light); background: rgba(var(--rgb-soft), 0.03); }
+
     .sidebar .nav a.active { color: var(--text-light); background: rgba(184, 134, 11, 0.08); border: 1px solid rgba(184, 134, 11, 0.08); }
+
     .sidebar .nav a.active i { color: var(--accent); }
+
     .sidebar .nav a.avis-link {
       color: var(--accent-bright);
       background: rgba(184, 134, 11, 0.06);
       border: 1px solid rgba(184, 134, 11, 0.12);
       margin-top: 4px;
     }
+
     .sidebar .nav a.avis-link:hover {
       background: rgba(184, 134, 11, 0.12);
       color: var(--accent-bright);
     }
+
     .sidebar .nav-divider { height: 1px; background: rgba(var(--rgb-soft), 0.04); margin: 6px 0; }
+
     .sidebar .nav-bottom { margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(var(--rgb-soft), 0.04); }
+
     .sidebar .nav-bottom a { color: var(--text-muted); font-size: 12px; }
+
     .sidebar .nav-bottom a:hover { color: var(--text-dim); }
 
     /* ============================================================
@@ -187,24 +210,32 @@
       border-bottom: 1px solid rgba(184, 134, 11, 0.06);
       gap: 12px; min-height: var(--header-height);
     }
+
     .header .header-left { display: flex; align-items: center; gap: 12px; }
+
     .header .menu-toggle {
       display: flex; align-items: center; justify-content: center; width: 36px; height: 36px;
       border-radius: 10px; border: 1px solid rgba(var(--rgb-soft), 0.05); background: transparent;
       color: var(--text-dim); cursor: pointer; transition: var(--transition); font-size: 16px;
     }
+
     .header .menu-toggle:hover { border-color: rgba(184, 134, 11, 0.14); color: var(--text-light); }
+
     .header .page-title {
       font-size: clamp(13px, 1.6vw, 15px);
       font-weight: 600; color: var(--text-light); font-family: 'Playfair Display', serif;
     }
+
     .header .page-title i { color: var(--accent-bright); margin-right: 6px; font-size: 14px; }
+
     .header .header-actions { display: flex; align-items: center; gap: 6px; }
+
     .header .header-actions button {
       width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(var(--rgb-soft), 0.04);
       color: var(--text-dim); cursor: pointer; transition: var(--transition); font-size: 15px;
       display: flex; align-items: center; justify-content: center;
     }
+
     .header .header-actions button:hover { background: rgba(var(--rgb-soft), 0.07); color: var(--text-light); }
 
     .container { max-width: 700px; margin: 0 auto; padding: 16px 16px 20px; }
@@ -223,10 +254,12 @@
       overflow: hidden;
       animation: fadeInUp 0.6s cubic-bezier(0.25, 1, 0.5, 1);
     }
+
     @keyframes fadeInUp {
       from { opacity: 0; transform: translateY(20px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
     .profile-card::before {
       content: '';
       position: absolute;
@@ -244,6 +277,7 @@
       position: relative;
       overflow: hidden;
     }
+
     .profile-cover::before {
       content: '';
       position: absolute;
@@ -253,6 +287,7 @@
         radial-gradient(circle at 80% 60%, rgba(45, 125, 90, 0.2) 0%, transparent 40%);
       pointer-events: none;
     }
+
     .profile-cover::after {
       content: '';
       position: absolute;
@@ -264,6 +299,7 @@
       opacity: 0.5;
       pointer-events: none;
     }
+
     .cover-glow {
       position: absolute;
       inset: 0;
@@ -280,12 +316,14 @@
       padding: 0 20px 16px;
       position: relative; z-index: 2;
     }
+
     .avatar-wrapper {
       position: relative;
       display: inline-block;
       cursor: pointer;
       transition: var(--transition-fast);
     }
+
     .avatar-wrapper::before {
       content: '';
       position: absolute;
@@ -296,6 +334,7 @@
       z-index: -1;
       filter: blur(8px);
     }
+
     .avatar-wrapper .avatar {
       width: clamp(90px, 14vw, 110px);
       height: clamp(90px, 14vw, 110px);
@@ -314,11 +353,13 @@
       position: relative;
       z-index: 1;
     }
+
     .avatar-wrapper .avatar img {
       width: 100%; height: 100%;
       border-radius: 50%;
       object-fit: cover;
     }
+
     .avatar-wrapper .avatar-upload-btn {
       position: absolute;
       bottom: 6px;
@@ -337,6 +378,7 @@
       pointer-events: none;
       z-index: 2;
     }
+
     .avatar-wrapper:hover .avatar-upload-btn {
       background: var(--accent-bright);
     }
@@ -352,6 +394,7 @@
       animation: fadeInUp 0.8s cubic-bezier(0.25, 1, 0.5, 1) backwards;
       animation-delay: 0.1s;
     }
+
     .profile-email {
       font-size: clamp(12px, 1.2vw, 14px);
       color: var(--text-dim);
@@ -361,6 +404,7 @@
       animation: fadeInUp 0.8s cubic-bezier(0.25, 1, 0.5, 1) backwards;
       animation-delay: 0.15s;
     }
+
     .profile-badge {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 5px 16px; border-radius: 20px;
@@ -372,21 +416,25 @@
       animation: fadeInUp 0.8s cubic-bezier(0.25, 1, 0.5, 1) backwards;
       animation-delay: 0.2s;
     }
+
     .profile-badge.premium {
       background: rgba(184, 134, 11, 0.12);
       color: var(--accent-bright);
       border: 1px solid rgba(184, 134, 11, 0.25);
     }
+
     .profile-badge.free {
       background: rgba(var(--rgb-soft), 0.04);
       color: var(--text-muted);
       border: 1px solid rgba(var(--rgb-soft), 0.08);
     }
+
     .profile-badge.expired {
       background: rgba(184, 92, 58, 0.12);
       color: var(--danger-light);
       border: 1px solid rgba(184, 92, 58, 0.25);
     }
+
     .profile-badge.pending {
       background: rgba(212, 160, 23, 0.12);
       color: var(--warning);
@@ -402,6 +450,7 @@
       animation: fadeInUp 0.8s cubic-bezier(0.25, 1, 0.5, 1) backwards;
       animation-delay: 0.25s;
     }
+
     .stat-item {
       background: rgba(var(--rgb-soft), 0.02);
       border: 1px solid rgba(var(--rgb-soft), 0.04);
@@ -412,6 +461,7 @@
       position: relative;
       overflow: hidden;
     }
+
     .stat-item::before {
       content: '';
       position: absolute;
@@ -421,13 +471,16 @@
       opacity: 0;
       transition: opacity 0.3s ease;
     }
+
     .stat-item:hover {
       background: rgba(184, 134, 11, 0.04);
       border-color: rgba(184, 134, 11, 0.15);
       transform: translateY(-3px);
       box-shadow: 0 8px 24px rgba(0,0,0,0.3);
     }
+
     .stat-item:hover::before { opacity: 1; }
+
     .stat-item .stat-number {
       font-size: clamp(20px, 2.8vw, 24px);
       font-weight: 800;
@@ -436,9 +489,11 @@
       line-height: 1.2;
       transition: color 0.2s ease;
     }
+
     .stat-item:hover .stat-number {
       color: var(--accent-bright);
     }
+
     .stat-item .stat-label {
       font-size: clamp(9px, 1vw, 11px);
       color: var(--text-dim);
@@ -456,6 +511,7 @@
       animation: fadeInUp 0.8s cubic-bezier(0.25, 1, 0.5, 1) backwards;
       animation-delay: 0.3s;
     }
+
     .badges-section .badges-title {
       font-size: 11px;
       font-weight: 700;
@@ -467,17 +523,20 @@
       align-items: center;
       gap: 8px;
     }
+
     .badges-section .badges-title::after {
       content: '';
       flex: 1;
       height: 1px;
       background: linear-gradient(90deg, rgba(184, 134, 11, 0.2), transparent);
     }
+
     .badges-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
+
     .badge-item {
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
@@ -495,16 +554,19 @@
       overflow: hidden;
       min-height: 70px;
     }
+
     .badge-item i {
       font-size: clamp(16px, 2vw, 20px);
       transition: color 0.2s ease;
     }
+
     .badge-item.unlocked {
       background: linear-gradient(135deg, rgba(184, 134, 11, 0.12), rgba(184, 134, 11, 0.04));
       border-color: rgba(184, 134, 11, 0.25);
       color: var(--accent-bright);
       box-shadow: 0 4px 16px rgba(184, 134, 11, 0.1);
     }
+
     .badge-item.unlocked::before {
       content: '';
       position: absolute;
@@ -514,12 +576,16 @@
       background: var(--success-light);
       box-shadow: 0 0 6px rgba(58, 182, 126, 0.6);
     }
+
     .badge-item.unlocked i { color: var(--accent-bright); }
+
     .badge-item.unlocked:hover {
       transform: translateY(-2px);
       box-shadow: 0 6px 20px rgba(184, 134, 11, 0.2);
     }
+
     .badge-item.locked { opacity: 0.4; }
+
     .badge-item.locked i { color: var(--text-muted); }
 
     /* ============================================================
@@ -532,6 +598,7 @@
       animation: fadeInUp 0.8s cubic-bezier(0.25, 1, 0.5, 1) backwards;
       animation-delay: 0.35s;
     }
+
     .info-row {
       display: flex; justify-content: space-between; align-items: center;
       padding: clamp(12px, 1.5vw, 14px) clamp(14px, 1.8vw, 18px);
@@ -543,6 +610,7 @@
       flex-wrap: wrap;
       position: relative;
     }
+
     .info-row::before {
       content: '';
       position: absolute;
@@ -555,26 +623,32 @@
       transition: opacity 0.3s ease;
       border-radius: 8px;
     }
+
     .info-row:hover {
       background: rgba(184, 134, 11, 0.04);
       border-color: rgba(184, 134, 11, 0.15);
     }
+
     .info-row:hover::before { opacity: 1; }
+
     .info-row .label {
       font-size: clamp(11px, 1.1vw, 13px);
       color: var(--text-muted);
       font-weight: 500;
       display: flex; align-items: center; gap: 8px;
     }
+
     .info-row .label i {
       font-size: clamp(12px, 1.2vw, 14px);
       color: var(--accent-bright);
       width: 18px;
       transition: transform 0.2s ease;
     }
+
     .info-row:hover .label i {
       transform: scale(1.1);
     }
+
     .info-row .value {
       font-size: clamp(12px, 1.2vw, 14px);
       color: var(--text-light);
@@ -589,9 +663,13 @@
       font-size: clamp(10px, 1vw, 12px);
       font-weight: 600;
     }
+
     .status-badge.active { background: rgba(45,125,90,0.15); color: var(--success-light); }
+
     .status-badge.expired { background: rgba(184,92,58,0.15); color: var(--danger-light); }
+
     .status-badge.free { background: rgba(var(--rgb-soft), 0.04); color: var(--text-muted); }
+
     .status-badge.pending { background: rgba(212,160,23,0.15); color: var(--warning); }
 
     /* ============================================================
@@ -603,6 +681,7 @@
       animation: fadeInUp 0.8s cubic-bezier(0.25, 1, 0.5, 1) backwards;
       animation-delay: 0.35s;
     }
+
     .theme-row {
       display: flex; align-items: center; gap: 14px;
       padding: 14px 16px;
@@ -614,7 +693,9 @@
       -webkit-user-select: none;
       transition: var(--transition-fast);
     }
+
     .theme-row:active { transform: scale(0.985); }
+
     .theme-icon {
       width: 42px; height: 42px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
@@ -622,9 +703,13 @@
       background: rgba(184, 134, 11, 0.10);
       border: 1px solid rgba(184, 134, 11, 0.16);
     }
+
     .theme-texts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
     .theme-label { font-size: 14px; font-weight: 600; color: var(--text-light); }
+
     .theme-desc { font-size: 11.5px; color: var(--text-dim); line-height: 1.4; }
+
     .theme-switch {
       width: 50px; height: 28px; flex-shrink: 0;
       border-radius: 999px; position: relative;
@@ -632,16 +717,19 @@
       border: 1px solid var(--border-strong);
       transition: background 0.25s ease, border-color 0.25s ease;
     }
+
     .theme-knob {
       position: absolute; top: 2px; left: 2px;
       width: 22px; height: 22px; border-radius: 50%;
       background: var(--text-muted);
       transition: transform 0.28s cubic-bezier(0.25, 1, 0.5, 1), background 0.25s ease;
     }
+
     .theme-row.active .theme-switch {
       background: rgba(184, 134, 11, 0.30);
       border-color: var(--accent);
     }
+
     .theme-row.active .theme-knob {
       transform: translateX(22px);
       background: var(--accent-bright);
@@ -659,6 +747,7 @@
       background: rgba(var(--rgb-soft), 0.10);
       padding: 3px; gap: 2px;
     }
+
     .lang-opt {
       border: none; background: transparent; color: var(--text-muted);
       font-family: inherit; font-size: 11.5px; font-weight: 700;
@@ -666,8 +755,11 @@
       cursor: pointer; transition: var(--transition-fast);
       -webkit-tap-highlight-color: transparent;
     }
+
     .lang-opt:active { transform: scale(0.96); }
+
     .lang-opt.active { background: var(--accent); color: var(--on-gold); }
+
     /* ============================================================
        ACTIONS
        ============================================================ */
@@ -678,6 +770,7 @@
       animation: fadeInUp 0.8s cubic-bezier(0.25, 1, 0.5, 1) backwards;
       animation-delay: 0.4s;
     }
+
     .btn-profile {
       padding: clamp(12px, 1.5vw, 15px) 22px;
       border-radius: 999px;
@@ -693,6 +786,7 @@
       position: relative;
       overflow: hidden;
     }
+
     .btn-profile::before {
       content: '';
       position: absolute;
@@ -701,42 +795,48 @@
       background: linear-gradient(90deg, transparent, rgba(var(--rgb-soft), 0.15), transparent);
       transition: left 0.5s ease;
     }
+
     .btn-profile:hover::before { left: 100%; }
+
     .btn-profile:active { transform: scale(0.97); }
+
     .btn-profile.primary {
       background: linear-gradient(135deg, var(--accent-bright), var(--accent));
       color: var(--on-gold);
       box-shadow: 0 4px 20px rgba(184, 134, 11, 0.2);
     }
+
     .btn-profile.primary:hover {
       transform: translateY(-2px);
       box-shadow: 0 8px 28px rgba(184, 134, 11, 0.35);
     }
+
     .btn-profile.secondary {
       background: rgba(var(--rgb-soft), 0.04);
       color: var(--text-dim);
       border: 1px solid rgba(var(--rgb-soft), 0.06);
     }
+
     .btn-profile.secondary:hover {
       background: rgba(var(--rgb-soft), 0.08);
       color: var(--text-light);
       transform: translateY(-2px);
       border-color: rgba(184, 134, 11, 0.2);
     }
+
     .btn-profile.danger {
       background: rgba(184, 92, 58, 0.08);
       color: var(--danger-light);
       border: 1px solid rgba(184, 92, 58, 0.15);
     }
+
     .btn-profile.danger:hover {
       background: rgba(184, 92, 58, 0.15);
       transform: translateY(-2px);
       box-shadow: 0 4px 20px rgba(184, 92, 58, 0.2);
     }
 
-    /* ============================================================
-       SKELETON
-       ============================================================ */
+    
 
     /* ============================================================
        MODALE DE CONFIRMATION — statique (plus d'animation)
@@ -756,10 +856,12 @@
       visibility: hidden;
       transition: opacity 0.25s ease, visibility 0.25s ease;
     }
+
     .arvexa-confirm-overlay.show {
       opacity: 1;
       visibility: visible;
     }
+
     .arvexa-confirm-modal {
       background: linear-gradient(145deg, var(--bg-surface) 0%, var(--bg-dark) 100%);
       border: 1px solid rgba(184, 134, 11, 0.25);
@@ -773,9 +875,11 @@
       transition: transform 0.3s ease;
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(184, 134, 11, 0.08);
     }
+
     .arvexa-confirm-overlay.show .arvexa-confirm-modal {
       transform: scale(1) translateY(0);
     }
+
     .arvexa-confirm-modal::before {
       content: '';
       position: absolute;
@@ -784,6 +888,7 @@
       background: linear-gradient(90deg, transparent, var(--accent-bright), transparent);
       opacity: 0.9;
     }
+
     .arvexa-confirm-modal::after {
       content: '';
       position: absolute;
@@ -792,6 +897,7 @@
       background: radial-gradient(circle at center, rgba(184, 134, 11, 0.04), transparent 60%);
       pointer-events: none;
     }
+
     .arvexa-confirm-icon-wrap {
       display: flex;
       justify-content: center;
@@ -799,6 +905,7 @@
       position: relative;
       z-index: 1;
     }
+
     .arvexa-confirm-icon-box {
       width: 64px;
       height: 64px;
@@ -811,10 +918,12 @@
       font-size: 28px;
       position: relative;
     }
+
     .arvexa-confirm-icon-box.danger {
       background: linear-gradient(135deg, rgba(184, 92, 58, 0.15), rgba(184, 92, 58, 0.05));
       border-color: rgba(184, 92, 58, 0.3);
     }
+
     .arvexa-confirm-title {
       font-size: 22px;
       font-weight: 700;
@@ -826,6 +935,7 @@
       position: relative;
       z-index: 1;
     }
+
     .arvexa-confirm-divider {
       width: 40px;
       height: 2px;
@@ -834,6 +944,7 @@
       position: relative;
       z-index: 1;
     }
+
     .arvexa-confirm-message {
       font-size: 14.5px;
       line-height: 1.65;
@@ -843,10 +954,12 @@
       position: relative;
       z-index: 1;
     }
+
     .arvexa-confirm-message strong {
       color: var(--text-light);
       font-weight: 600;
     }
+
     .arvexa-confirm-actions {
       display: flex;
       flex-wrap: wrap;   /* ✅ v8.6 — libellé long : le bouton passe sur sa propre ligne au lieu de déborder */
@@ -854,6 +967,7 @@
       position: relative;
       z-index: 1;
     }
+
     .arvexa-confirm-btn {
       flex: 1;
       padding: 13px 16px;
@@ -872,38 +986,49 @@
       white-space: nowrap;
       min-width: fit-content;  /* ✅ v8.6 — plancher naturel : déclenche le wrap, sinon largeurs égales (comme avant) */
     }
+
     .arvexa-confirm-btn.cancel {
       background: rgba(var(--rgb-soft), 0.05);
       color: var(--text-dim);
       border: 1px solid rgba(var(--rgb-soft), 0.08);
     }
+
     .arvexa-confirm-btn.cancel:hover {
       background: rgba(var(--rgb-soft), 0.09);
       color: var(--text-light);
       border-color: rgba(var(--rgb-soft), 0.12);
     }
+
     .arvexa-confirm-btn.cancel:active { transform: scale(0.97); }
+
     .arvexa-confirm-btn.danger {
       background: linear-gradient(135deg, #D97A3A, #B85C3A);
       color: #fff;
       box-shadow: 0 4px 16px rgba(184, 92, 58, 0.25);
     }
+
     .arvexa-confirm-btn.danger:hover {
       transform: translateY(-1px);
       box-shadow: 0 6px 22px rgba(184, 92, 58, 0.4);
     }
+
     .arvexa-confirm-btn.danger:active { transform: scale(0.97); }
+
     .arvexa-confirm-btn.primary {
       background: linear-gradient(135deg, var(--accent-bright), var(--accent));
       color: var(--on-gold);
       box-shadow: 0 4px 16px rgba(184, 134, 11, 0.25);
     }
+
     .arvexa-confirm-btn.primary:hover {
       transform: translateY(-1px);
       box-shadow: 0 6px 22px rgba(184, 134, 11, 0.4);
     }
+
     .arvexa-confirm-btn.primary:active { transform: scale(0.97); }
+
     .arvexa-confirm-btn i { font-size: 13px; }
+
     .arvexa-confirm-close {
       position: absolute;
       top: 12px;
@@ -922,10 +1047,12 @@
       transition: var(--transition-fast);
       z-index: 2;
     }
+
     .arvexa-confirm-close:hover {
       background: rgba(var(--rgb-soft), 0.08);
       color: var(--text-light);
     }
+
     /* ✅ v8.6 — MODE CLAIR : ombre papier chaude (alignée sur le composant
        arvexa-confirm.js ; le dégradé/textes/boutons suivent déjà les tokens) */
     html[data-theme="light"] .arvexa-confirm-modal {
@@ -948,6 +1075,7 @@
       gap: 8px;
       pointer-events: none;
     }
+
     .toast {
       display: flex;
       align-items: center;
@@ -965,10 +1093,15 @@
       animation: toastSlideIn 0.4s cubic-bezier(0.25, 1, 0.5, 1);
       pointer-events: auto;
     }
+
     .toast.success { border-color: rgba(45, 125, 90, 0.4); }
+
     .toast.error { border-color: rgba(231, 76, 60, 0.4); }
+
     .toast i { font-size: 15px; flex-shrink: 0; }
+
     .toast.success i { color: var(--success-light); }
+
     .toast.error i { color: var(--danger-light); }
 
     @keyframes toastSlideIn {
@@ -985,135 +1118,187 @@
       .main-content { margin-left: var(--sidebar-width); }
       .header .menu-toggle { display: none; }
     }
+@media (max-width: 767px){.sidebar { left: -280px; }
 
-    @media (max-width: 767px) {
-      .sidebar { left: -280px; }
       .sidebar.open { left: 0; }
-      .container { padding: 12px 12px 20px; }
-    }
 
-    @media (max-width: 640px) {
-      .profile-cover { height: 70px; }
+      .container { padding: 12px 12px 20px; }}
+@media (max-width: 640px){.profile-cover { height: 70px; }
+
       .profile-avatar-section { margin-top: -36px; padding: 0 16px 12px; }
+
       .avatar-wrapper .avatar { width: 80px; height: 80px; font-size: 30px; }
+
       .avatar-wrapper .avatar-upload-btn { width: 28px; height: 28px; font-size: 11px; bottom: 4px; right: 4px; }
+
       .profile-name { font-size: 18px; margin-top: 10px; }
+
       .profile-email { font-size: 12px; }
+
       .profile-badge { font-size: 10px; padding: 4px 12px; }
 
       .profile-stats { gap: 8px; padding: 0 16px 14px; }
+
       .stat-item { padding: 10px 6px; border-radius: 10px; }
+
       .stat-item .stat-number { font-size: 18px; }
+
       .stat-item .stat-label { font-size: 9px; }
 
       .badges-section { padding: 0 16px 14px; }
+
       .badges-grid { gap: 6px; }
+
       .badge-item { padding: 10px 4px; min-height: 60px; border-radius: 10px; }
+
       .badge-item i { font-size: 16px; }
+
       .badge-item span { font-size: 9px; }
 
       .profile-info { padding: 0 16px 14px; gap: 6px; }
+
       .info-row { padding: 10px 12px; border-radius: 10px; flex-direction: column; align-items: flex-start; gap: 3px; }
+
       .info-row .value { text-align: left; width: 100%; font-size: 13px; }
+
       .info-row .label { font-size: 11px; }
 
       .profile-actions { padding: 0 16px 18px; gap: 8px; }
+
       .btn-profile { padding: 12px 18px; font-size: 13px; }
 
       /* ✅ v8.61a — CSS du bouton hors ligne retiré (site 100 % en ligne) */
 
       .arvexa-confirm-modal { padding: 26px 22px 20px; max-width: 360px; }
-      .arvexa-confirm-icon-box { width: 56px; height: 56px; font-size: 24px; }
-      .arvexa-confirm-title { font-size: 19px; }
-      .arvexa-confirm-message { font-size: 13.5px; }
-      .arvexa-confirm-btn { padding: 11px 14px; font-size: 13px; }
-    }
 
-    @media (max-width: 480px) {
-      .header .menu-toggle { width: 32px; height: 32px; font-size: 14px; }
+      .arvexa-confirm-icon-box { width: 56px; height: 56px; font-size: 24px; }
+
+      .arvexa-confirm-title { font-size: 19px; }
+
+      .arvexa-confirm-message { font-size: 13.5px; }
+
+      .arvexa-confirm-btn { padding: 11px 14px; font-size: 13px; }}
+@media (max-width: 480px){.header .menu-toggle { width: 32px; height: 32px; font-size: 14px; }
+
       .header .page-title { font-size: 13px; }
+
       .header .header-actions button { width: 32px; height: 32px; font-size: 13px; }
 
       .container { padding: 10px 10px 16px; }
+
       .profile-cover { height: 60px; }
+
       .profile-avatar-section { margin-top: -30px; padding: 0 12px 10px; }
+
       .avatar-wrapper .avatar { width: 70px; height: 70px; font-size: 26px; border-width: 3px; }
+
       .avatar-wrapper .avatar-upload-btn { width: 26px; height: 26px; font-size: 10px; bottom: 4px; right: 4px; }
 
       .profile-name { font-size: 17px; margin-top: 10px; }
+
       .profile-email { font-size: 11.5px; }
+
       .profile-badge { font-size: 9.5px; padding: 3px 10px; }
 
       .profile-stats { gap: 6px; padding: 0 12px 12px; }
+
       .stat-item { padding: 8px 4px; border-radius: 10px; }
+
       .stat-item .stat-number { font-size: 16px; }
+
       .stat-item .stat-label { font-size: 8px; }
 
       .badges-section { padding: 0 12px 12px; }
+
       .badges-grid { gap: 4px; }
+
       .badge-item { padding: 8px 2px; min-height: 54px; border-radius: 10px; }
+
       .badge-item i { font-size: 14px; }
+
       .badge-item span { font-size: 8px; }
 
       .profile-info { padding: 0 12px 12px; gap: 5px; }
+
       .info-row { padding: 8px 10px; border-radius: 10px; }
+
       .info-row .value { font-size: 12px; }
+
       .info-row .label { font-size: 10px; }
 
       .profile-actions { padding: 0 12px 14px; gap: 6px; }
+
       .btn-profile { padding: 10px 14px; font-size: 12px; border-radius: 20px; }
 
       .arvexa-confirm-modal { padding: 22px 18px 18px; }
-      .arvexa-confirm-title { font-size: 17px; }
-      .arvexa-confirm-message { font-size: 13px; margin-bottom: 20px; }
-    }
 
-    @media (max-width: 360px) {
-      .header .menu-toggle { width: 30px; height: 30px; font-size: 13px; }
+      .arvexa-confirm-title { font-size: 17px; }
+
+      .arvexa-confirm-message { font-size: 13px; margin-bottom: 20px; }}
+@media (max-width: 360px){.header .menu-toggle { width: 30px; height: 30px; font-size: 13px; }
+
       .header .page-title { font-size: 12px; }
+
       .header .header-actions button { width: 30px; height: 30px; font-size: 12px; }
 
       .container { padding: 8px 8px 14px; }
+
       .profile-cover { height: 56px; }
+
       .profile-avatar-section { margin-top: -28px; padding: 0 10px 8px; }
+
       .avatar-wrapper .avatar { width: 66px; height: 66px; font-size: 24px; border-width: 3px; }
+
       .avatar-wrapper .avatar-upload-btn { width: 22px; height: 22px; font-size: 9px; bottom: 3px; right: 3px; }
 
       .profile-name { font-size: 16px; margin-top: 8px; }
+
       .profile-email { font-size: 11px; }
+
       .profile-badge { font-size: 9px; padding: 3px 10px; }
 
       .profile-stats { gap: 5px; padding: 0 10px 10px; }
+
       .stat-item { padding: 8px 3px; }
+
       .stat-item .stat-number { font-size: 15px; }
+
       .stat-item .stat-label { font-size: 7.5px; }
 
       .badges-section { padding: 0 10px 10px; }
+
       .badges-grid { gap: 4px; }
+
       .badge-item { padding: 7px 2px; min-height: 50px; }
+
       .badge-item i { font-size: 13px; }
+
       .badge-item span { font-size: 7.5px; }
 
       .profile-info { padding: 0 10px 10px; }
+
       .info-row { padding: 7px 9px; }
+
       .info-row .value { font-size: 11.5px; }
+
       .info-row .label { font-size: 9.5px; }
 
       .profile-actions { padding: 0 10px 12px; }
+
       .btn-profile { padding: 10px 12px; font-size: 11.5px; }
 
       .arvexa-confirm-modal { padding: 20px 16px 16px; }
-      .arvexa-confirm-title { font-size: 16px; }
-      .arvexa-confirm-message { font-size: 12.5px; }
-    }
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
+      .arvexa-confirm-title { font-size: 16px; }
+
+      .arvexa-confirm-message { font-size: 12.5px; }}
+@media (prefers-reduced-motion: reduce){*, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
       }
+
       .glow,
       .cover-glow,
       .avatar-wrapper::before,
@@ -1125,8 +1310,7 @@
       .arvexa-confirm-icon-box,
       .arvexa-confirm-icon-box.danger {
         animation: none !important;
-      }
-    }
+      }}
 
     a:focus-visible,
     button:focus-visible,
@@ -1139,15 +1323,18 @@
     }
 
     ::-webkit-scrollbar { width: 4px; }
+
     ::-webkit-scrollbar-track { background: transparent; }
+
     ::-webkit-scrollbar-thumb { background: rgba(184, 134, 11, 0.25); border-radius: 10px; }
+
     ::-webkit-scrollbar-thumb:hover { background: rgba(184, 134, 11, 0.4); }
+
     .arv-share-btn {
       padding: 9px 20px; border-radius: 999px; border: 1px solid rgba(224,184,74,.45);
       background: rgba(224,184,74,.12); color: var(--accent-bright, #E0B84A);
       font-weight: 800; font-size: 13px; cursor: pointer; font-family: 'Inter', sans-serif;
-    }
-  </style>
+    }</style>
 <script src="arvexa-applock.js" defer></script>
 </head>
 <body>
@@ -1156,66 +1343,46 @@
      qu'une fois ses données prêtes (comme l'accueil). Opaque → zéro flash,
      zéro cercle flottant sur une page déjà visible. */
   .arv-boot{position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 120% at 50% 0%, #16130A 0%, #0A0A0A 55%, #050505 100%);transition:opacity .45s ease}
+
   .arv-boot.gone{opacity:0;pointer-events:none}
+
   .arv-boot-inner{display:flex;flex-direction:column;align-items:center;gap:16px}
+
   .arv-boot-ring{position:relative;width:72px;height:72px;border-radius:50%;border:2px solid rgba(212,175,55,.15);border-top-color:#D4AF37;animation:arvBootSpin 1s linear infinite}
+
   .arv-boot-ring::after{content:'';position:absolute;inset:9px;border-radius:50%;border:2px solid rgba(212,175,55,.08);border-bottom-color:rgba(212,175,55,.45);animation:arvBootSpinRev 1.4s linear infinite}
+
   .arv-boot-word{font-family:'Playfair Display',Georgia,serif;font-size:22px;font-weight:700;letter-spacing:2px;color:#F5EFE0}
+
   .arv-boot-word em{color:#D4AF37;font-style:italic}
+
   .arv-boot-bar{width:130px;height:2px;border-radius:2px;background:rgba(212,175,55,.14);overflow:hidden;position:relative}
+
   .arv-boot-bar::after{content:'';position:absolute;top:0;left:-40%;width:40%;height:100%;background:linear-gradient(90deg,transparent,#D4AF37,transparent);animation:arvBootShimmer 1.3s ease-in-out infinite}
+
   .arv-boot-label{font-size:12.5px;font-weight:600;letter-spacing:.02em;color:rgba(236,231,220,.85)}
+
   html[data-theme="light"] .arv-boot{background:radial-gradient(120% 120% at 50% 0%, #FFFFFF 0%, #F5F1E6 60%, #EFE9D9 100%)}
+
   html[data-theme="light"] .arv-boot-word{color:#3A3428}
+
   html[data-theme="light"] .arv-boot-label{color:rgba(80,72,52,.8)}
+
   @keyframes arvBootSpin{to{transform:rotate(360deg)}}
+
   @keyframes arvBootSpinRev{to{transform:rotate(-360deg)}}
+
   @keyframes arvBootShimmer{to{left:100%}}
-  @media (prefers-reduced-motion:reduce){.arv-boot-ring,.arv-boot-ring::after{animation-duration:1.8s}.arv-boot-bar::after{animation:none}}
-    /* ✅ v8.70a — SQUELETTE FIDÈLE (miroir de la structure réelle) piloté par
-       les données via ARVSkel : reste tant que Firebase travaille, fondu à la
-       résolution réelle (succès / vide / erreur), jamais sur un minuteur. */
-    .arv-boot{align-items:flex-start;justify-content:center}
-    .arv-sk{width:100%;box-sizing:border-box;display:flex;flex-direction:column}
-    .arv-sk .b{position:relative;overflow:hidden;border-radius:8px;background:rgba(212,175,55,.10)}
-    .arv-sk .c{position:relative;overflow:hidden;border:1px solid rgba(212,175,55,.10);background:rgba(212,175,55,.05)}
-    .arv-sk .ico{position:relative;overflow:hidden;background:rgba(212,175,55,.12);flex-shrink:0}
-    .arv-sk .b::after,.arv-sk .c::after,.arv-sk .ico::after{content:'';position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(224,184,74,.15),transparent);animation:arvSkShimmer 1.5s ease-in-out infinite}
-    @keyframes arvSkShimmer{to{transform:translateX(100%)}}
-    @media (prefers-reduced-motion:reduce){.arv-sk .b::after,.arv-sk .c::after,.arv-sk .ico::after{animation:none}}
-    html[data-theme="light"] .arv-sk .b{background:rgba(184,134,11,.13)}
-    html[data-theme="light"] .arv-sk .c{background:rgba(184,134,11,.06);border-color:rgba(184,134,11,.15)}
-    html[data-theme="light"] .arv-sk .ico{background:rgba(184,134,11,.13)}
-    .arv-sk-profil{max-width:700px;padding:calc(58px + 6px) 16px 0;gap:12px}
-    .arv-sk-profil .cover{height:96px;border-radius:0 0 22px 22px;margin:0 -16px}
-    .arv-sk-profil .avatar{width:106px;height:106px;border-radius:50%;margin:-52px auto 0;position:relative;z-index:1}
-    .arv-sk-profil .ident{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:10px}
-    .arv-sk-profil .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:8px}
-    .arv-sk-profil .stats .b{height:62px;border-radius:14px}
-    .arv-sk-profil .badges{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-    .arv-sk-profil .badges .b{height:56px;border-radius:12px}
-    .arv-sk-profil .row{height:44px;border-radius:12px;display:flex;align-items:center}
-    .arv-sk-profil .sec{height:84px;border-radius:14px}
-</style>
+@media (prefers-reduced-motion:reduce){.arv-boot-ring,.arv-boot-ring::after{animation-duration:1.8s}
+.arv-boot-bar::after{animation:none}}
+
+    
+    .arv-boot{align-items:center;justify-content:center}</style>
 <div class="arv-boot" id="bootLoader" role="status" aria-label="Chargement de la page">
-  <div class="arv-sk arv-sk-profil">
-    <div class="c cover" style="border-radius:0 0 22px 22px;margin:0 -16px;"></div>
-    <div class="c avatar" style="width:106px;height:106px;border-radius:50%;margin:-52px auto 0;position:relative;z-index:1;"></div>
-    <div class="ident"><span class="b" style="height:15px;width:45%;"></span><span class="b" style="height:10px;width:35%;"></span><span class="b" style="height:22px;width:96px;border-radius:999px;"></span></div>
-    <div class="stats"><span class="c" style="border-radius:14px;"></span><span class="c" style="border-radius:14px;"></span><span class="c" style="border-radius:14px;"></span></div>
-    <div class="c" style="height:44px;border-radius:14px;"></div>
-    <div class="b" style="height:38px;width:60%;border-radius:999px;align-self:center;"></div>
-    <div class="b" style="height:12px;width:30%;margin-top:6px;"></div>
-    <div class="badges"><span class="c" style="border-radius:12px;"></span><span class="c" style="border-radius:12px;"></span><span class="c" style="border-radius:12px;"></span><span class="c" style="border-radius:12px;"></span><span class="c" style="border-radius:12px;"></span><span class="c" style="border-radius:12px;"></span></div>
-    <div class="c row" style="height:44px;border-radius:12px;"></div>
-    <div class="c row" style="height:44px;border-radius:12px;"></div>
-    <div class="c row" style="height:44px;border-radius:12px;"></div>
-    <div class="c sec"></div>
-    <div class="c sec"></div>
-    <div class="b" style="height:46px;border-radius:14px;"></div>
-    <div class="b" style="height:46px;border-radius:14px;"></div>
-      <div class="arv-boot-label" style="opacity:.6;">Chargement…</div>
-  </div>
+  <div class="arvx-boot" role="status" aria-label="Chargement de la page">
+  <div class="arvx-ring"></div>
+  <div class="arvx-label">Chargement…</div>
+</div>
 </div>
 <script>
 (function(){
@@ -1317,7 +1484,7 @@
     var tries = 0;
     liftTimer = setInterval(function(){
       tries++;
-      if (looksDone() || tries >= 36) { clearInterval(liftTimer); liftTimer = null; hideBoot(); }
+      if (looksDone()) { clearInterval(liftTimer); liftTimer = null; hideBoot(); }
     }, 250);
   }
   window.__arvexaBootHide = verifiedHide; /* sortie demandée par la page = VÉRIFIÉE */
@@ -1329,8 +1496,6 @@
     if (Date.now() - t0 > 6000) return;
     if (window.__ARVEXA_PAGE_RESTORED__ && looksDone()) verifiedHide();
   }, 200);
-  /* Filet : jamais enfermé plus de 10 s (page lente, module en échec). */
-  setTimeout(hideBoot, 10000);
   /* Une modale qui s'ouvre pendant l'amorçage lève le cache immédiatement —
      jamais de message (erreur, choix) piégé derrière l'écran. */
   try {
@@ -1364,12 +1529,11 @@
     <a href="index.html" class="logo">ARVEX<span>A School</span></a>
     <nav class="nav">
       <a href="index.html"><i class="fas fa-home"></i> Accueil</a>
-      <a href="progression.html"><i class="fas fa-chart-line"></i> Progression</a>
       <a href="profil.html" class="active"><i class="fas fa-user"></i> Mon profil</a>
+      <a href="progression.html"><i class="fas fa-chart-line"></i> Progression</a>
       <a href="abonnement.html"><i class="fas fa-crown"></i> Mon abonnement</a>
       <a href="notifications.html"><i class="fas fa-bell"></i> Notifications</a>
       <a href="arv-progress.html"><i class="fas fa-graduation-cap"></i> Résumé</a>
-      <a href="outils.html"><i class="fas fa-toolbox"></i> Outils</a>
       <a href="marketplace.html"><i class="fas fa-store"></i> Marketplace</a>
       <div class="nav-divider"></div>
       <a href="index.html?avis=1" class="avis-link"><i class="fas fa-star"></i> Donner mon avis</a>
@@ -1402,7 +1566,7 @@
 
     <div class="container">
 
-      <!-- SKELETON -->
+      
       
 
       <!-- CONTENU -->
@@ -2259,6 +2423,33 @@
   }
 
   function initAuthGuard(onAuthenticated) {
+    /* ✅ v8.75 — STABILISATEUR DE SESSION : un null passager de Firebase
+       (token raté, micro-coupure) ne déconnecte PLUS l'élève. Sonde 15 s ;
+       une déconnexion DÉLIBÉRÉE (__ARVEXA_LOGGING_OUT) éjecte tout de suite. */
+    let looseTimer = null;
+    function stabilizeLooseSession() {
+      try { if (window.__ARVEXA_LOGGING_OUT) { ejectNow(); return; } } catch (e) {}
+      if (looseTimer) return;
+      let tries = 0;
+      looseTimer = setInterval(() => {
+        tries++;
+        const u = auth.currentUser;
+        if (u) {
+          clearInterval(looseTimer); looseTimer = null;
+          currentUid = u.uid;
+          saveSession(u);
+          onAuthenticated(u);
+          return;
+        }
+        if (tries >= 15) { clearInterval(looseTimer); looseTimer = null; ejectNow(); }
+      }, 1000);
+    }
+    function ejectNow() {
+      if (looseTimer) { clearInterval(looseTimer); looseTimer = null; }
+      currentUid = null;
+      clearSession();
+      redirectToLogin();
+    }
     auth.onAuthStateChanged((user) => {
       if (isAuthResolved) {
         if (user && user.uid !== currentUid) {
@@ -2266,9 +2457,7 @@
           saveSession(user);
           onAuthenticated(user);
         } else if (!user && currentUid) {
-          currentUid = null;
-          clearSession();
-          redirectToLogin();
+          stabilizeLooseSession();
         }
         return;
       }

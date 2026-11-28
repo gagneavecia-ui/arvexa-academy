@@ -19,7 +19,8 @@
   <meta name="theme-color" content="#0A0A0A">
 
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
-<script src="theme.js"></script><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-sidebar.js" defer></script><!-- ✅ v8.62a — menu latéral unifié --><script src="arvexa-i18n.js" defer></script>
+<script src="theme.js"></script>
+  <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-sidebar.js" defer></script><!-- ✅ v8.62a — menu latéral unifié --><script src="arvexa-i18n.js" defer></script>
 
   <meta name="description" content="ARVEXA School - Formulaires BAC Terminale D">
 
@@ -121,8 +122,6 @@
 
     @keyframes glowMove{0%{transform:translate(0,0) scale(1)}100%{transform:translate(30px,-20px) scale(1.1)}}
 
-
-
     /* HEADER */
 
     .header{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
@@ -176,13 +175,9 @@
 
     .fav-count.visible{display:inline-block}
 
-
-
     /* CONTAINER */
 
     .container{max-width:720px;margin:0 auto;padding:12px 12px 32px;width:100%;display:flex;flex-direction:column;gap:10px;flex:1}
-
-
 
     /* SEARCH */
 
@@ -199,8 +194,6 @@
     .search-input:focus{border-color:rgba(184,134,11,.25);background:rgba(184,134,11,.02)}
 
     .search-input::placeholder{color:var(--text-muted)}
-
-
 
     /* TABS */
 
@@ -220,8 +213,6 @@
 
     .tab-btn:hover:not(.active){color:var(--text-dim)}
 
-
-
     /* THEME FILTERS */
 
     .filters{display:flex;gap:6px;flex-wrap:wrap}
@@ -236,13 +227,9 @@
 
     .filter-btn:hover:not(.active){color:var(--text-dim);border-color:rgba(var(--rgb-soft), .08)}
 
-
-
     /* CONTENT */
 
     .content{display:flex;flex-direction:column;gap:16px}
-
-
 
     /* CATEGORY */
 
@@ -253,8 +240,6 @@
     .category-label::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(184,134,11,.15),transparent)}
 
     .category-label .cat-count{font-size:10px;color:var(--text-muted);font-weight:500;text-transform:none;letter-spacing:0}
-
-
 
     /* FORMULA CARD */
 
@@ -284,8 +269,6 @@
 
       box-shadow:0 8px 24px rgba(0,0,0,.2)}
 
-
-
     .f-card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
 
     .f-card-title{font-size:14px;font-weight:700;color:var(--text-light);line-height:1.4;cursor:pointer;
@@ -313,8 +296,6 @@
     .icon-action.fav.pop i{animation:favPop .4s cubic-bezier(.34,1.56,.64,1)}
 
     @keyframes favPop{0%{transform:scale(1)}50%{transform:scale(1.4)}100%{transform:scale(1)}}
-
-
 
     /* FORMULE DANS LA CARTE */
 
@@ -374,8 +355,6 @@
 
     }
 
-
-
     .f-card-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 
     .f-tag{font-size:10px;padding:3px 8px;border-radius:10px;font-weight:600}
@@ -392,8 +371,6 @@
 
     .f-card-more:hover{opacity:1}
 
-
-
     /* EMPTY */
 
     .empty-state{text-align:center;padding:40px 20px}
@@ -404,53 +381,9 @@
 
     .empty-state p{font-size:12px;color:var(--text-dim)}
 
-
-
-    /* SKELETON */
-
-    .skeleton-card{background:var(--bg-card);border:1px solid var(--card-border);border-radius:16px;
-
-      padding:14px 16px;position:relative;overflow:hidden;margin-bottom:8px}
-
-    .skeleton-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
-
-      background:linear-gradient(90deg,rgba(184,134,11,.1) 0%,rgba(184,134,11,.4) 50%,rgba(184,134,11,.1) 100%);
-
-      background-size:200% 100%;animation:skeletonShimmer 1.6s ease-in-out infinite}
-
-    @keyframes skeletonShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-
-    .skeleton-line{background:linear-gradient(90deg,rgba(var(--rgb-soft), .03) 0%,rgba(var(--rgb-soft), .08) 50%,rgba(var(--rgb-soft), .03) 100%);
-
-      background-size:200% 100%;animation:skeletonShimmer 1.6s ease-in-out infinite;border-radius:8px;height:14px;margin-bottom:10px}
-
-    .skeleton-line.title{width:70%;height:16px}
-
-    .skeleton-line.formula{width:100%;height:22px;margin:12px 0;border-radius:10px}
-
-    .skeleton-line.meta{width:40%;height:10px;margin-bottom:0}
-
-    .skeleton-header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
-
-    .skeleton-header .skeleton-line.title{margin-bottom:0}
-
-    .skeleton-icon{width:32px;height:32px;border-radius:10px;
-
-      background:linear-gradient(90deg,rgba(var(--rgb-soft), .03) 0%,rgba(var(--rgb-soft), .08) 50%,rgba(var(--rgb-soft), .03) 100%);
-
-      background-size:200% 100%;animation:skeletonShimmer 1.6s ease-in-out infinite;flex-shrink:0}
-
-    .skeleton-category{height:12px;width:120px;border-radius:8px;
-
-      background:linear-gradient(90deg,rgba(184,134,11,.05) 0%,rgba(184,134,11,.15) 50%,rgba(184,134,11,.05) 100%);
-
-      background-size:200% 100%;animation:skeletonShimmer 1.6s ease-in-out infinite;margin:8px 0 12px}
-
     .content-fade-in{animation:contentFadeIn .4s cubic-bezier(.25,1,.5,1)}
 
     @keyframes contentFadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-
-
 
     /* MODAL */
 
@@ -492,8 +425,6 @@
 
     .modal-close:hover{border-color:rgba(184,134,11,.25);color:var(--text-light);background:rgba(184,134,11,.1)}
 
-
-
     .modal-category{font-size:10px;font-weight:700;color:var(--accent);text-transform:uppercase;
 
       letter-spacing:1.5px;margin-bottom:8px;padding-right:50px}
@@ -501,8 +432,6 @@
     .modal-title{font-size:20px;font-weight:700;color:var(--text-light);font-family:var(--font-serif);
 
       line-height:1.3;margin-bottom:16px;padding-right:50px}
-
-
 
     .modal-formula-box{
 
@@ -568,13 +497,9 @@
 
     }
 
-
-
     .modal-meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 
     .modal-meta .f-tag{font-size:11px;padding:5px 10px}
-
-
 
     .modal-section{margin-top:20px}
 
@@ -584,13 +509,9 @@
 
     .modal-section-title i{font-size:14px}
 
-
-
     .modal-explanation{font-size:14px;color:var(--text-body);line-height:1.7;padding:14px 16px;
 
       background:rgba(var(--rgb-soft), .02);border-radius:12px;border-left:3px solid var(--accent)}
-
-
 
     .modal-use-cases{display:flex;flex-direction:column;gap:8px}
 
@@ -601,8 +522,6 @@
     .modal-use-case i{color:var(--info);font-size:14px;margin-top:3px;flex-shrink:0}
 
     .modal-use-case span{font-size:13.5px;color:var(--text-body);line-height:1.6}
-
-
 
     .modal-example{background:rgba(45,125,90,.04);border:1px solid rgba(45,125,90,.15);border-radius:12px;
 
@@ -616,8 +535,6 @@
 
     .modal-example-content .katex{color:var(--text-light)}
 
-
-
     .modal-warning{background:rgba(184,92,58,.06);border:1px solid rgba(184,92,58,.15);border-radius:12px;
 
       padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
@@ -630,15 +547,11 @@
 
     .modal-warning-content li{margin-bottom:6px}
 
-
-
     .modal-note{font-size:13px;color:var(--text-body);line-height:1.6;margin:12px 0;padding:12px 14px;
 
       background:rgba(184,134,11,.04);border-radius:10px;border-left:3px solid var(--accent)}
 
     .modal-note i{color:var(--accent-bright);margin-right:6px}
-
-
 
     .modal-actions{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
 
@@ -658,8 +571,6 @@
 
     .modal-btn.secondary.fav-active{background:rgba(184,134,11,.12);color:var(--accent-bright);border-color:rgba(184,134,11,.2)}
 
-
-
     .modal-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;
 
       padding-top:16px;border-top:1px solid rgba(var(--rgb-soft), .05)}
@@ -677,8 +588,6 @@
     .modal-nav-btn i{font-size:11px}
 
     .modal-nav-position{font-size:11px;color:var(--text-muted);font-weight:600}
-
-
 
     /* TOAST */
 
@@ -704,8 +613,6 @@
 
     .toast.limit{border-color:rgba(184,92,58,.3)}
 
-
-
     /* RESPONSIVE */
 
     @media(max-width:480px){
@@ -729,10 +636,7 @@
       .modal-explanation,.modal-use-case span,.modal-warning-content{font-size:13px}
 
     }
-
-    @media(max-width:360px){
-
-      .page-title{font-size:13px}
+@media(max-width:360px){.page-title{font-size:13px}
 
       .tab-btn{font-size:9px;padding:7px 3px;min-width:55px}
 
@@ -742,13 +646,8 @@
 
       .f-card-formula .katex-display > .katex{font-size:.95em}
 
-      .modal-formula-box .katex-display > .katex{font-size:1.1em}
-
-    }
-
-    @media(min-width:768px){
-
-      .container{padding:16px 16px 32px}
+      .modal-formula-box .katex-display > .katex{font-size:1.1em}}
+@media(min-width:768px){.container{padding:16px 16px 32px}
 
       .modal-overlay{align-items:center;padding:20px}
 
@@ -758,19 +657,15 @@
 
       .modal{transform:scale(.92) translateY(20px)}
 
-      .modal-handle{display:none}
-
-    }
-
-    @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+      .modal-handle{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
     a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 
-    ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
 
-    ::-webkit-scrollbar-thumb{background:rgba(184,134,11,.25);border-radius:10px}
-
-  </style>
+    ::-webkit-scrollbar-thumb{background:rgba(184,134,11,.25);border-radius:10px}</style>
 
 <script src="arvexa-applock.js" defer></script>
 </head>
@@ -782,23 +677,38 @@
      qu'une fois ses données prêtes (comme l'accueil). Opaque → zéro flash,
      zéro cercle flottant sur une page déjà visible. */
   .arv-boot{position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 120% at 50% 0%, #16130A 0%, #0A0A0A 55%, #050505 100%);transition:opacity .45s ease}
+
   .arv-boot.gone{opacity:0;pointer-events:none}
+
   .arv-boot-inner{display:flex;flex-direction:column;align-items:center;gap:16px}
+
   .arv-boot-ring{position:relative;width:72px;height:72px;border-radius:50%;border:2px solid rgba(212,175,55,.15);border-top-color:#D4AF37;animation:arvBootSpin 1s linear infinite}
+
   .arv-boot-ring::after{content:'';position:absolute;inset:9px;border-radius:50%;border:2px solid rgba(212,175,55,.08);border-bottom-color:rgba(212,175,55,.45);animation:arvBootSpinRev 1.4s linear infinite}
+
   .arv-boot-word{font-family:'Playfair Display',Georgia,serif;font-size:22px;font-weight:700;letter-spacing:2px;color:#F5EFE0}
+
   .arv-boot-word em{color:#D4AF37;font-style:italic}
+
   .arv-boot-bar{width:130px;height:2px;border-radius:2px;background:rgba(212,175,55,.14);overflow:hidden;position:relative}
+
   .arv-boot-bar::after{content:'';position:absolute;top:0;left:-40%;width:40%;height:100%;background:linear-gradient(90deg,transparent,#D4AF37,transparent);animation:arvBootShimmer 1.3s ease-in-out infinite}
+
   .arv-boot-label{font-size:12.5px;font-weight:600;letter-spacing:.02em;color:rgba(236,231,220,.85)}
+
   html[data-theme="light"] .arv-boot{background:radial-gradient(120% 120% at 50% 0%, #FFFFFF 0%, #F5F1E6 60%, #EFE9D9 100%)}
+
   html[data-theme="light"] .arv-boot-word{color:#3A3428}
+
   html[data-theme="light"] .arv-boot-label{color:rgba(80,72,52,.8)}
+
   @keyframes arvBootSpin{to{transform:rotate(360deg)}}
+
   @keyframes arvBootSpinRev{to{transform:rotate(-360deg)}}
+
   @keyframes arvBootShimmer{to{left:100%}}
-  @media (prefers-reduced-motion:reduce){.arv-boot-ring,.arv-boot-ring::after{animation-duration:1.8s}.arv-boot-bar::after{animation:none}}
-</style>
+@media (prefers-reduced-motion:reduce){.arv-boot-ring,.arv-boot-ring::after{animation-duration:1.8s}
+.arv-boot-bar::after{animation:none}}</style>
 
 <script>
 (function(){
@@ -878,7 +788,7 @@
     var tries = 0;
     liftTimer = setInterval(function(){
       tries++;
-      if (looksDone() || tries >= 36) { clearInterval(liftTimer); liftTimer = null; hideBoot(); }
+      if (looksDone()) { clearInterval(liftTimer); liftTimer = null; hideBoot(); }
     }, 250);
   }
   window.__arvexaBootHide = verifiedHide; /* sortie demandée par la page = VÉRIFIÉE */
@@ -890,8 +800,6 @@
     if (Date.now() - t0 > 6000) return;
     if (window.__ARVEXA_PAGE_RESTORED__ && looksDone()) verifiedHide();
   }, 200);
-  /* Filet : jamais enfermé plus de 10 s (page lente, module en échec). */
-  setTimeout(hideBoot, 10000);
   /* Une modale qui s'ouvre pendant l'amorçage lève le cache immédiatement —
      jamais de message (erreur, choix) piégé derrière l'écran. */
   try {
@@ -3580,23 +3488,16 @@ function showToast(message, type = 'success') {
 
 function renderSkeleton(count = 4) {
 
-  let html = `<div class="skeleton-category"></div>`;
-
-  for (let i = 0; i < count; i++) {
-
-    html += `<div class="skeleton-card">
-
-      <div class="skeleton-header"><div class="skeleton-line title"></div><div class="skeleton-icon"></div></div>
-
-      <div class="skeleton-line formula"></div>
-
-      <div class="skeleton-line meta"></div>
-
-    </div>`;
-
+  /* ✅ v8.75 — chargement unifié ARVEXA (anneau doré), plus de squelette */
+  if (window.ARVXLoader) {
+    contentEl.innerHTML = window.ARVXLoader.html('Chargement des formules…');
+  } else {
+    contentEl.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:36px 16px">' +
+      '<div style="width:30px;height:30px;border-radius:50%;border:3px solid rgba(224,184,74,.18);border-top-color:#E0B84A;animation:arvxSpin 0.9s linear infinite"></div>' +
+      '<span style="font-size:12.5px;font-weight:600;color:var(--text-muted)">Chargement des formules…</span></div>' +
+      '<style>@keyframes arvxSpin{to{transform:rotate(360deg)}}</style>';
   }
-
-  contentEl.innerHTML = html;
 
 }
 
@@ -4551,13 +4452,27 @@ function initAuthGuard(onAuthenticated) {
         onAuthenticated(user);
 
       } else if (!user && currentUid) {
+        /* ✅ v8.75 — null passager de Firebase (token raté, micro-coupure,
+           défilement rapide) : on OBSERVE 15 s au lieu d'éjecter — la
+           session revient dans la quasi-totalité des cas. Déconnexion
+           DÉLIBÉRÉE (__ARVEXA_LOGGING_OUT) → éjection immédiate. */
+        try { if (window.__ARVEXA_LOGGING_OUT) {
+          currentUid = null;
 
-        currentUid = null;
+          clearSession();
 
-        clearSession();
+          redirectToLogin();
+          return; } } catch (e0) {}
+        if (window.__arvxLooseT) return;
+        window.__arvxLooseT = setTimeout(() => {
+          window.__arvxLooseT = null;
+          if (auth.currentUser) return; /* session revenue : rien à faire */
+          currentUid = null;
 
-        redirectToLogin();
+          clearSession();
 
+          redirectToLogin();
+        }, 15000);
       }
 
       return;

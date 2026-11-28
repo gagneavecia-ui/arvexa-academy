@@ -6,7 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
-<script src="theme.js"></script><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-contact.js"></script><script src="arvexa-i18n.js" defer></script>
+<script src="theme.js"></script>
+  <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-contact.js"></script><script src="arvexa-i18n.js" defer></script>
   <meta name="description" content="ARVEXA School - Créer ton compte">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.png">
@@ -1800,6 +1801,7 @@
  import {doc,
     setDoc,
     addDoc,
+    updateDoc,
     collection,
     serverTimestamp,
     getFirestore} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
@@ -2957,33 +2959,20 @@
   const user = credential.user;
 
   /* ⚡ v8.72a — OBJECTIF CHOISI PAR L'IA (demande du propriétaire).
-     Le compte auth existe → jeton disponible : on demande à l'IA un objectif
-     court adapté au niveau saisi (« Terminale D », « CAP couture »…).
-     Filet de sécurité : objectif LOCAL déjà calculé, donc le champ n'est
-     JAMAIS vide, même IA lente/panne (timeout 9 s, aucune blocage). */
-  let objectifValue = deriveObjectifLocal(classIdValue, customClassValue);
-  let objectifSource = 'local';
-  try {
-    const niveauLabel = classIdValue === 'custom'
-      ? (customClassValue || classInfo.long)
-      : (classInfo.long + (classInfo.exam ? ' — examen ' + classInfo.exam.toUpperCase() : ''));
-    const idTokenObj = await user.getIdToken(true);
-    const ctlObj = new AbortController();
-    const timerObj = setTimeout(() => ctlObj.abort(), 9000);
-    const respObj = await fetch('/api/arv', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idTokenObj },
-      body: JSON.stringify({ task: 'objectif', niveau: niveauLabel })
-    });
-    clearTimeout(timerObj);
-    if (respObj.ok) {
-      const dObj = await respObj.json();
-      if (dObj && dObj.success && typeof dObj.objectif === 'string' && dObj.objectif.trim()) {
-        objectifValue = dObj.objectif.trim().slice(0, 90);
-        objectifSource = 'ai';
-      }
-    }
-  } catch (objErr) { console.warn('Objectif IA indisponible, objectif local gardé :', objErr.message); }
+     ✅ v8.79 — RÉORDRE CRUCIAL (fix « Impossible de créer ton profil. Vérifie
+     ta connexion » alors que la connexion est bonne) : l'appel IA objectif
+     (/api/arv, jusqu'à 9 s) AVAIT LIEU AVANT la création du profil Firestore.
+     Or la tâche « objectif » côté serveur écrivait un compteur dans
+     users/{uid} → PRÉ-Création d'un document stub → le setDoc du profil
+     devenait un UPDATE touchant les champs verrouillés (aiCredits*) →
+     permission-denied ×3 → inscription cassée pour TOUT nouveau compte.
+     Désormais : profil Firestore créé D'ABORD (objectif local instantané,
+     champ jamais vide), PUIS l'IA affine l'objectif en arrière-plan et met
+     à jour goal/goalSource (champs non verrouillés — autorisés par les
+     règles). L'inscription est aussi plus rapide : plus d'attente IA avant
+     le compte rendu. */
+  const objectifValue = deriveObjectifLocal(classIdValue, customClassValue);
+  const objectifSource = 'local';
 
   // 2. Création du profil Firestore (avec retry automatique)
   const profileData = {
@@ -3012,6 +3001,15 @@
     isUnlocked: false,
     hasDeposited: false,
     accountStatus: 'active',
+    // ✅ v8.78a — BIENVENUE : 5 requêtes offertes sur chaque outil
+    // (demande du propriétaire : « lorsque l'utilisateur est nouveau on lui
+    // donne 5 requêtes gratuites pour les 3 pages résumé, examen et les
+    // flash cards » — plus de recharges quotidiennes gratuites). Ces champs
+    // sont VERROUILLÉS par firestore.rules : à la création ils ne peuvent
+    // valoir que ces valeurs exactes (aucun auto-créditage possible).
+    aiCreditsResume: 5,
+    aiCreditsExam: 5,
+    aiCreditsFlash: 5,
     totalStudyTime: 0,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
@@ -3077,6 +3075,45 @@
         }
         throw new Error('PROFILE_CREATION_FAILED');
       }
+
+      /* ⚡ v8.79 — AFFINAGE IA DE L'OBJECTIF (NON BLOQUANT, APRÈS le profil).
+         Le profil Firestore existe maintenant : l'API peut compter les
+         requêtes sans pré-créer le document. Si l'IA renvoie un objectif,
+         on met à jour goal/goalSource — champs non verrouillés, autorisés.
+         Course de 3,5 s max : au-delà, l'objectif local est gardé et
+         l'inscription se poursuit immédiatement (aucune attente ressentie). */
+      try {
+        const objectifPromise = (async () => {
+          const niveauLabel = classIdValue === 'custom'
+            ? (customClassValue || classInfo.long)
+            : (classInfo.long + (classInfo.exam ? ' — examen ' + classInfo.exam.toUpperCase() : ''));
+          const idTokenObj = await user.getIdToken();
+          const ctlObj = new AbortController();
+          const timerObj = setTimeout(() => ctlObj.abort(), 9000);
+          const respObj = await fetch('/api/arv', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idTokenObj },
+            body: JSON.stringify({ task: 'objectif', niveau: niveauLabel })
+          });
+          clearTimeout(timerObj);
+          if (!respObj.ok) return;
+          const dObj = await respObj.json();
+          if (dObj && dObj.success && typeof dObj.objectif === 'string' && dObj.objectif.trim()) {
+            const objectifIA = dObj.objectif.trim().slice(0, 90);
+            if (objectifIA && objectifIA !== objectifValue) {
+              try {
+                await updateDoc(doc(db, 'users', user.uid), {
+                  goal: objectifIA,
+                  goalSource: 'ai',
+                  updatedAt: serverTimestamp()
+                });
+                console.log('Objectif IA appliqué :', objectifIA);
+              } catch (uErr) { console.warn('Objectif IA : mise à jour profil refusée (objectif local gardé) :', uErr.code || uErr.message); }
+            }
+          }
+        })();
+        await Promise.race([objectifPromise.catch(() => {}), new Promise((r) => setTimeout(r, 3500))]);
+      } catch (objErr) { console.warn('Objectif IA indisponible, objectif local gardé :', objErr.message); }
 
     // ⚡ Notifier les admins (push FCM)
 try {

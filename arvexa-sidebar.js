@@ -31,14 +31,15 @@
   'use strict';
 
   /* ── Navigation officielle (identique au menu d'accueil) ── */
+  /* ✅ v8.75 — « Outils » retiré du menu ; « Mon profil » juste après
+     l'Accueil (demande du propriétaire). */
   var NAV = [
     { href: 'index.html',        icon: 'fa-home',           label: 'Accueil' },
-    { href: 'progression.html',  icon: 'fa-chart-line',     label: 'Progression' },
     { href: 'profil.html',       icon: 'fa-user',           label: 'Mon profil' },
+    { href: 'progression.html',  icon: 'fa-chart-line',     label: 'Progression' },
     { href: 'abonnement.html',   icon: 'fa-crown',          label: 'Mon abonnement' },
     { href: 'notifications.html', icon: 'fa-bell',          label: 'Notifications' },
     { href: 'arv-progress.html', icon: 'fa-graduation-cap', label: 'Résumé' },
-    { href: 'outils.html',       icon: 'fa-toolbox',        label: 'Outils' },
     { href: 'marketplace.html',  icon: 'fa-store',          label: 'Marketplace' }
   ];
 
@@ -204,6 +205,15 @@
     bindDrawer();
     ensureRefreshButton();
   }
+
+  /* ✅ v8.77a — SUPPORT SPA (arvexa-spa.js) : après un échange de page sans
+     rechargement, le body est remplacé → le drawer injecté disparaît et le
+     nouveau #menuToggle n'est plus lié. On ré-initialise à l'événement de
+     navigation SPA : injectSidebar/binderDrawer sont gardés (ids, dataset),
+     le lien actif est recalculé sur la nouvelle URL. */
+  document.addEventListener('arvexa:spa:navigated', function () {
+    setTimeout(init, 0);
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

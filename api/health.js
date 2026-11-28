@@ -13,6 +13,8 @@ function resolveSiteUrl(req) {
   return host ? `${proto}://${host}` : 'https://arvexa-academy.vercel.app';
 }
 
+
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', resolveSiteUrl(req));
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');

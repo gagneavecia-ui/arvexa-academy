@@ -62,6 +62,27 @@
     '.picker-sheet'
   ].join(',');
 
+  /* ✅ v8.75 — DEMANDE DU PROPRIÉTAIRE : « la barre du milieu qui permet de
+     glisser vers le bas pour fermer doit rester UNIQUEMENT dans les pages
+     du type Résumé → Ajouter (feuilles du bas). Sur les pop-ups premium
+     et de déconnexion tu supprimes cette barre. »
+     → pop-ups CENTRÉS (dialogues) : aucune poignée, aucune zone de
+     prise, aucune fermeture par glissement ; la croix de fermeture est
+     réaffichée pour garder une sortie claire. Les feuilles du bas
+     (Résumé → Ajouter, formules, notifications, calculatrice, choix de
+     pays…) conservent la poignée comme avant. */
+  var EXCLUDE_SELECTOR = [
+    '.arvexa-confirm-modal',   /* déconnexion + toutes confirmations */
+    '.arvexa-popup',           /* pop-up premium universelle */
+    '.modal-confirm',          /* confirmation de suppression (Résumé) */
+    '#premiumModal .modal',    /* pop-up premium ARV (arv.html) */
+    '#confirmModal .modal',    /* terminer le test (exam.html) + supprimer (exam-history) */
+    '#resumeModal .modal',     /* test en cours détecté (exam.html) */
+    '#notesModal .modal',      /* mes notes (lecture.html, dialogue centré) */
+    '#detailModal .modal',     /* détail d'épreuve (exam-history, dialogue centré) */
+    '#paymentModal .modal'     /* confirmation de paiement (abonnement) */
+  ].join(',');
+
   /* Croix supprimées (visuellement) — restent fonctionnelles au clic */
   var CLOSE_BTN_SELECTOR = '.modal-close, .arvexa-confirm-close, .picker-close';
 
@@ -118,6 +139,11 @@
     'html[data-theme="light"] .arvexa-modal-handle { background: rgba(154, 114, 9, 0.30); }',
     '@media (prefers-reduced-motion: reduce) {',
     '  .arvexa-modal-releasing, .arvexa-modal-closing { transition: none !important; }',
+    '}',
+    '/* ✅ v8.75 — pop-ups centrés : la croix de fermeture est réaffichée',
+    '   (la poignée de glissement n\'existe plus sur ces pop-ups) */',
+    '.arvexa-modal-nosheet .modal-close, .arvexa-modal-nosheet .arvexa-confirm-close {',
+    '  display: flex !important;',
     '}'
   ].join('\n');
 
@@ -245,6 +271,15 @@
     if (!root || !document.contains(root)) return;
     if (root.__arvexaModalDone) return;
     root.__arvexaModalDone = true;
+
+    /* ✅ v8.75 — pop-ups centrés (premium, déconnexion, confirmations,
+       dialogues) : PAS de poignée ni de glissement. Croix réaffichée. */
+    try {
+      if (root.matches && root.matches(EXCLUDE_SELECTOR)) {
+        root.classList.add('arvexa-modal-nosheet');
+        return;
+      }
+    } catch (e) {}
 
     /* poignée existante ? (sélecteur de pays de l'inscription = flux normal) */
     var grip = null;

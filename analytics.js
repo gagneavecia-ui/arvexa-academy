@@ -369,7 +369,7 @@
         resetQueue();
 
         // Import dynamique (silencieux en cas d'échec)
-        let doc, setDoc, addDoc, collection, serverTimestamp, increment;
+        let doc, setDoc, addDoc, collection, serverTimestamp, increment, getDoc;
         try {
           const fsMod = await import('https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js');
           doc = fsMod.doc;
@@ -378,6 +378,7 @@
           collection = fsMod.collection;
           serverTimestamp = fsMod.serverTimestamp;
           increment = fsMod.increment;
+          getDoc = fsMod.getDoc;
         } catch (e) {
           mergeSnapshotBack(snapshot); // ⚡ v4 : rien n'est perdu
           isFlushing = false;
@@ -386,30 +387,44 @@
 
         const aggRef = doc(db, 'users', currentUid, 'analytics_daily', currentDate);
 
-        const updates = {
+        /* ✅ v8.79 — FIX « Missing or insufficient permissions » (audit) :
+           les incréments IMBRIQUÉS (`pages.x: increment()`, `features.y: …`)
+           produisent en règles Firestore des sentinelles non-map → la règle
+           « pages is map » échoue → permission-denied à CHAQUE flush SDK
+           (le secours REST passait, mais avec du bruit console et un aller
+           supplémentaire). Désormais : lecture du doc du jour, fusion des
+           compteurs en VALEURS PLAINES, écriture unique sans transform
+           imbriqué. serverTimestamp() (racine) reste accepté par les règles. */
+        let cur = {};
+        try {
+          const curSnap = await getDoc(aggRef);
+          if (curSnap.exists()) cur = curSnap.data() || {};
+        } catch (e) { cur = {}; }
+
+        const merged = {
           date: currentDate,
           device: snapshot.device,
-          lastSeenAt: serverTimestamp()
+          lastSeenAt: serverTimestamp(),
+          pages: { ...(cur.pages || {}) },
+          features: { ...(cur.features || {}) },
+          byTimeOfDay: { ...(cur.byTimeOfDay || {}) },
+          byDayOfWeek: { ...(cur.byDayOfWeek || {}) },
+          contents: { ...(cur.contents || {}) }
         };
+        const addMap = (obj, k, v) => { obj[k] = (Number(obj[k]) || 0) + (Number(v) || 0); };
+        Object.entries(snapshot.pages).forEach(([k, v]) => addMap(merged.pages, k, v));
+        Object.entries(snapshot.features).forEach(([k, v]) => addMap(merged.features, k, v));
+        Object.entries(snapshot.byTimeOfDay).forEach(([k, v]) => addMap(merged.byTimeOfDay, k, v));
+        Object.entries(snapshot.byDayOfWeek).forEach(([k, v]) => addMap(merged.byDayOfWeek, k, v));
+        Object.entries(snapshot.contents).forEach(([k, v]) => addMap(merged.contents, k, v));
+        if (snapshot.results.length > 0) {
+          merged.resultsCount = (Number(cur.resultsCount) || 0) + snapshot.results.length;
+        }
 
-        Object.entries(snapshot.pages).forEach(([k, v]) => {
-          updates[`pages.${k}`] = increment(v);
-        });
-        Object.entries(snapshot.features).forEach(([k, v]) => {
-          updates[`features.${k}`] = increment(v);
-        });
-        Object.entries(snapshot.byTimeOfDay).forEach(([k, v]) => {
-          updates[`byTimeOfDay.${k}`] = increment(v);
-        });
-        Object.entries(snapshot.byDayOfWeek).forEach(([k, v]) => {
-          updates[`byDayOfWeek.${k}`] = increment(v);
-        });
-        Object.entries(snapshot.contents).forEach(([k, v]) => {
-          updates[`contents.${k}`] = increment(v);
-        });
+        const updates = merged;
 
-        if (snapshot.totalTime > 0) updates.totalTime = increment(snapshot.totalTime);
-        if (snapshot.sessions > 0) updates.sessions = increment(snapshot.sessions);
+        if (snapshot.totalTime > 0) updates.totalTime = (Number(cur.totalTime) || 0) + (Number(snapshot.totalTime) || 0);
+        if (snapshot.sessions > 0) updates.sessions = (Number(cur.sessions) || 0) + (Number(snapshot.sessions) || 0);
 
         if (snapshot.results.length > 0) {
           const resultsRef = collection(db, 'users', currentUid, 'analytics_daily', currentDate, 'results');
@@ -418,7 +433,6 @@
               addDoc(resultsRef, { ...r, createdAt: serverTimestamp() }).catch(() => {})
             )
           );
-          updates.resultsCount = increment(snapshot.results.length);
         }
 
         // ⚡ v4 — COURANT PRINCIPAL : SDK Firestore (rapide, hors ligne OK).

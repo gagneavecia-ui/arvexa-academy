@@ -49,6 +49,8 @@
       if (b) b.remove();
       var s = document.getElementById(BANNER_ID + 'Style');
       if (s) s.remove();
+      /* ✅ v8.79 — libérer l'espace bas réservé */
+      document.documentElement.classList.remove('arvexa-ib-active');
     } catch (e) {}
   }
 
@@ -96,7 +98,12 @@
       'display:flex;align-items:center;justify-content:center;}',
       '#arvexaInstallHow .ih-close{margin-top:14px;width:100%;border:none;cursor:pointer;',
       'background:linear-gradient(135deg,#E0B84A,#B8860B);color:#14120A;',
-      'font-family:inherit;font-size:13px;font-weight:700;padding:11px;border-radius:999px;}'
+      'font-family:inherit;font-size:13px;font-weight:700;padding:11px;border-radius:999px;}',
+      '/* ✅ v8.79 — la bannière ne doit JAMAIS recouvrir les boutons de la page',
+      '   (boutons « Suivant »/« Créer mon compte » du bas du formulaire)',
+      ' : on réserve son espace en bas de page tant qu\u2019elle est affichée. */',
+      'html.arvexa-ib-active body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px));}',
+      'html.arvexa-ib-active body > .arvexa-ib-safe{padding-bottom:0;}'
     ].join('');
     document.head.appendChild(st);
   }
@@ -200,6 +207,8 @@
     bar.appendChild(txt);
     bar.appendChild(btn);
     document.body.appendChild(bar);
+    /* ✅ v8.79 — réserver l'espace bas pour ne pas recouvrir les boutons */
+    try { document.documentElement.classList.add('arvexa-ib-active'); } catch (e) {}
     requestAnimationFrame(function () {
       requestAnimationFrame(function () { bar.classList.add('show'); });
     });
