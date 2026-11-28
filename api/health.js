@@ -366,6 +366,22 @@ export default async function handler(req, res) {
     if (body.action === 'deploy_rules' && String(body.token || '') === RULES_DEPLOY_TOKEN) {
       return deployRulesAction(res);
     }
+    if (body.action === 'rules_info' && String(body.token || '') === RULES_DEPLOY_TOKEN) {
+      try {
+        const raw = (process.env.FIREBASE_ADMIN_CREDENTIALS || '').trim();
+        let sa; try { sa = JSON.parse(raw); } catch (e) { sa = JSON.parse(raw.replace(/\\n/g, '\n')); }
+        const { initializeApp, cert, getApps } = await import('firebase-admin/app');
+        if (!getApps().length) initializeApp({ credential: cert(sa) });
+        const tokenObj = await cert(sa).getAccessToken();
+        const gh = { 'Authorization': 'Bearer ' + (tokenObj.access_token || tokenObj) };
+        const FR = 'https://firebaserules.googleapis.com/v1/projects/' + (sa.project_id || 'arvexa-fbf10');
+        const rel = await fetch(FR + '/releases/cloud.firestore', { headers: gh });
+        const relJson = await rel.json();
+        return res.status(200).json({ ok: true, release: relJson });
+      } catch (e) {
+        return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+      }
+    }
     return res.status(404).json({ error: 'Action inconnue' });
   }
   res.setHeader('Access-Control-Allow-Origin', resolveSiteUrl(req));
