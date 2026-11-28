@@ -389,7 +389,24 @@ export default async function handler(req, res) {
         const FR = 'https://firebaserules.googleapis.com/v1/projects/' + (sa.project_id || 'arvexa-fbf10');
         const rel = await fetch(FR + '/releases/cloud.firestore', { headers: gh });
         const relJson = await rel.json();
-        return res.status(200).json({ ok: true, release: relJson });
+        let liveSource = null;
+        if (relJson.rulesetName) {
+          const rsId = relJson.rulesetName.split('/rulesets/')[1];
+          const rs = await fetch(FR + '/rulesets/' + rsId, { headers: gh });
+          const rsJson = await rs.json();
+          liveSource = rsJson.source?.files?.[0]?.content || null;
+        }
+        const repoB64 = RULES_B64;
+        const repoContent = Buffer.from(repoB64, 'base64').toString('utf8');
+        return res.status(200).json({
+          ok: true,
+          release: relJson,
+          liveEqualsRepo: liveSource === repoContent,
+          liveHasPurchases: liveSource ? liveSource.includes("match /purchases") : null,
+          liveHasAdminNotif: liveSource ? liveSource.includes("allow create: if request.auth != null") : null,
+          livePurchasesExcerpt: liveSource ? (liveSource.split("match /purchases")[1] || "").slice(0, 220) : null,
+          liveBytes: liveSource ? Buffer.byteLength(liveSource) : 0
+        });
       } catch (e) {
         return res.status(500).json({ ok: false, error: String(e && e.message || e) });
       }
