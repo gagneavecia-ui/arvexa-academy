@@ -348,9 +348,11 @@ async function deployRulesAction(res) {
       return res.status(500).json({ ok: false, step: 'find_release', releases, rulesetName: created.name });
     }
     const releaseId = releaseFull.split('/releases/')[1];
-    const updRes = await fetch(FR + '/releases/' + encodeURIComponent(releaseId) + '?updateMask=rulesetName', {
+    /* ✅ UpdateReleaseRequest = { release: Release, updateMask } — corps ENVELOPPÉ
+       (découverte API firebaserules v1 : request.$ref = UpdateReleaseRequest). */
+    const updRes = await fetch(FR + '/releases/' + encodeURIComponent(releaseId), {
       method: 'PATCH', headers: gh,
-      body: JSON.stringify({ name: releaseFull, rulesetName: created.name })
+      body: JSON.stringify({ release: { name: releaseFull, rulesetName: created.name }, updateMask: 'rulesetName' })
     });
     const updated = await updRes.json();
     if (!updRes.ok) return res.status(500).json({ ok: false, step: 'release', releaseFull, rulesetName: created.name, detail: updated });
