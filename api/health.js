@@ -339,9 +339,9 @@ async function deployRulesAction(res) {
     });
     const created = await createRes.json();
     if (!createRes.ok) return res.status(500).json({ ok: false, step: 'create', detail: created });
-    const updRes = await fetch(FR + '/releases/cloud.firestore', {
+    const updRes = await fetch(FR + '/releases/cloud.firestore?updateMask=rulesetName', {
       method: 'PATCH', headers: gh,
-      body: JSON.stringify({ rulesetName: created.name })
+      body: JSON.stringify({ name: FR + '/releases/cloud.firestore', rulesetName: created.name })
     });
     const updated = await updRes.json();
     if (!updRes.ok) return res.status(500).json({ ok: false, step: 'release', rulesetName: created.name, detail: updated });
