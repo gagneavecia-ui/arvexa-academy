@@ -12,7 +12,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
-<script src="theme.js"></script><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-sidebar.js" defer></script><!-- ✅ v8.62a — menu latéral unifié --><script src="arvexa-soon.js" defer></script><script src="arvexa-contact.js"></script><script src="arvexa-i18n.js" defer></script>
+<script src="theme.js"></script>
+  <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-sidebar.js" defer></script><!-- ✅ v8.62a — menu latéral unifié --><script src="arvexa-soon.js" defer></script><script src="arvexa-contact.js"></script><script src="arvexa-i18n.js" defer></script>
   <meta name="description" content="ARVEXA School - Marketplace : packs de requêtes IA et contenus premium">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -241,6 +242,96 @@
     }
 
     .cost-pill b { color: var(--accent-bright); font-weight: 800; }
+
+    /* ═══ ✅ v8.77a — TABLEAU DE BORD : UN COMPTEUR PAR OUTIL ═══
+       Demande du propriétaire : « retape le tableau de bord du marketplace
+       et le compteur de requête de chacun ». Trois compteurs côte à côte :
+       📄 Résumé · 📝 Examens · 🃏 Flash Cards (+ poches héritées en pilules). */
+    .balance-counters {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px;
+      margin-top: 14px;
+    }
+
+    .b-counter {
+      position: relative; overflow: hidden;
+      background: linear-gradient(160deg, rgba(224,184,74,.10), rgba(255,255,255,.02));
+      border: 1px solid rgba(224,184,74,.22);
+      border-radius: 15px; padding: 13px 6px 11px; text-align: center;
+    }
+
+    .b-counter .bc-ico { font-size: 14px; color: var(--accent-bright); line-height: 1; }
+
+    .b-counter .bc-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 27px; font-weight: 800; line-height: 1.1; margin-top: 5px;
+      color: var(--text-light);
+      text-shadow: 0 2px 14px rgba(224,184,74,.18);
+    }
+
+    .b-counter .bc-lbl {
+      font-size: 9.8px; font-weight: 700; letter-spacing: .5px;
+      text-transform: uppercase; color: var(--text-dim); margin-top: 4px;
+    }
+
+    .balance-extra { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+
+    .balance-extra:empty { display: none; }
+
+    /* ═══ ✅ v8.77a — PACKS RETAPÉS : rangées pleines « 1 requête = tout » ═══
+       Fini les mini-cartes 2 colonnes tirées de Firestore : chaque offre est
+       une rangée premium avec le processus complet affiché sur la carte. */
+    .packs-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .pack-card.row { padding: 14px 15px 12px; gap: 9px; }
+
+    .pack-row-top { display: flex; align-items: center; gap: 12px; }
+
+    .pack-card.row .pack-icon { width: 40px; height: 40px; border-radius: 13px; font-size: 16px; flex-shrink: 0; }
+
+    .pack-row-mid { flex: 1; min-width: 0; }
+
+    .pack-row-mid .pack-name {
+      font-size: 14.5px; margin-top: 0;
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    }
+
+    .pack-flag {
+      font-size: 8.5px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase;
+      color: var(--bg-dark); background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+      padding: 3px 8px; border-radius: 999px; flex-shrink: 0;
+    }
+
+    .pack-desc { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; margin-top: 3px; }
+
+    .pack-desc b { color: var(--accent-bright); font-weight: 800; }
+
+    .pack-row-price { flex-shrink: 0; text-align: right; }
+
+    .pack-row-price .amount {
+      font-family: 'Playfair Display', serif;
+      font-size: 23px; font-weight: 800; color: var(--text-light);
+      text-shadow: 0 2px 14px rgba(224,184,74,.16);
+    }
+
+    .pack-row-price .cur {
+      display: block; font-size: 9.5px; font-weight: 700;
+      color: var(--text-dim); margin-top: 1px;
+    }
+
+    .pack-validity-row { font-size: 10.5px; color: var(--text-dim); }
+
+    .pack-validity-row i { color: var(--accent-bright); margin-right: 3px; font-size: 10px; }
+
+    @media (max-width: 400px) {
+      .pack-row-top { gap: 10px; }
+      .pack-row-price .amount { font-size: 19px; }
+      .pack-desc { font-size: 11px; }
+    }
+
+    @media (max-width: 340px) {
+      .balance-counters { gap: 7px; }
+      .b-counter .bc-num { font-size: 22px; }
+    }
 
     /* ===== SECTIONS ===== */
     .section-title {
@@ -499,6 +590,15 @@
 
     html[data-theme="light"] .cost-pill { background: rgba(184,134,11,.08); border: 1px solid rgba(184,134,11,.24); color: #6E675A; }
 
+    /* ✅ v8.77a — mode clair : tableau de bord + rangées de packs */
+    html[data-theme="light"] .b-counter { background: linear-gradient(160deg, rgba(184,134,11,.09), rgba(255,255,255,.75)); border-color: rgba(184,134,11,.28); }
+
+    html[data-theme="light"] .b-counter .bc-num { text-shadow: none; }
+
+    html[data-theme="light"] .pack-row-price .amount { text-shadow: none; }
+
+    html[data-theme="light"] .pack-flag { background: linear-gradient(135deg, #9A7209, #B8860B); color: #FFF8E7; }
+
     html[data-theme="light"] .pack-card { background: rgba(255,255,255,.93); border: 1px solid rgba(184,134,11,.26); box-shadow: 0 4px 18px rgba(122,90,8,.08); }
 
     html[data-theme="light"] .pack-card.featured { border-color: rgba(184,134,11,.55); box-shadow: 0 6px 24px rgba(184,134,11,.18); }
@@ -746,17 +846,29 @@
       <span>Paiement annulé — aucun montant n'a été débité.</span>
     </div>
 
-    <!-- ═══ SOLDE ═══ -->
+    <!-- ═══ ✅ v8.77a — TABLEAU DE BORD (un compteur de requêtes par outil) ═══ -->
     <div class="balance-card">
       <span class="balance-sheen" aria-hidden="true"></span>
-      <div class="balance-label"><i class="fas fa-bolt"></i> Tes requêtes IA</div>
-      <div class="balance-value" id="balanceValue">—</div>
-      <div class="balance-expiry" id="balanceExpiry">Chaque jour : 10 messages ARV + 2 examens gratuits. Les crédits prennent le relais.</div>
-      <div class="balance-costs">
-        <span class="cost-pill">📄 Résumé <b>1</b></span>
-        <span class="cost-pill">💬 Question <b>1</b></span>
-        <span class="cost-pill">📝 Examen <b>5</b></span>
+      <div class="balance-label"><i class="fas fa-bolt"></i> Tableau de bord · tes requêtes</div>
+      <div class="balance-counters">
+        <div class="b-counter">
+          <div class="bc-ico">📄</div>
+          <div class="bc-num" id="cntResume">—</div>
+          <div class="bc-lbl">Résumé</div>
+        </div>
+        <div class="b-counter">
+          <div class="bc-ico">📝</div>
+          <div class="bc-num" id="cntExam">—</div>
+          <div class="bc-lbl">Examens</div>
+        </div>
+        <div class="b-counter">
+          <div class="bc-ico">🃏</div>
+          <div class="bc-num" id="cntFlash">—</div>
+          <div class="bc-lbl">Flash Cards</div>
+        </div>
       </div>
+      <div class="balance-extra" id="balanceExtra"></div>
+      <div class="balance-expiry" id="balanceExpiry">Chaque jour : 10 messages ARV + 2 examens gratuits. Les packs prennent le relais.</div>
     </div>
 
     <!-- ═══ COMMENT ÇA MARCHE (⚡ v8.72a — élément manquant de la boutique) ═══ -->
@@ -764,7 +876,7 @@
     <div class="howto">
       <div class="howto-step">
         <span class="hs-num">1</span>
-        <span class="hs-txt"><b>Choisis ton pack</b><span>Résumés, questions ou examens — tu paies seulement la page que tu utilises.</span></span>
+        <span class="hs-txt"><b>Choisis ton pack</b><span>Résumés, flash cards ou examens — 1 requête fait TOUT le processus, d'un coup.</span></span>
       </div>
       <div class="howto-step">
         <span class="hs-num">2</span>
@@ -783,13 +895,163 @@
       <span class="trust-chip"><i class="fas fa-rotate-left"></i> Sans engagement</span>
     </div>
 
-    <!-- ═══ PACKS ═══ -->
-    <div class="section-title"><i class="fas fa-bolt"></i> Packs de requêtes <span id="packsCount"></span></div>
-    <div class="packs-grid" id="packsGrid">
-      <div class="arvx-loader" role="status" aria-label="Chargement des données">
-      <div class="arvx-ring"></div>
-      <div class="arvx-label">Chargement…</div>
-    </div>
+    <!-- ═══ ✅ v8.77a — PACKS RETAPÉS (catalogue statique, prix imposés côté
+         serveur dans api/creer-checkout.mjs — la boutique envoie un simple
+         packId). FINI le groupe « Questions IA » : la place est prise par
+         les Flash Cards (demande du propriétaire). ═══ -->
+    <div class="section-title"><i class="fas fa-bolt"></i> Packs de requêtes <span>1 requête = tout le processus</span></div>
+    <div class="packs-list" id="packsGrid">
+
+      <div class="cp-group-head"><span class="cp-group-ico">📄</span> Résumé — ta page Résumé</div>
+
+      <div class="pack-card row" data-pack="resume-1" data-title="Résumé · 1 requête" data-price="300">
+        <div class="pack-row-top">
+          <div class="pack-icon"><i class="fas fa-graduation-cap"></i></div>
+          <div class="pack-row-mid">
+            <div class="pack-name">Résumé · 1 requête</div>
+            <div class="pack-desc"><b>1 cours complet</b> — extraction + cours résumé + questionnaires + carte mentale</div>
+          </div>
+          <div class="pack-row-price"><span class="amount">300</span><span class="cur">FCFA</span></div>
+        </div>
+        <div class="pack-validity-row"><i class="fas fa-clock"></i> Valable 30 jours · activé dès le paiement</div>
+        <div class="pack-actions">
+          <button class="pk-auto" title="Paiement automatique"><i class="fas fa-bolt"></i> Auto</button>
+          <a class="pk-manual" title="Paiement manuel" target="_blank" rel="noopener" href="#"><i class="fab fa-whatsapp"></i> Manuel</a>
+        </div>
+      </div>
+
+      <div class="pack-card row" data-pack="resume-5" data-title="Résumé · 5 requêtes" data-price="700">
+        <div class="pack-row-top">
+          <div class="pack-icon"><i class="fas fa-graduation-cap"></i></div>
+          <div class="pack-row-mid">
+            <div class="pack-name">Résumé · 5 requêtes</div>
+            <div class="pack-desc"><b>5 cours complets</b> — extraction + cours résumé + questionnaires + carte mentale</div>
+          </div>
+          <div class="pack-row-price"><span class="amount">700</span><span class="cur">FCFA</span></div>
+        </div>
+        <div class="pack-validity-row"><i class="fas fa-clock"></i> Valable 30 jours · activé dès le paiement</div>
+        <div class="pack-actions">
+          <button class="pk-auto" title="Paiement automatique"><i class="fas fa-bolt"></i> Auto</button>
+          <a class="pk-manual" title="Paiement manuel" target="_blank" rel="noopener" href="#"><i class="fab fa-whatsapp"></i> Manuel</a>
+        </div>
+      </div>
+
+      <div class="pack-card row featured" data-pack="resume-12" data-title="Résumé · 12 requêtes" data-price="1500">
+        <div class="pack-row-top">
+          <div class="pack-icon"><i class="fas fa-graduation-cap"></i></div>
+          <div class="pack-row-mid">
+            <div class="pack-name">Résumé · 12 requêtes <span class="pack-flag">Populaire</span></div>
+            <div class="pack-desc"><b>12 cours complets</b> — extraction + cours résumé + questionnaires + carte mentale</div>
+          </div>
+          <div class="pack-row-price"><span class="amount">1&nbsp;500</span><span class="cur">FCFA</span></div>
+        </div>
+        <div class="pack-validity-row"><i class="fas fa-clock"></i> Valable 30 jours · activé dès le paiement</div>
+        <div class="pack-actions">
+          <button class="pk-auto" title="Paiement automatique"><i class="fas fa-bolt"></i> Auto</button>
+          <a class="pk-manual" title="Paiement manuel" target="_blank" rel="noopener" href="#"><i class="fab fa-whatsapp"></i> Manuel</a>
+        </div>
+      </div>
+
+      <div class="cp-group-head"><span class="cp-group-ico">📝</span> Examens — ta page Épreuves</div>
+
+      <div class="pack-card row" data-pack="exam-1" data-title="Examen · 1 requête" data-price="350">
+        <div class="pack-row-top">
+          <div class="pack-icon"><i class="fas fa-stopwatch"></i></div>
+          <div class="pack-row-mid">
+            <div class="pack-name">Examen · 1 requête</div>
+            <div class="pack-desc"><b>1 épreuve complète</b> — sujet + chronomètre + correction détaillée, tout en une fois</div>
+          </div>
+          <div class="pack-row-price"><span class="amount">350</span><span class="cur">FCFA</span></div>
+        </div>
+        <div class="pack-validity-row"><i class="fas fa-clock"></i> Valable 30 jours · activé dès le paiement</div>
+        <div class="pack-actions">
+          <button class="pk-auto" title="Paiement automatique"><i class="fas fa-bolt"></i> Auto</button>
+          <a class="pk-manual" title="Paiement manuel" target="_blank" rel="noopener" href="#"><i class="fab fa-whatsapp"></i> Manuel</a>
+        </div>
+      </div>
+
+      <div class="pack-card row" data-pack="exam-5" data-title="Examen · 5 requêtes" data-price="750">
+        <div class="pack-row-top">
+          <div class="pack-icon"><i class="fas fa-stopwatch"></i></div>
+          <div class="pack-row-mid">
+            <div class="pack-name">Examen · 5 requêtes</div>
+            <div class="pack-desc"><b>5 épreuves complètes</b> — sujet + chronomètre + correction détaillée, tout en une fois</div>
+          </div>
+          <div class="pack-row-price"><span class="amount">750</span><span class="cur">FCFA</span></div>
+        </div>
+        <div class="pack-validity-row"><i class="fas fa-clock"></i> Valable 30 jours · activé dès le paiement</div>
+        <div class="pack-actions">
+          <button class="pk-auto" title="Paiement automatique"><i class="fas fa-bolt"></i> Auto</button>
+          <a class="pk-manual" title="Paiement manuel" target="_blank" rel="noopener" href="#"><i class="fab fa-whatsapp"></i> Manuel</a>
+        </div>
+      </div>
+
+      <div class="pack-card row featured" data-pack="exam-10" data-title="Examen · 10 requêtes" data-price="1500">
+        <div class="pack-row-top">
+          <div class="pack-icon"><i class="fas fa-stopwatch"></i></div>
+          <div class="pack-row-mid">
+            <div class="pack-name">Examen · 10 requêtes <span class="pack-flag">Populaire</span></div>
+            <div class="pack-desc"><b>10 épreuves complètes</b> — sujet + chronomètre + correction détaillée, tout en une fois</div>
+          </div>
+          <div class="pack-row-price"><span class="amount">1&nbsp;500</span><span class="cur">FCFA</span></div>
+        </div>
+        <div class="pack-validity-row"><i class="fas fa-clock"></i> Valable 30 jours · activé dès le paiement</div>
+        <div class="pack-actions">
+          <button class="pk-auto" title="Paiement automatique"><i class="fas fa-bolt"></i> Auto</button>
+          <a class="pk-manual" title="Paiement manuel" target="_blank" rel="noopener" href="#"><i class="fab fa-whatsapp"></i> Manuel</a>
+        </div>
+      </div>
+
+      <div class="cp-group-head"><span class="cp-group-ico">🃏</span> Flash Cards — le Réviseur ARV</div>
+
+      <div class="pack-card row" data-pack="flash-1" data-title="Flash Cards · 1 requête" data-price="200">
+        <div class="pack-row-top">
+          <div class="pack-icon"><i class="fas fa-layer-group"></i></div>
+          <div class="pack-row-mid">
+            <div class="pack-name">Flash Cards · 1 requête</div>
+            <div class="pack-desc"><b>1 paquet de flash cards</b> — 8 à 12 cartes Q/R prêtes à réviser, dans le Réviseur ARV</div>
+          </div>
+          <div class="pack-row-price"><span class="amount">200</span><span class="cur">FCFA</span></div>
+        </div>
+        <div class="pack-validity-row"><i class="fas fa-clock"></i> Valable 30 jours · activé dès le paiement</div>
+        <div class="pack-actions">
+          <button class="pk-auto" title="Paiement automatique"><i class="fas fa-bolt"></i> Auto</button>
+          <a class="pk-manual" title="Paiement manuel" target="_blank" rel="noopener" href="#"><i class="fab fa-whatsapp"></i> Manuel</a>
+        </div>
+      </div>
+
+      <div class="pack-card row" data-pack="flash-5" data-title="Flash Cards · 5 requêtes" data-price="500">
+        <div class="pack-row-top">
+          <div class="pack-icon"><i class="fas fa-layer-group"></i></div>
+          <div class="pack-row-mid">
+            <div class="pack-name">Flash Cards · 5 requêtes</div>
+            <div class="pack-desc"><b>5 paquets de flash cards</b> — 8 à 12 cartes Q/R prêtes à réviser, dans le Réviseur ARV</div>
+          </div>
+          <div class="pack-row-price"><span class="amount">500</span><span class="cur">FCFA</span></div>
+        </div>
+        <div class="pack-validity-row"><i class="fas fa-clock"></i> Valable 30 jours · activé dès le paiement</div>
+        <div class="pack-actions">
+          <button class="pk-auto" title="Paiement automatique"><i class="fas fa-bolt"></i> Auto</button>
+          <a class="pk-manual" title="Paiement manuel" target="_blank" rel="noopener" href="#"><i class="fab fa-whatsapp"></i> Manuel</a>
+        </div>
+      </div>
+
+      <div class="pack-card row featured" data-pack="flash-12" data-title="Flash Cards · 12 requêtes" data-price="1000">
+        <div class="pack-row-top">
+          <div class="pack-icon"><i class="fas fa-layer-group"></i></div>
+          <div class="pack-row-mid">
+            <div class="pack-name">Flash Cards · 12 requêtes <span class="pack-flag">Populaire</span></div>
+            <div class="pack-desc"><b>12 paquets de flash cards</b> — 8 à 12 cartes Q/R prêtes à réviser, dans le Réviseur ARV</div>
+          </div>
+          <div class="pack-row-price"><span class="amount">1&nbsp;000</span><span class="cur">FCFA</span></div>
+        </div>
+        <div class="pack-validity-row"><i class="fas fa-clock"></i> Valable 30 jours · activé dès le paiement</div>
+        <div class="pack-actions">
+          <button class="pk-auto" title="Paiement automatique"><i class="fas fa-bolt"></i> Auto</button>
+          <a class="pk-manual" title="Paiement manuel" target="_blank" rel="noopener" href="#"><i class="fab fa-whatsapp"></i> Manuel</a>
+        </div>
+      </div>
+
     </div>
 
     <!-- ═══ ABONNEMENTS PREMIUM (⚡ v8.60a — paiement automatique OU manuel sur chaque carte) ═══ -->
@@ -897,7 +1159,7 @@
     getAuth, onAuthStateChanged
   } from "firebase/auth";
   import {
-    collection, doc, getDoc, getDocs, query, where, getFirestore
+    collection, doc, getDoc, getDocs, getFirestore
   } from "firebase/firestore";
 
   const firebaseConfig = {
@@ -930,8 +1192,8 @@
   } catch (e) { /* no-op */ }
 
   // ─── Rendu du solde ───
-  // ⚡ v8.64a — REQUÊTES PAR PAGE : résumés / questionnaires / examens ont
-  // chacun leur réserve (+ l'ancienne réserve globale héritée en secours).
+  // ✅ v8.77a — TABLEAU DE BORD : un compteur par outil (Résumé / Examens /
+  // Flash Cards), les poches secondaires (chat, anciens packs) en pilules.
   function renderBalance(data) {
     let expiryMs = 0;
     if (data?.creditsExpiry?.toDate) expiryMs = data.creditsExpiry.toDate().getTime();
@@ -940,140 +1202,58 @@
     const resume = Math.max(0, Number(data?.aiCreditsResume || 0));
     const chat = Math.max(0, Number(data?.aiCreditsChat || 0));
     const exam = Math.max(0, Number(data?.aiCreditsExam || 0));
+    const flash = Math.max(0, Number(data?.aiCreditsFlash || 0));
     const legacy = expired ? 0 : Math.max(0, Number(data?.aiCredits || 0));
-    const total = resume + chat + exam + legacy;
+    const total = resume + chat + exam + flash + legacy;
 
     $('creditsChipValue').textContent = String(total);
-    $('balanceValue').innerHTML =
-      `<span style="font-size:13px">📄 ${resume} · 💬 ${chat} · 📝 ${exam}</span>`
-      + (legacy > 0 ? `<span style="font-size:12px;color:var(--text-dim)"> + ⚡ ${legacy}</span>` : "");
+    $('cntResume').textContent = String(resume);
+    $('cntExam').textContent = String(exam);
+    $('cntFlash').textContent = String(flash);
+
+    // Poches secondaires : réserve Chat (anciens packs) + réserve globale héritée
+    const extra = $('balanceExtra');
+    extra.replaceChildren();
+    const pills = [];
+    if (chat > 0) pills.push(`💬 Chat <b>${chat}</b>`);
+    if (legacy > 0) pills.push(`⚡ Anciens packs <b>${legacy}</b>`);
+    pills.forEach((html) => {
+      const pill = document.createElement('span');
+      pill.className = 'cost-pill';
+      pill.innerHTML = html;
+      extra.appendChild(pill);
+    });
 
     if (total > 0 && expiryMs && !expired) {
       const d = new Date(expiryMs);
-      $('balanceExpiry').textContent = `Résumés / questions / examens — valables jusqu'au ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+      $('balanceExpiry').textContent = `Résumés / examens / flash cards — valables jusqu'au ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`;
     } else if (total > 0 && expired) {
       $('balanceExpiry').textContent = 'Tes packs ont expiré — recharge-les pour réutiliser tes requêtes.';
     } else {
-      $('balanceExpiry').textContent = 'Chaque jour : résumés, questions et 2 examens gratuits. Les packs prennent le relais.';
+      $('balanceExpiry').textContent = 'Chaque jour : 10 messages ARV + 2 examens gratuits. Les packs prennent le relais.';
     }
   }
 
-  // ─── Rendu des packs ───
-  // ⚡ v8.65a — OFFRES CLASSÉES PAR PAGE (demande du propriétaire : « dans la
-  // page market les offres il faut les classer pour les examens le résumé et
-  // les questions ») : groupes 📝 Examens · 📄 Résumés · 💬 Questions, puis
-  // les anciens packs globaux en dernier. Ordre repris de l'énumération du
-  // propriétaire : examens d'abord.
-  const PACK_PAGE_ORDER = [
-    { key: 'exam',   icon: '📝', label: 'Examens — page Épreuves' },
-    { key: 'resume', icon: '📄', label: 'Résumés — page Résumé' },
-    { key: 'chat',   icon: '💬', label: 'Questions — discussion IA' },
-    { key: null,     icon: '⚡', label: 'Offres globales (anciens packs)' }
-  ];
+  // ─── Packs : catalogue statique — branchement des boutons ───
+  // ✅ v8.77a — les 9 offres sont ÉCRITES dans la page (peinture instantanée,
+  // zéro attente Firestore). Le prix, les crédits et la réserve cible sont
+  // réimposés côté serveur (catalogue CREDIT_PACKS de api/creer-checkout.mjs) :
+  // la boutique n'envoie qu'un packId. Le groupe « Questions IA » a disparu
+  // (demande du propriétaire) — sa place : les Flash Cards.
+  window.ARVSkel && ARVSkel.gate('packs');
+  window.ARVSkel && ARVSkel.settled('packs'); /* catalogue statique = déjà peint */
 
-  function packCardHtml(p, groupIcon) {
-    const featured = Number(p.credits) >= 100 ? ' featured' : '';
-    const badge = featured ? '<span class="pack-badge">Best-seller</span>' : '';
-    const validity = Number(p.validityDays) || 30;
-    const title = String(p.title || 'Pack').replace(/</g, '&lt;');
-    const price = Number(p.price).toLocaleString('fr-FR');
-    const unitText = p.unitLabel && Number(p.unitCount) > 0
-      ? `${Number(p.unitCount)} ${String(p.unitLabel).replace(/</g, '&lt;')}`
-      : `⚡ ${Number(p.credits)} requêtes IA`;
-    return `
-      ${badge}
-      <div class="pack-icon">${groupIcon}</div>
-      <div class="pack-name">${title}</div>
-      <div class="pack-credits">${unitText}</div>
-      <div class="pack-validity"><i class="fas fa-clock"></i> Valables ${validity} jours</div>
-      <div class="pack-price"><span class="amount">${price}</span><span class="cur">FCFA</span></div>
-      <div class="pack-actions">
-        <button class="pk-auto" title="Paiement automatique"><i class="fas fa-bolt"></i> Auto</button>
-        <a class="pk-manual" title="Paiement manuel" target="_blank" rel="noopener" href="${manualWhatsApp(title, price)}"><i class="fab fa-whatsapp"></i> Manuel</a>
-      </div>`;
-  }
-
-  /* ✅ v8.73a — demande du propriétaire : « remets nos offres de 100 francs,
-     200 et 500 francs, celui qu'on avait de base » + « les épreuves ont
-     jusqu'à 6 offres différentes, la même chose pour les questions, le chat
-     et les résumés ». FINI la limite « 2 par page / 6 au total » qui cachait
-     les packs de base : CHAQUE catégorie affiche JUSQU'À 6 offres, triées du
-     prix le plus bas au plus élevé — les packs 100/200/500 F sont en tête. */
-  const MAX_OFFRES_PAR_PAGE = 6;
-
-  function renderPacks(products) {
-    const grid = $('packsGrid');
-    grid.replaceChildren();
-    if (!products.length) {
-      $('packsCount').textContent = '';
-      const empty = document.createElement('div');
-      empty.className = 'library-empty';
-      empty.innerHTML = '<i class="fas fa-box-open"></i>Aucune offre disponible pour le moment — reviens très vite !';
-      grid.appendChild(empty);
-      return;
-    }
-    const groups = new Map();
-    products.forEach((p) => {
-      const key = ['resume', 'chat', 'exam'].includes(String(p.creditPage || '')) ? String(p.creditPage) : null;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(p);
+  function wirePacks() {
+    document.querySelectorAll('.pack-card.row[data-pack]').forEach((card) => {
+      const packId = card.dataset.pack;
+      const auto = card.querySelector('.pk-auto');
+      if (auto && !auto.dataset.wired) {
+        auto.dataset.wired = '1';
+        auto.addEventListener('click', (e) => buyPack(packId, e.currentTarget));
+      }
     });
-    let creees = 0;
-    PACK_PAGE_ORDER.forEach(({ key, icon, label }) => {
-      // ✅ v8.73a — jusqu'à 6 offres par catégorie, triées par PRIX CROISSANT :
-      // les offres de base 100 F / 200 F / 500 F sont toujours visibles en tête.
-      const list = (groups.get(key) || [])
-        .slice()
-        .sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0))
-        .slice(0, MAX_OFFRES_PAR_PAGE);
-      if (!list.length) return;
-      const head = document.createElement('div');
-      head.className = 'cp-group-head';
-      head.innerHTML = `<span class="cp-group-ico">${icon}</span> ${label} <span class="cp-group-count">${list.length}</span>`;
-      grid.appendChild(head);
-      list.forEach((p) => {
-        const card = document.createElement('div');
-        card.className = 'pack-card' + (Number(p.price) >= 1500 ? ' featured' : '');
-        card.innerHTML = packCardHtml(p, icon);
-        card.querySelector('.pk-auto').addEventListener('click', (e) => buyPack(p.id, e.currentTarget));
-        grid.appendChild(card);
-        creees++;
-      });
-    });
-    $('packsCount').textContent = `${creees} offres`;
   }
-
-  async function loadPacks() {
-    window.ARVSkel && ARVSkel.gate('packs');
-    try {
-      // ✅ v8.59a — SANS orderBy : where+where+orderBy exigeait un INDEX COMPOSITE
-      // inexistant sur products → FAILED_PRECONDITION → le catch affichait un faux
-      // « problème de connexion » (signalement propriétaire). Des égalités seules
-      // ne demandent AUCUN index ; le tri se fait côté client.
-      const q = query(
-        collection(db, 'products'),
-        where('type', '==', 'credits'),
-        where('status', '==', 'approved')
-      );
-      const snap = await getDocs(q);
-      const products = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
-      renderPacks(products);
-    } catch (e) {
-      console.error('Chargement packs :', e);
-      const grid = $('packsGrid');
-      grid.replaceChildren();
-      const empty = document.createElement('div');
-      empty.className = 'library-empty';
-      empty.innerHTML = '<i class="fas fa-wifi"></i>Boutique indisponible — vérifie ta connexion puis rafraîchis.';
-      grid.appendChild(empty);
-    } finally {
-      // ⚡ v8.60a — la boutique est affichée (packs ou message) → loader retiré.
-      // ✅ v8.70a — la porte « packs » est réglée (succès, vide OU erreur).
-      try { if (window.ARVSkel) ARVSkel.settled('packs'); } catch (e) {}
-      try { if (window.__arvexaBootHide) window.__arvexaBootHide(); } catch (e) {}
-    }
-  }
+  wirePacks();
 
   // ─── Achat ───
   // ⚡ v8.60a — achat MANUEL : ouvre WhatsApp avec un message prérempli
@@ -1129,7 +1309,7 @@
     }
   }
 
-  function buyPack(productId, btn) { startCheckout({ kind: 'credits', productId }, btn); }
+  function buyPack(packId, btn) { startCheckout({ kind: 'credits', packId }, btn); }
 
   // ⚡ v8.60a — abonnements Premium depuis la Marketplace (prix relu côté serveur)
   const buyMonthlyBtn = document.getElementById('buyMonthly');
@@ -1142,6 +1322,11 @@
   function refreshManualLinks() {
     if (manualMonthly) manualMonthly.href = manualWhatsApp('Abonnement Premium Mensuel', '3 000');
     if (manualAnnual) manualAnnual.href = manualWhatsApp('Abonnement Premium Annuel', '18 000');
+    /* ✅ v8.77a — liens manuels des 9 packs (titre + prix relus sur la carte) */
+    document.querySelectorAll('.pack-card.row[data-pack] .pk-manual').forEach((a) => {
+      const card = a.closest('.pack-card');
+      if (card) a.href = manualWhatsApp(card.dataset.title || 'Pack', card.dataset.price || '');
+    });
   }
   refreshManualLinks();
 
@@ -1158,15 +1343,24 @@
     }
     items.forEach((it) => {
       const isSub = it.kind === 'subscription';
+      /* ✅ v8.77a — icône + pastille selon la réserve cible de l'achat */
+      const PAGE_META = {
+        resume: { ico: 'fa-file-lines',   tag: '📄' },
+        exam:   { ico: 'fa-stopwatch',    tag: '📝' },
+        flash:  { ico: 'fa-layer-group',  tag: '🃏' },
+        chat:   { ico: 'fa-comment-dots', tag: '💬' },
+        global: { ico: 'fa-bolt',         tag: '⚡' }
+      };
+      const meta = PAGE_META[String(it.creditPage || 'global')] || PAGE_META.global;
       const item = document.createElement('div');
       item.className = 'purchase-item';
       const when = it.grantedAt?.toDate?.() || null;
       const whenStr = when ? when.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       item.innerHTML = `
-        <div class="purchase-icon${isSub ? ' sub' : ''}"><i class="fas ${isSub ? 'fa-crown' : 'fa-bolt'}"></i></div>
+        <div class="purchase-icon${isSub ? ' sub' : ''}"><i class="fas ${isSub ? 'fa-crown' : meta.ico}"></i></div>
         <div class="purchase-body">
           <h4>${isSub ? `Abonnement ${it.plan === 'annual' ? 'annuel' : 'mensuel'}` : (it.title || 'Pack de crédits')}</h4>
-          <p>${it.kind === 'credits' ? `⚡ +${it.credits} requêtes · ` : ''}${whenStr}${it.amount ? ` · ${Number(it.amount).toLocaleString('fr-FR')} FCFA` : ''}</p>
+          <p>${it.kind === 'credits' ? `${meta.tag} +${it.credits} requête${Number(it.credits) > 1 ? 's' : ''} · ` : ''}${whenStr}${it.amount ? ` · ${Number(it.amount).toLocaleString('fr-FR')} FCFA` : ''}</p>
         </div>
         <span class="purchase-ok"><i class="fas fa-check"></i></span>`;
       area.appendChild(item);
@@ -1196,7 +1390,10 @@
     refreshManualLinks();
     if (!user) {
       $('creditsChipValue').textContent = '—';
-      $('balanceValue').textContent = '—';
+      $('cntResume').textContent = '—';
+      $('cntExam').textContent = '—';
+      $('cntFlash').textContent = '—';
+      $('balanceExtra').replaceChildren();
       $('balanceExpiry').textContent = 'Connecte-toi pour voir ton solde et acheter des crédits.';
       renderLibrary([]);
       try { if (window.ARVSkel) ARVSkel.settled('balance'); } catch (e) {}
@@ -1213,7 +1410,8 @@
     loadLibrary(user.uid);
   });
 
-  loadPacks();
+  /* ✅ v8.77a — plus de loadPacks() : le catalogue est statique, la porte
+     « packs » est déjà réglée, le loader ne dépend que de l'auth. */
 
   // ⚡ Retour de paiement : ACTIVATION IMMÉDIATE par vérification serveur
   // (/api/verifier-paiement confirme la session SasPay et active même si le

@@ -4,6 +4,11 @@
 //  - Remises promo plafonnées (-90 % max) et code sanitisé
 //  - Le checkout est enregistré côté serveur (saspayPendingCheckouts) :
 //    le webhook vérifie montant + plan contre cette référence avant d'activer
+// ✅ v8.77a — CATALOGUE SERVEUR DES PACKS (retapage Marketplace) : les offres
+//  Résumé / Examens / Flash Cards sont définies ICI, prix et quantités
+//  imposés par le serveur (jamais par le client). La boutique passe un
+//  simple `packId` ; le montant, les crédits, la validité et la réserve
+//  cible (creditPage) viennent exclusivement de ce catalogue.
 
 import { initializeApp, cert, getApps } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
@@ -13,6 +18,24 @@ import { getAuth } from 'firebase-admin/auth'; /* ✅ v8.69a — auth du checkou
 // annuel inchangé (18 000 F = l'offre mise en avant).
 const PRICES = { monthly: 3000, annual: 18000 };
 const BASE = 'https://api.saspay.me/api/v1';
+
+// ✅ v8.77a — GRILLE DES PACKS (demande du propriétaire) :
+//   Résumé    : 300 F → 1 requête · 700 F → 5 requêtes · 1 500 F → 12 requêtes
+//   Examens   : 350 F → 1 requête · 750 F → 5 requêtes · 1 500 F → 10 requêtes
+//   Flash     : 200 F → 1 requête · 500 F → 5 requêtes · 1 000 F → 12 requêtes
+// 1 requête = TOUT le processus (résumé complet / épreuve + correction /
+// paquet de flash cards). Validité 30 jours, réserve dédiée par page.
+const CREDIT_PACKS = {
+  'resume-1':  { title: 'Résumé · 1 requête',     credits: 1,  validityDays: 30, price: 300,  creditPage: 'resume' },
+  'resume-5':  { title: 'Résumé · 5 requêtes',    credits: 5,  validityDays: 30, price: 700,  creditPage: 'resume' },
+  'resume-12': { title: 'Résumé · 12 requêtes',   credits: 12, validityDays: 30, price: 1500, creditPage: 'resume' },
+  'exam-1':    { title: 'Examen · 1 requête',     credits: 1,  validityDays: 30, price: 350,  creditPage: 'exam' },
+  'exam-5':    { title: 'Examen · 5 requêtes',    credits: 5,  validityDays: 30, price: 750,  creditPage: 'exam' },
+  'exam-10':   { title: 'Examen · 10 requêtes',   credits: 10, validityDays: 30, price: 1500, creditPage: 'exam' },
+  'flash-1':   { title: 'Flash Cards · 1 requête',  credits: 1,  validityDays: 30, price: 200,  creditPage: 'flash' },
+  'flash-5':   { title: 'Flash Cards · 5 requêtes', credits: 5,  validityDays: 30, price: 500,  creditPage: 'flash' },
+  'flash-12':  { title: 'Flash Cards · 12 requêtes', credits: 12, validityDays: 30, price: 1000, creditPage: 'flash' }
+};
 
 // ✅ FIX (2026-10-26) — SITE_URL n'est plus codée en dur : l'ancien domaine
 // arvexaschool.vercel.app est mort (404), ce qui cassait success_url,
@@ -90,7 +113,9 @@ export default async function handler(req, res) {
 
     // 🔒 clientAmount volontairement ignoré : seul le serveur décide du prix
     // ⚡ v1.1 — kind : 'subscription' (défaut) | 'credits' (packs Marketplace)
-    const { uid, plan, kind, productId, promoCode, customerEmail, customerName } = req.body || {};
+    // ✅ v8.77a — la boutique envoie `packId` (catalogue serveur) ; `productId`
+    // (Firestore products) reste accepté pour la compatibilité des anciens packs.
+    const { uid, plan, kind, productId, packId, promoCode, customerEmail, customerName } = req.body || {};
     const checkoutKind = kind === 'credits' ? 'credits' : 'subscription';
 
     // ✅ v8.69a — CHECKOUT AUTHENTIFIÉ (audit paiements P3) : l'uid vient du
@@ -121,31 +146,46 @@ export default async function handler(req, res) {
     let productInfo = null;
 
     if (checkoutKind === 'credits') {
-      // ─── Pack de crédits : le prix vient TOUJOURS du produit Firestore ───
-      if (!productId || typeof productId !== 'string' || productId.length > 64) {
-        return res.status(400).json({ error: 'Produit invalide' });
+      // ─── Pack de crédits : le prix vient TOUJOURS du serveur ───
+      // ✅ v8.77a — priorité au catalogue serveur (packId) : la grille des
+      // offres est imposée ICI ; Firestore products ne sert qu'aux anciens packs.
+      const packKey = String(packId || '');
+      if (packKey && Object.prototype.hasOwnProperty.call(CREDIT_PACKS, packKey)) {
+        const pack = CREDIT_PACKS[packKey];
+        amount = Math.round(Number(pack.price) || 0);
+        productInfo = {
+          productId: 'pack:' + packKey,
+          title: String(pack.title).substring(0, 80),
+          credits: Math.max(1, Math.floor(Number(pack.credits) || 0)),
+          validityDays: Math.max(1, Math.floor(Number(pack.validityDays) || 30)),
+          creditPage: pack.creditPage
+        };
+      } else {
+        if (!productId || typeof productId !== 'string' || productId.length > 64) {
+          return res.status(400).json({ error: 'Produit invalide' });
+        }
+        const productSnap = await db.collection('products').doc(productId).get();
+        const product = productSnap.exists ? productSnap.data() : null;
+        if (!product || product.status !== 'approved' || product.type !== 'credits') {
+          return res.status(400).json({ error: 'Produit indisponible' });
+        }
+        amount = Math.round(Number(product.price) || 0);
+        if (!amount || amount <= 0 || amount > 1000000) {
+          return res.status(400).json({ error: 'Produit mal configuré' });
+        }
+        productInfo = {
+          productId,
+          title: String(product.title || 'Pack').substring(0, 80),
+          credits: Math.max(1, Math.floor(Number(product.credits) || 0)),
+          validityDays: Math.max(1, Math.floor(Number(product.validityDays) || 30)),
+          // ⚡ v8.64a — CRÉDITS PAR PAGE : la page cible du pack ('resume' | 'chat'
+          // | 'exam' | 'flash') vient du produit Firestore, jamais du client.
+          // null = réserve globale héritée (anciens packs Marketplace).
+          creditPage: ['resume', 'chat', 'exam', 'flash'].includes(String(product.creditPage || ''))
+            ? String(product.creditPage)
+            : null
+        };
       }
-      const productSnap = await db.collection('products').doc(productId).get();
-      const product = productSnap.exists ? productSnap.data() : null;
-      if (!product || product.status !== 'approved' || product.type !== 'credits') {
-        return res.status(400).json({ error: 'Produit indisponible' });
-      }
-      amount = Math.round(Number(product.price) || 0);
-      if (!amount || amount <= 0 || amount > 1000000) {
-        return res.status(400).json({ error: 'Produit mal configuré' });
-      }
-      productInfo = {
-        productId,
-        title: String(product.title || 'Pack').substring(0, 80),
-        credits: Math.max(1, Math.floor(Number(product.credits) || 0)),
-        validityDays: Math.max(1, Math.floor(Number(product.validityDays) || 30)),
-        // ⚡ v8.64a — CRÉDITS PAR PAGE : la page cible du pack ('resume' | 'chat'
-        // | 'exam') vient du produit Firestore, jamais du client. null = réserve
-        // globale héritée (anciens packs Marketplace).
-        creditPage: ['resume', 'chat', 'exam'].includes(String(product.creditPage || ''))
-          ? String(product.creditPage)
-          : null
-      };
     } else {
       if (!plan) return res.status(400).json({ error: 'Champs manquants' });
       if (!PRICES[plan]) return res.status(400).json({ error: 'Plan invalide' });

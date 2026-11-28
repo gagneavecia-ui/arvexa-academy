@@ -206,6 +206,15 @@
     ensureRefreshButton();
   }
 
+  /* ✅ v8.77a — SUPPORT SPA (arvexa-spa.js) : après un échange de page sans
+     rechargement, le body est remplacé → le drawer injecté disparaît et le
+     nouveau #menuToggle n'est plus lié. On ré-initialise à l'événement de
+     navigation SPA : injectSidebar/binderDrawer sont gardés (ids, dataset),
+     le lien actif est recalculé sur la nouvelle URL. */
+  document.addEventListener('arvexa:spa:navigated', function () {
+    setTimeout(init, 0);
+  });
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {

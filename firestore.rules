@@ -121,6 +121,8 @@ service cloud.firestore {
                 'aiCreditsResume',
                 'aiCreditsChat',
                 'aiCreditsExam',
+                /* ✅ v8.77a — réserve Flash Cards (packs Marketplace du retapage) */
+                'aiCreditsFlash',
                 'creditsExpiry',
                 'referredBy'
               ]))

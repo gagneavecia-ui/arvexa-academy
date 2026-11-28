@@ -24,14 +24,15 @@
 // chaque visite — l'élève voit vite ET toujours la dernière version.
 // ================================================================
 
-let SW_VERSION = 'arvexa-fast-v8.75';
+let SW_VERSION = 'arvexa-fast-v8.77';
 
-const PRECACHE = 'arvexa-precache-v8.75';
+const PRECACHE = 'arvexa-precache-v8.77';
 
 /* Fichiers essentiels précachés à l'installation (rapide, sans HTML) */
 const CORE_ASSETS = [
   'arvexa-ui.css',
   'perf.css',
+  'arvexa-spa.js',
   'arvexa-loader.js',
   'arvexa-modal.js',
   'arvexa-confirm.js',

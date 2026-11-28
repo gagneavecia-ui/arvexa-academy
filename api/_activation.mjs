@@ -49,8 +49,9 @@ export async function activateCheckout(db, pendingRef, pending, paidAmount, meta
     // ⚡ v8.64a — CRÉDITS PAR PAGE : pending.creditPage ('resume'|'chat'|'exam')
     // désigne la réserve DÉDIÉE à créditer ; null = réserve globale héritée.
     // La valeur vient du produit Firestore relu par creer-checkout — jamais
-    // du client.
-    creditPage = ['resume', 'chat', 'exam'].includes(String(pending.creditPage || ''))
+    // du client. ✅ v8.77a — 'flash' ajouté (packs Flash Cards du retapage
+    // Marketplace ; productId « pack:flash-N » du catalogue serveur).
+    creditPage = ['resume', 'chat', 'exam', 'flash'].includes(String(pending.creditPage || ''))
       ? String(pending.creditPage)
       : null;
     const { addCredits } = await import('./_credits.js');

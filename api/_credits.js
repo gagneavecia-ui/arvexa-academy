@@ -33,19 +33,27 @@
 // la page épreuve fait l'épreuve et la correction complète ») : 1 épreuve
 // (génération + correction complète incluse) = 1 requête. La correction
 // n'appelle consumeCredits nulle part : elle est TOUJOURS incluse.
+// ⚡ v8.77a — demande du propriétaire (retapage Marketplace) : les offres
+// deviennent RÉSUMÉ · EXAMENS · FLASH CARDS. 1 requête = TOUT le processus :
+//  - résumé : extraction + cours résumé + questionnaires + carte mentale
+//  - examen : épreuve complète + correction détaillée
+//  - flash  : le paquet de flash cards demandé au Réviseur (Chat ARV)
+// L'ancienne réserve globale héritée (aiCredits) reste consommable en
+// secours pour que personne ne perde un seul crédit acheté avant.
 const COSTS = {
   chat: 1,     // 1 message Chat ARV (réserve « chat »)
   exam: 1,     // 1 épreuve complète : génération + correction (réserve « exam »)
   correct: 0,  // ✅ v8.73a — correction INCLUSE dans la requête de l'épreuve (0 crédit)
   planner: 5,  // 1 plan d'études IA (réserve globale héritée / Premium)
-  resume: 1    // 1 résumé complet : analyse + extraction + questionnaires +
+  resume: 1,   // 1 résumé complet : analyse + extraction + questionnaires +
                // carte mentale = 1 requête — réserve « resume »
+  flash: 1     // ✅ v8.77a — 1 paquet de flash cards = 1 requête — réserve « flash »
 };
 
 // ─── Pages à réserve dédiée ───
-const PAGES = new Set(['resume', 'chat', 'exam']);
+const PAGES = new Set(['resume', 'chat', 'exam', 'flash']);
 // Le champ users/{uid} correspondant à chaque page :
-const PAGE_FIELD = { resume: 'aiCreditsResume', chat: 'aiCreditsChat', exam: 'aiCreditsExam' };
+const PAGE_FIELD = { resume: 'aiCreditsResume', chat: 'aiCreditsChat', exam: 'aiCreditsExam', flash: 'aiCreditsFlash' };
 
 // ─── Premium : même sémantique que arv.js / exam.js / planner.js ───
 function isPremiumUser(data) {
