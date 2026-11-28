@@ -1380,6 +1380,12 @@
       isUnlocked: false,
       hasDeposited: false,
       accountStatus: 'active',
+      // ✅ v8.78a — BIENVENUE : même départ qu'à l'inscription (5 requêtes
+      // offertes par outil : résumé / examen / flash cards), profil
+      // recréé après perte — jamais de profil sans crédits de départ.
+      aiCreditsResume: 5,
+      aiCreditsExam: 5,
+      aiCreditsFlash: 5,
       createdAt: now,
       updatedAt: now
     });

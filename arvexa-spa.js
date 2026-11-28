@@ -198,6 +198,16 @@
     });
   } catch (e) {}
 
+  /* ✅ v8.78a — les <style> NATIFS de la page d'origine sont tagués dès
+     l'installation de la coquille : le 1ᵉʳ échange les retire comme les
+     styles adoptés (sinon le CSS de la page d'origine fuit dans la page
+     cible et déforme sa mise en page). */
+  try {
+    document.querySelectorAll('head style:not([data-arv-spa-page])').forEach(function (st) {
+      st.setAttribute('data-arv-spa-page', '1');
+    });
+  } catch (e) {}
+
   try { history.scrollRestoration = 'manual'; } catch (e) {}
 
   function currentHref() { return location.pathname + location.search; }
@@ -274,6 +284,13 @@
     var boot = newBody.querySelector('#bootLoader');
     if (boot) boot.remove();
     newBody.querySelectorAll('.arv-boot').forEach(function (n) { n.remove(); });
+    /* ✅ v8.78a — splash de l'accueil retiré AUSSI : après la première
+       ouverture du site, l'écran de chargement de l'accueil doit rester
+       caché (demande du propriétaire) — y compris en retour/avant via les
+       boutons de navigation de l'écran (popstate). Sans lui, le script
+       splash de la page réadoptée devient un no-op (il teste getElementById). */
+    var splash = newBody.querySelector('#appSplash');
+    if (splash) splash.remove();
 
     var frag = document.createDocumentFragment();
     Array.prototype.forEach.call(newBody.childNodes, function (n) {
@@ -358,6 +375,10 @@
     } catch (e) {}
 
     try { document.title = newDoc.title || document.title; } catch (e) {}
+    /* ✅ v8.78a — marque « retour dans la session » : posé au 1ᵉʳ échange,
+       toute page réadoptée est traitée comme un retour (l'accueil masque
+       son splash par CSS en plus de la suppression physique). */
+    try { document.documentElement.classList.add('arv-return'); } catch (e) {}
     postPass(newDoc, function () {
       /* scroll : en haut pour une nouvelle page, restauré pour retour/avant */
       try {
@@ -473,7 +494,7 @@
 
   /* ── 7. Marqueurs globaux + API publique ────────────────────────── */
   window.__ARV_SPA__ = {
-    version: '8.77a',
+    version: '8.78a',
     prefetch: function (u) { try { prefetch(new URL(u, location.href).href); } catch (e) {} },
     navigate: function (u) {
       try { swapTo(new URL(u, location.href), { push: true }); } catch (e) { window.location.href = u; }

@@ -89,7 +89,23 @@ service cloud.firestore {
                 && request.resource.data.examYear <= 2050))
         && (!('whatsapp' in request.resource.data)
             || (request.resource.data.whatsapp is string
-                && request.resource.data.whatsapp.matches('^\\+\\d{8,15}$')));
+                && request.resource.data.whatsapp.matches('^\\+\\d{8,15}$')))
+        // ✅ v8.78a — BIENVENUE 5 REQUÊTES / OUTIL : à la création, les
+        // soldes de crédits ne peuvent valoir QUE les valeurs exactes posées
+        // par register.html (5 résumé / 5 examen / 5 flash cards, 0 chat et
+        // 0 global) — plus de recharges quotidiennes gratuites, aucun
+        // auto-créditage possible via le client SDK.
+        && (!('aiCredits' in request.resource.data)
+            || request.resource.data.aiCredits == 0)
+        && (!('aiCreditsResume' in request.resource.data)
+            || request.resource.data.aiCreditsResume == 5)
+        && (!('aiCreditsChat' in request.resource.data)
+            || request.resource.data.aiCreditsChat == 0)
+        && (!('aiCreditsExam' in request.resource.data)
+            || request.resource.data.aiCreditsExam == 5)
+        && (!('aiCreditsFlash' in request.resource.data)
+            || request.resource.data.aiCreditsFlash == 5)
+        && !('creditsExpiry' in request.resource.data);
 
       // ─── Update : propriétaire SAUF champs sensibles ────────────
       // 🔒 Les champs d'abonnement et de paiement ne sont modifiables

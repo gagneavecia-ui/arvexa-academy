@@ -41,7 +41,7 @@ const PREMIUM_ACTIONS = new Set(['listExams', 'loadExam']);
 const REQUIRED_EXERCISES = 3;
 const QUESTIONS_PER_EXERCISE = 5;
 const TOTAL_POINTS = 20;
-const FREE_EXAM_LIMIT = 2;
+const FREE_EXAM_LIMIT = 0; // ✅ v8.78a — plus d'épreuves gratuites du jour (demande du propriétaire) : 1 requête = 1 épreuve complète, réserve « exam » (5 requêtes offertes à l'inscription + packs Marketplace)
 const POOL_COLLECTION = 'examPool';
 
 // ⚡ v1.1 — CRÉDITS IA (packs Marketplace) : au-delà des 2 épreuves gratuites du
@@ -3343,7 +3343,7 @@ module.exports = async function handler(request, response) {
           success: false,
           // ✅ v8.73a — 1 requête = 1 épreuve complète (génération + correction) ;
           // les packs se rechargent dans la Marketplace (plus dans l'Abonnement).
-          error: 'Limite du jour atteinte (2 épreuves gratuites). Recharge ta réserve d\'épreuves ⚡ dans la Marketplace (1 requête = 1 épreuve + correction complète) ou passe Premium.',
+          error: 'Plus de requêtes Épreuves. Recharge ta réserve d\'épreuves ⚡ dans la Marketplace (1 requête = 1 épreuve + correction complète) ou passe Premium.',
           code: 'FREE_EXAM_LIMIT', used: reservation.used, limit: FREE_EXAM_LIMIT,
           creditsRemaining: creditRemaining
         });

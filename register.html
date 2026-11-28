@@ -3013,6 +3013,15 @@
     isUnlocked: false,
     hasDeposited: false,
     accountStatus: 'active',
+    // ✅ v8.78a — BIENVENUE : 5 requêtes offertes sur chaque outil
+    // (demande du propriétaire : « lorsque l'utilisateur est nouveau on lui
+    // donne 5 requêtes gratuites pour les 3 pages résumé, examen et les
+    // flash cards » — plus de recharges quotidiennes gratuites). Ces champs
+    // sont VERROUILLÉS par firestore.rules : à la création ils ne peuvent
+    // valoir que ces valeurs exactes (aucun auto-créditage possible).
+    aiCreditsResume: 5,
+    aiCreditsExam: 5,
+    aiCreditsFlash: 5,
     totalStudyTime: 0,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()

@@ -1472,9 +1472,9 @@
 
     <!-- ✅ v8.54a — QUOTA SIMPLIFIÉ : petite pastille discrète (fini la longue barre) -->
     <div class="quota-wrap">
-      <span class="quota-pill" id="quotaBar" title="Questions du jour">
+      <span class="quota-pill" id="quotaBar" title="Réserve Chat — crédits ⚡">
         <i class="fas fa-bolt"></i>
-        <span class="quota-value" id="quotaValue">-- / --</span>
+        <span class="quota-value" id="quotaValue">⚡ --</span>
         <a href="abonnement.html" class="quota-upgrade" id="quotaUpgrade">
           <i class="fas fa-crown"></i> Premium
         </a>
@@ -1527,8 +1527,8 @@
     <span class="modal-icon">👑</span>
     <h2>Passe à <em>Premium</em></h2>
     <p id="premiumMessage">
-      Tu as utilisé tes <strong>10 questions gratuites</strong> du jour.
-      Débloque <strong>60 questions par jour</strong> avec ARV Assistant Premium.
+      Tu n'as plus de <strong>requêtes Chat ARV</strong>.
+      Recharge tes crédits ⚡ dans la Marketplace ou passe à <strong>Premium</strong> pour 60 questions par jour.
     </p>
     <div class="modal-features">
       <div class="modal-feature"><i class="fas fa-infinity"></i> 60 questions/jour</div>
@@ -1646,7 +1646,7 @@ const state = {
   messages: [],
   sending: false,
   remaining: 0,
-  limit: 10,
+  limit: null, /* ✅ v8.78a — null = mode crédits (compte gratuit : plus de quota du jour) */
   conversations: [],
   images: [],  /* ✅ v8.54a — images jointes (dataURL, max 2) */
   pendingTask: null /* ✅ v8.77a — 'flash' quand l'envoi vient d'une carte Flash Cards */
@@ -1851,10 +1851,16 @@ function updateQuota() {
   const total = state.limit;
   const remaining = state.remaining;
 
-  /* ✅ v8.54a — pastille discrète : plus de barre de progression */
-  quotaValue.textContent = `${remaining}/${total}`;
+  /* ✅ v8.78a — compte gratuit : la pastille suit la RÉSERVE CHAT (⚡) au
+     lieu de l'ancien compteur du jour ; Premium garde son quota 60/jour. */
+  if (total === null) {
+    quotaValue.textContent = (remaining === null || remaining === undefined) ? '⚡ --' : `⚡ ${remaining}`;
+  } else {
+    quotaValue.textContent = `${remaining}/${total}`;
+  }
   quotaBar.classList.remove('low', 'danger', 'show-upgrade');
   if (state.isPremium) return;
+  if (typeof remaining !== 'number') return;
   if (remaining <= 0) {
     quotaBar.classList.add('danger', 'show-upgrade');
   } else if (remaining <= 3) {
@@ -1866,19 +1872,36 @@ function updateQuota() {
 async function fetchQuota() {
   if (!state.user) return;
   try {
-    const today = new Date().toISOString().slice(0, 10);
-    const ref = doc(db, 'users', state.user.uid, 'arvUsage', today);
-    const snap = await getDoc(ref);
-    const used = snap.exists() ? Number(snap.data().count || 0) : 0;
-    const total = state.isPremium ? 60 : 10;
-    state.limit = total;
-    state.remaining = Math.max(0, total - used);
+    if (state.isPremium) {
+      const today = new Date().toISOString().slice(0, 10);
+      const ref = doc(db, 'users', state.user.uid, 'arvUsage', today);
+      const snap = await getDoc(ref);
+      const used = snap.exists() ? Number(snap.data().count || 0) : 0;
+      state.limit = 60;
+      state.remaining = Math.max(0, 60 - used);
+      updateQuota();
+      return;
+    }
+    /* ✅ v8.78a — compte gratuit : PLUS de quota du jour (les 10 questions
+       quotidiennes sont supprimées — demande du propriétaire). La pastille
+       affiche la RÉSERVE CHAT du compte (crédits Marketplace + anciens
+       packs hérités) ; le serveur consomme 1 crédit par message. */
+    const pSnap = await getDoc(doc(db, 'users', state.user.uid));
+    const p = pSnap.exists() ? pSnap.data() : {};
+    let expMs = 0;
+    const ce = p.creditsExpiry;
+    if (ce?.toDate) expMs = ce.toDate().getTime();
+    else if (ce?.seconds) expMs = ce.seconds * 1000;
+    const expired = expMs && expMs <= Date.now();
+    const credits = expired ? 0 : Math.max(0, Number(p.aiCreditsChat || 0) + Number(p.aiCredits || 0));
+    state.limit = null;
+    state.remaining = credits;
     updateQuota();
   } catch (e) {
     // ✅ C3 — warn au lieu du silence
     console.warn('[ARV] fetchQuota:', e.code || e.message);
-    state.limit = state.isPremium ? 60 : 10;
-    state.remaining = state.limit;
+    state.limit = state.isPremium ? 60 : null;
+    state.remaining = state.isPremium ? 60 : null;
     updateQuota();
   }
 }
@@ -2402,10 +2425,10 @@ async function sendMessage() {
       state.remaining = 0;
       updateQuota();
       showPremiumModal();
-      // ⚡ v8.56a — limite du jour : orienter vers les crédits Marketplace
+      // ⚡ v8.78a — plus de limite du jour : la réserve chat est épuisée, orienter vers les crédits Marketplace
       const isCreditsEmpty = typeof payload.creditsRemaining === 'number' && payload.creditsRemaining <= 0;
       statusText.textContent = isCreditsEmpty
-        ? 'Limite du jour — recharge des crédits ⚡'
+        ? 'Plus de requêtes — recharge des crédits ⚡'
         : 'Limite atteinte';
       if (!payload.premium && payload.code === 'ARV_LIMIT_REACHED' && payload.creditsRemaining <= 0) {
         const shopLink = document.createElement('a');
@@ -2442,6 +2465,14 @@ async function sendMessage() {
       state.remaining = payload.remaining;
       state.limit = payload.limit;
       state.isPremium = payload.premium;
+      updateQuota();
+    }
+
+    /* ✅ v8.78a — mode crédits (compte gratuit) : la pastille suit la
+       réserve chat restante renvoyée par le serveur après chaque message. */
+    if (typeof payload.creditsRemaining === 'number' && !state.isPremium) {
+      state.limit = null;
+      state.remaining = payload.creditsRemaining;
       updateQuota();
     }
 
@@ -2495,8 +2526,8 @@ function showPremiumModal() {
     premiumMessage.innerHTML = 'Tu as atteint ta limite quotidienne Premium (60 questions). Reviens demain !';
   } else {
     premiumMessage.innerHTML = `
-      Tu as utilisé tes <strong>10 questions gratuites</strong> du jour.
-      Passe à <strong>Premium</strong> pour en profiter plus.
+      Tu n'as plus de <strong>requêtes Chat ARV</strong>.
+      Recharge tes crédits ⚡ dans la Marketplace ou passe à <strong>Premium</strong> pour en profiter plus.
     `;
   }
   premiumModal.classList.add('show');

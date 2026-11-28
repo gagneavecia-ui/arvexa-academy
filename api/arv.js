@@ -11,7 +11,7 @@ const WINDOW_MS = 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 25;
 const requestLog = new Map();
 
-const FREE_DAILY_LIMIT = 10;
+const FREE_DAILY_LIMIT = 0; // ✅ v8.78a — plus de questions gratuites du jour (demande du propriétaire) : la discussion consomme la réserve « chat » dès le 1ᵉʳ message (Premium : 60/jour conservé)
 const PREMIUM_DAILY_LIMIT = 60;
 
 const MAX_MESSAGE_LENGTH = 2000;
@@ -746,7 +746,7 @@ module.exports = async function handler(request, response) {
     if (!kitCredit.allowed) {
       return response.status(429).json({
         success: false,
-        error: 'Limite du jour atteinte. Recharge tes crédits ⚡ dans la Marketplace ou passe Premium.',
+        error: 'Plus de requêtes Chat ARV. Recharge tes crédits ⚡ dans la Marketplace ou passe Premium.',
         code: 'ARV_LIMIT_REACHED',
         creditsRemaining: kitCredit.remaining || 0
       });
@@ -931,7 +931,7 @@ module.exports = async function handler(request, response) {
           success: false,
           error: reservation.premium
             ? 'Limite quotidienne Premium atteinte.'
-            : 'Limite du jour atteinte. Recharge tes crédits ⚡ dans la Marketplace ou passe Premium.',
+            : 'Plus de requêtes Chat ARV. Recharge tes crédits ⚡ dans la Marketplace ou passe Premium.',
           code: reservation.premium ? 'ARV_DAILY_LIMIT' : 'ARV_LIMIT_REACHED',
           used: reservation.used,
           limit: reservation.limit,

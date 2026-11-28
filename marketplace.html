@@ -673,7 +673,49 @@
 .arv-boot-bar::after{animation:none}}
 
     
-    .arv-boot{align-items:center;justify-content:center}</style>
+    .arv-boot{align-items:center;justify-content:center}
+
+    /* ════════════════════════════════════════════════════════════════
+       ✅ v8.78a — BUREAU / GRANDS ÉCRANS (demande du propriétaire :
+       « la page se compresse, elle reste au milieu de l'écran à un quart
+       de l'écran »). Sur un écran large, la boutique ne reste plus une
+       colonne de téléphone : la colonne s'élargit, les packs passent en
+       3 colonnes, le tableau de bord et les titres agrandissent — la
+       page occupe l'écran au lieu d'un quart.
+       ════════════════════════════════════════════════════════════════ */
+    @media (min-width: 768px) {
+      .container { max-width: 1080px; padding: 26px 28px 0; }
+      .status-banner { font-size: 14.5px; padding: 15px 18px; }
+      .balance-card { padding: 30px 30px 26px; border-radius: 26px; margin-bottom: 26px; }
+      .balance-label { font-size: 15px; }
+      .balance-expiry { font-size: 13px; }
+      .balance-counters { gap: 14px; margin-top: 18px; }
+      .b-counter { padding: 18px 10px 16px; border-radius: 18px; }
+      .b-counter .bc-num { font-size: 34px; }
+      .b-counter .bc-lbl { font-size: 12.5px; }
+      .howto { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .howto-step { padding: 16px 18px; }
+      .trust-row { gap: 10px; }
+      .trust-chip { font-size: 12px; padding: 10px 12px; }
+      .section-title { font-size: 19px; margin: 34px 0 18px; }
+      .packs-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      /* les titres de groupe (Résumé / Examens / Flash Cards) occupent
+         toute la largeur : chaque groupe garde son rang de 3 packs */
+      .packs-list .cp-group-head { grid-column: 1 / -1; }
+      .pack-card { padding: 20px 18px 18px; border-radius: 20px; gap: 8px; }
+      .pack-icon { width: 44px; height: 44px; border-radius: 14px; font-size: 18px; }
+      .pack-name { font-size: 15.5px; }
+      .pack-desc { font-size: 12.5px; }
+      .pack-row-price .amount, .pack-price .amount { font-size: 29px; }
+      .pk-auto, .pk-manual { font-size: 12px; min-height: 38px; }
+      .packs-grid { gap: 16px; }
+      .teaser { padding: 20px 22px; }
+      .support-box { padding: 20px 22px; }
+      .amb-cta { padding: 20px 24px; }
+    }
+    @media (min-width: 1440px) {
+      .container { max-width: 1160px; }
+    }</style>
 <div class="arv-boot" id="bootLoader" role="status" aria-label="Chargement de la page">
   <div class="arvx-boot" role="status" aria-label="Chargement de la page">
   <div class="arvx-ring"></div>
@@ -868,7 +910,7 @@
         </div>
       </div>
       <div class="balance-extra" id="balanceExtra"></div>
-      <div class="balance-expiry" id="balanceExpiry">Chaque jour : 10 messages ARV + 2 examens gratuits. Les packs prennent le relais.</div>
+      <div class="balance-expiry" id="balanceExpiry">Bienvenue : 5 requêtes offertes par outil (Résumé · Examens · Flash Cards). Les packs prennent le relais.</div>
     </div>
 
     <!-- ═══ COMMENT ÇA MARCHE (⚡ v8.72a — élément manquant de la boutique) ═══ -->
@@ -1230,7 +1272,7 @@
     } else if (total > 0 && expired) {
       $('balanceExpiry').textContent = 'Tes packs ont expiré — recharge-les pour réutiliser tes requêtes.';
     } else {
-      $('balanceExpiry').textContent = 'Chaque jour : 10 messages ARV + 2 examens gratuits. Les packs prennent le relais.';
+      $('balanceExpiry').textContent = 'Bienvenue : 5 requêtes offertes par outil (Résumé · Examens · Flash Cards). Les packs prennent le relais.';
     }
   }
 
