@@ -793,8 +793,32 @@ module.exports = async function handler(request, response) {
     const today = new Date().toISOString().slice(0, 10);
     try {
       const refObj = dbObj.collection('users').doc(user.uid);
+      /* ✅ v8.79 — FIX INSCRIPTION (bug « vérifie ta connexion ») :
+         l'ancienne transaction PRÉ-CREAIT users/{uid} (tx.set merge sur un
+         document inexistant) avec seulement objectifReqDate/objectifReqCount.
+         Résultat : le setDoc de register.html (aiCreditsResume/Exam/Flash=5,
+         rôle, classe…) devenait un UPDATE sur un document existant → les
+         règles Firestore interdisent au client de toucher aux champs
+         verrouillés aiCredits* sur update → « Missing or insufficient
+         permissions » ×3 → « Impossible de créer ton profil. Vérifie ta
+         connexion » ALORS QUE LE RÉSEAU EST BON. Chaque nouvelle
+         inscription était cassée.
+         Désormais : si le profil n'existe PAS encore (inscription en cours),
+         on n'écrit RIEN dans users/{uid} — comptage en mémoire uniquement.
+         Si le profil existe, le comptage transactionnel d'origine continue. */
+      const objReqMemKey = user.uid + '|' + today;
       const allowed = await dbObj.runTransaction(async (tx) => {
         const snap = await tx.get(refObj);
+        if (!snap.exists) {
+          const n = ((globalThis.__arvexaObjReqMem || (globalThis.__arvexaObjReqMem = new Map())).get(objReqMemKey) || 0) + 1;
+          globalThis.__arvexaObjReqMem.set(objReqMemKey, n);
+          if (globalThis.__arvexaObjReqMem.size > 20000) {
+            for (const [k, v] of globalThis.__arvexaObjReqMem) {
+              if (!k.endsWith(today)) globalThis.__arvexaObjReqMem.delete(k);
+            }
+          }
+          return n <= 6;
+        }
         const d = snap.data() || {};
         let count = d.objectifReqDate === today ? (Number(d.objectifReqCount) || 0) : 0;
         if (count >= 6) return false;
