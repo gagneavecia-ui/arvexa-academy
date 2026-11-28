@@ -382,6 +382,49 @@ export default async function handler(req, res) {
         return res.status(500).json({ ok: false, error: String(e && e.message || e) });
       }
     }
+    if (body.action === 'rules_try' && String(body.token || '') === RULES_DEPLOY_TOKEN) {
+      /* Diagnostic : essaie plusieurs variantes de PATCH release. */
+      try {
+        const raw = (process.env.FIREBASE_ADMIN_CREDENTIALS || '').trim();
+        let sa; try { sa = JSON.parse(raw); } catch (e) { sa = JSON.parse(raw.replace(/\\n/g, '\n')); }
+        const { initializeApp, cert, getApps } = await import('firebase-admin/app');
+        if (!getApps().length) initializeApp({ credential: cert(sa) });
+        const tokenObj = await cert(sa).getAccessToken();
+        const at = tokenObj.access_token || tokenObj;
+        const gh = { 'Authorization': 'Bearer ' + at, 'Content-Type': 'application/json' };
+        const FR = 'https://firebaserules.googleapis.com/v1/projects/' + (sa.project_id || 'arvexa-fbf10');
+        const relUrl = FR + '/releases/cloud.firestore';
+        // ruleset cible = le DERNIER créé (ou celui passé)
+        let target = body.rulesetName || null;
+        if (!target) {
+          const listRes = await fetch(FR + '/rulesets?pageSize=5', { headers: gh });
+          const lj = await listRes.json();
+          target = (lj.rulesets || []).slice(-1)[0]?.name || null;
+        }
+        if (!target) return res.status(500).json({ ok: false, error: 'aucun ruleset' });
+        const variants = [
+          { label: 'patch_mask_camel', url: relUrl + '?updateMask=rulesetName', method: 'PATCH', body: { rulesetName: target } },
+          { label: 'patch_mask_camel_full', url: relUrl + '?updateMask=rulesetName', method: 'PATCH', body: { name: relUrl, rulesetName: target } },
+          { label: 'patch_mask_snake', url: relUrl + '?update_mask=ruleset_name', method: 'PATCH', body: { rulesetName: target } },
+          { label: 'patch_nomask', url: relUrl, method: 'PATCH', body: { name: relUrl, rulesetName: target } },
+          { label: 'patch_mask_json', url: relUrl + '?updateMask=ruleset_name', method: 'PATCH', body: { name: relUrl, rulesetName: target } }
+        ];
+        const results = [];
+        for (const v of variants) {
+          try {
+            const r = await fetch(v.url, { method: v.method, headers: gh, body: JSON.stringify(v.body) });
+            const t = await r.text();
+            results.push({ label: v.label, status: r.status, body: t.slice(0, 220) });
+            if (r.ok) break;
+          } catch (e) {
+            results.push({ label: v.label, error: String(e && e.message || e) });
+          }
+        }
+        return res.status(200).json({ ok: true, target, results });
+      } catch (e) {
+        return res.status(500).json({ ok: false, error: String(e && e.message || e) });
+      }
+    }
     return res.status(404).json({ error: 'Action inconnue' });
   }
   res.setHeader('Access-Control-Allow-Origin', resolveSiteUrl(req));
