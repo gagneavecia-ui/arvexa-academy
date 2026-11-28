@@ -339,13 +339,22 @@ async function deployRulesAction(res) {
     });
     const created = await createRes.json();
     if (!createRes.ok) return res.status(500).json({ ok: false, step: 'create', detail: created });
-    const updRes = await fetch(FR + '/releases/cloud.firestore?updateMask=rulesetName', {
+    // 🔎 Trouver la release Firestore (nom réel chez ce projet) puis la basculer
+    const listRes = await fetch(FR + '/releases?pageSize=100', { headers: gh });
+    const listJson = await listRes.json();
+    const releases = (listJson.releases || []).map((r) => r.name);
+    const releaseFull = releases.find((n) => /cloud\.firestore|firestore/.test(n)) || null;
+    if (!releaseFull) {
+      return res.status(500).json({ ok: false, step: 'find_release', releases, rulesetName: created.name });
+    }
+    const releaseId = releaseFull.split('/releases/')[1];
+    const updRes = await fetch(FR + '/releases/' + encodeURIComponent(releaseId) + '?updateMask=rulesetName', {
       method: 'PATCH', headers: gh,
-      body: JSON.stringify({ name: FR + '/releases/cloud.firestore', rulesetName: created.name })
+      body: JSON.stringify({ name: releaseFull, rulesetName: created.name })
     });
     const updated = await updRes.json();
-    if (!updRes.ok) return res.status(500).json({ ok: false, step: 'release', rulesetName: created.name, detail: updated });
-    return res.status(200).json({ ok: true, deployed: true, rulesetName: created.name, bytes: rulesContent.length });
+    if (!updRes.ok) return res.status(500).json({ ok: false, step: 'release', releaseFull, rulesetName: created.name, detail: updated });
+    return res.status(200).json({ ok: true, deployed: true, release: releaseFull, rulesetName: created.name, bytes: rulesContent.length });
   } catch (e) {
     return res.status(500).json({ ok: false, error: String(e && e.message || e) });
   }
