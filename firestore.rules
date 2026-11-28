@@ -368,6 +368,25 @@ service cloud.firestore {
           allow update, delete: if false;
         }
       }
+
+      // ─── ⚡ v8.56a — Purchases : historique « Ma bibliothèque » (Marketplace) ──
+      // ✅ v8.79 — FIX (audit) : ce bloc se trouvait PAR ERREUR dans
+      // match /groups/ (copier-coller) — la variable userId y est
+      // inexistante et la règle ne s'appliquait donc jamais à
+      // users/{uid}/purchases → « Ma bibliothèque » de la Marketplace
+      // tombait en permission-denied à chaque ouverture. Le bloc est
+      // maintenant DANS match /users/ où il doit être.
+      // Écrit UNIQUEMENT par le webhook SasPay (SDK admin, bypass règles).
+      // Le client lit ses propres achats, jamais ne les crée.
+      match /purchases/{docId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if false;
+      }
+
+      // ─── Toute autre sous-collection users/* : accès refusé par défaut ──
+      match /{otherSub=**} {
+        allow read, write: if false;
+      }
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -548,15 +567,7 @@ service cloud.firestore {
         allow create, update, delete: if isAdmin();
       }
 
-      // ─── ⚡ v8.56a — Purchases : historique « Ma bibliothèque » (Marketplace) ──
-      // Écrit UNIQUEMENT par le webhook SasPay (SDK admin, bypass règles).
-      // Le client lit ses propres achats, jamais ne les crée.
-      match /purchases/{docId} {
-        allow read: if request.auth != null && request.auth.uid == userId;
-        allow write: if false;
-      }
-
-      // ─── Toute autre sous-collection : accès refusé par défaut ──
+      // ─── Toute autre sous-collection groups/* : accès refusé par défaut ──
       match /{otherSub=**} {
         allow read, write: if false;
       }
