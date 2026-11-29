@@ -262,13 +262,23 @@ export default async function handler(req, res) {
       }
       let releaseName = null;
       if (relJson && relJson.name) {
-        const updRes = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID}/releases/cloud.firestore?updateMask=rulesetName`, {
-          method: 'PATCH', headers: H,
-          body: JSON.stringify({ name: 'projects/' + PID + '/releases/cloud.firestore', rulesetName })
-        });
-        const updJson = await updRes.json().catch(() => ({}));
-        if (!updRes.ok) throw new Error('releases.update: ' + JSON.stringify(updJson).slice(0, 300));
-        releaseName = updJson.name || 'cloud.firestore';
+        /* ✅ v8.88i — 3 variantes de PATCH (asymétrie entrée/sortie observée :
+           GET renvoie rulesetName mais PATCH le refuse). On essaie sans masque,
+           puis masque camelCase, puis masque/ champs snake_case. */
+        const variants = [
+          { label: 'no-mask', url: `https://firebaserules.googleapis.com/v1/projects/${PID}/releases/cloud.firestore`, body: { name: 'projects/' + PID + '/releases/cloud.firestore', rulesetName } },
+          { label: 'mask-camel', url: `https://firebaserules.googleapis.com/v1/projects/${PID}/releases/cloud.firestore?updateMask=rulesetName`, body: { name: 'projects/' + PID + '/releases/cloud.firestore', rulesetName } },
+          { label: 'mask-snake', url: `https://firebaserules.googleapis.com/v1/projects/${PID}/releases/cloud.firestore?update_mask=ruleset_name`, body: { name: 'projects/' + PID + '/releases/cloud.firestore', ruleset_name: rulesetName } }
+        ];
+        const attempts = [];
+        for (const v of variants) {
+          const updRes = await fetch(v.url, { method: 'PATCH', headers: H, body: JSON.stringify(v.body) });
+          const updJson = await updRes.json().catch(() => ({}));
+          attempts.push({ label: v.label, status: updRes.status });
+          if (updRes.ok) { releaseName = (updJson && updJson.name) || 'cloud.firestore'; break; }
+        }
+        rulesDeploy._attempts = attempts;
+        if (!releaseName) throw new Error('releases.update: ' + JSON.stringify(attempts));
       } else {
         const creRes = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID}/releases`, {
           method: 'POST', headers: H,
