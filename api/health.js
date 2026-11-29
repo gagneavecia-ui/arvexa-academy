@@ -210,7 +210,9 @@ export default async function handler(req, res) {
       const jwtHead = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
       const jwtBody = b64u(JSON.stringify({
         iss: sar.client_email,
-        scope: 'https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/firebase.platform',
+        /* ✅ v8.88f — scope UNIQUE cloud-platform (banc d'essai ?oauthtest=1 :
+           la combinaison de 2 scopes fait renvoyer un id_token sans access_token) */
+        scope: 'https://www.googleapis.com/auth/cloud-platform',
         aud: 'https://oauth2.googleapis.com/token',
         iat: now,
         exp: now + 3600
@@ -302,7 +304,9 @@ export default async function handler(req, res) {
       const head2 = b64u2(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
       const body2 = b64u2(JSON.stringify({
         iss: sar2.client_email,
-        scope: 'https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/firebase.platform',
+        /* ✅ v8.88f — scope UNIQUE cloud-platform (banc d'essai ?oauthtest=1 :
+           la combinaison de 2 scopes fait renvoyer un id_token sans access_token) */
+        scope: 'https://www.googleapis.com/auth/cloud-platform',
         aud: 'https://oauth2.googleapis.com/token',
         iat: now2,
         exp: now2 + 3600
