@@ -337,6 +337,61 @@ export default async function handler(req, res) {
     }
   }
 
+  // ✅ v8.88f — BANC D'ESSAI OAUTH (?oauthtest=1) : teste 3 variantes du
+  // grant jwt-bearer et indique LAQUELLE renvoie un access_token (jamais la
+  // valeur du jeton, uniquement la présence).
+  let oauthTest = null;
+  if (String(req.query && req.query.oauthtest || '') === '1' && firebaseWorks) {
+    oauthTest = {};
+    try {
+      const { initializeApp, cert, getApps } = await import('firebase-admin/app');
+      const rawr3 = (process.env.FIREBASE_ADMIN_CREDENTIALS
+               || process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
+      let sar3;
+      try { sar3 = JSON.parse(rawr3); }
+      catch (e) { sar3 = JSON.parse(rawr3.replace(/\\n/g, '\n')); }
+      const crypto3 = await import('crypto');
+      const b64u3 = (buf) => Buffer.from(buf).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+      const now3 = Math.floor(Date.now() / 1000);
+      const makeJwt = (claims) => {
+        const h = b64u3(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+        const b = b64u3(JSON.stringify(claims));
+        const s3 = crypto3.createSign('RSA-SHA256');
+        s3.update(h + '.' + b);
+        return h + '.' + b + '.' + b64u3(s3.sign(sar3.private_key));
+      };
+      const tryVariant = async (label, claims, extraBody) => {
+        try {
+          const res3 = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams(Object.assign({
+              grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+              assertion: makeJwt(claims)
+            }, extraBody || {}))
+          });
+          const j3 = await res3.json().catch(() => ({}));
+          oauthTest[label] = {
+            status: res3.status,
+            hasAccessToken: !!j3.access_token,
+            keys: Object.keys(j3).join(','),
+            err: String(j3.error || '') || undefined,
+            desc: String(j3.error_description || '').slice(0, 140) || undefined
+          };
+        } catch (e3) {
+          oauthTest[label] = { error: String(e3.message || e3).slice(0, 160) };
+        }
+      };
+      const CP = 'https://www.googleapis.com/auth/cloud-platform';
+      const FB = 'https://www.googleapis.com/auth/firebase.platform';
+      await tryVariant('v1_jwt_scope_2', { iss: sar3.client_email, scope: CP + ' ' + FB, aud: 'https://oauth2.googleapis.com/token', iat: now3, exp: now3 + 3600 });
+      await tryVariant('v2_jwt_scope_cp', { iss: sar3.client_email, scope: CP, aud: 'https://oauth2.googleapis.com/token', iat: now3, exp: now3 + 3600 });
+      await tryVariant('v3_body_scope', { iss: sar3.client_email, aud: 'https://oauth2.googleapis.com/token', iat: now3, exp: now3 + 3600 }, { scope: CP });
+    } catch (e) {
+      oauthTest = { fatal: String(e.message || e).slice(0, 200) };
+    }
+  }
+
   return res.status(200).json({
     ok: allCriticalOk,
     time: new Date().toISOString(),
@@ -344,6 +399,7 @@ export default async function handler(req, res) {
     fsProbe,
     rulesInfo,
     rulesDeploy,
+    oauthTest,
     env: checks,
     models: {
       groq: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
