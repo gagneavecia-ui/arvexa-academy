@@ -44,6 +44,39 @@ const TOTAL_POINTS = 20;
 const FREE_EXAM_LIMIT = 0; // ✅ v8.78a — plus d'épreuves gratuites du jour (demande du propriétaire) : 1 requête = 1 épreuve complète, réserve « exam » (5 requêtes offertes à l'inscription + packs Marketplace)
 const POOL_COLLECTION = 'examPool';
 
+// ────────────────────────────────────────────────────────────────
+// ✅ v8.88 — RÉSILIENCE QUOTA FIRESTORE (même logique que api/progress.js) :
+// dernier bon état de l'historique d'épreuves conservé en mémoire ; en cas
+// de quota de lectures épuisé, l'historique de la dernière visite est servi
+// (stale:true) et le disjoncteur évite les tempêtes de lectures refusées.
+// ────────────────────────────────────────────────────────────────
+const EXAM_STALE = new Map();          // uid → { exams, examById, at }
+const QUOTA_BREAKER_MS = 10 * 60 * 1000;
+let quotaBreakerUntil = 0;
+function isFirestoreQuotaError(err) {
+  const code = (err && (err.code || err.status || err.errorCode)) || '';
+  const msg = String((err && err.message) || '');
+  return /resource-exhausted|RESOURCE_EXHAUSTED|quota|429/i.test(String(code)) ||
+         /quota exceeded|resource_exhausted/i.test(msg);
+}
+function armQuotaBreaker() { try { quotaBreakerUntil = Date.now() + QUOTA_BREAKER_MS; } catch (e) {} }
+function quotaBreakerArmed() { return Date.now() < quotaBreakerUntil; }
+function examStaleGet(uid) {
+  try {
+    const s = EXAM_STALE.get(uid);
+    if (s && s.at) return s;
+  } catch (e) {}
+  return null;
+}
+function examStaleSet(uid, exams) {
+  try {
+    const byId = {};
+    (exams || []).forEach((e) => { if (e && e.id) byId[e.id] = e; });
+    if (EXAM_STALE.size > 600) EXAM_STALE.clear();
+    EXAM_STALE.set(uid, { exams: exams || [], examById: byId, at: Date.now() });
+  } catch (e) {}
+}
+
 // ⚡ v1.1 — CRÉDITS IA (packs Marketplace) : au-delà des 2 épreuves gratuites du
 // jour, chaque épreuve complète (génération + correction incluse) coûte 1
 // requête (v8.73a), débitée en transaction serveur.
@@ -3352,6 +3385,12 @@ async function examHandler(request, response) {
   }
 
   if (action === 'listExams') {
+    // ✅ v8.88 — disjoncteur armé (quota lectures épuisé) : l'historique de la
+    // dernière visite est servi immédiatement, sans attaquer Firestore.
+    if (quotaBreakerArmed()) {
+      const stale = examStaleGet(verifiedUser.uid);
+      if (stale) return response.status(200).json({ success: true, exams: stale.exams, stale: true });
+    }
     try {
       const { db } = getAdminServices();
       const limit = Math.min(100, Number(body.limit) || 50);
@@ -3375,15 +3414,33 @@ async function examHandler(request, response) {
         };
       });
 
+      examStaleSet(verifiedUser.uid, exams); // ✅ v8.88 — dernier bon état
       return response.status(200).json({ success: true, exams });
     } catch (e) {
       console.error('[HISTORIQUE EXAMS] error:', e.message);
+      if (isFirestoreQuotaError(e)) {
+        // ✅ v8.88 — quota : l'historique de la dernière visite plutôt qu'une
+        // erreur sèche (« Impossible de charger l'historique »).
+        armQuotaBreaker();
+        const stale = examStaleGet(verifiedUser.uid);
+        if (stale) return response.status(200).json({ success: true, exams: stale.exams, stale: true });
+        return jsonError(response, 503, "Service très sollicité à cette heure. Réessaie dans quelques minutes.", 'SERVICE_BUSY');
+      }
       return jsonError(response, 500, 'Impossible de charger l\'historique.');
     }
   }
 
   if (action === 'loadExam') {
     if (!body.examId) return jsonError(response, 400, 'examId requis.');
+    // ✅ v8.88 — disjoncteur armé : l'épreuve déjà consultée est servie depuis
+    // le dernier bon état (l'historique conserve les fiches résumées).
+    if (quotaBreakerArmed()) {
+      const stale = examStaleGet(verifiedUser.uid);
+      if (stale && stale.exams && stale.exams.length) {
+        const cachedExam = (stale.exams || []).find((x) => x && x.id === body.examId);
+        if (cachedExam) return response.status(200).json({ success: true, exam: cachedExam, stale: true });
+      }
+    }
     try {
       const { db } = getAdminServices();
       const ref = db.collection('users').doc(verifiedUser.uid).collection('examResults').doc(body.examId);
@@ -3407,6 +3464,15 @@ async function examHandler(request, response) {
         }
       });
     } catch (e) {
+      if (isFirestoreQuotaError(e)) {
+        armQuotaBreaker();
+        const stale = examStaleGet(verifiedUser.uid);
+        if (stale) {
+          const cachedExam = (stale.exams || []).find((x) => x && x.id === body.examId);
+          if (cachedExam) return response.status(200).json({ success: true, exam: cachedExam, stale: true });
+        }
+        return jsonError(response, 503, "Service très sollicité à cette heure. Réessaie dans quelques minutes.", 'SERVICE_BUSY');
+      }
       return jsonError(response, 500, 'Erreur chargement.');
     }
   }

@@ -3089,6 +3089,45 @@ function dashboardCacheSet(uid, value) {
   } catch (e) { /* mémoire indisponible : pas grave */ }
 }
 
+// ────────────────────────────────────────────────────────────────
+// ✅ v8.88 — RÉSILIENCE QUOTA FIRESTORE (incident du 29-11 : les lectures
+// quotidiennes épuisées ont rendu le site « sans données » pendant des
+// heures). Deux protections complémentaires :
+//   1) DERNIER BON ÉTAT (mémoire, par uid) : chaque réponse réussie de
+//      getDashboard / listFlashCourses est conservée ; en cas de quota
+//      épuisé elle est servie avec « stale: true » — l'élève voit ses
+//      vraies données (de sa dernière visite) au lieu d'un écran vide.
+//   2) DISJONCTEUR : au premier échec quota, les lectures cessent d'attaquer
+//      Firestore pendant 10 min (chaque appel refusé ne consomme rien mais
+//      évite les tempêtes de retentatives) et reçoivent le dernier bon état.
+// ────────────────────────────────────────────────────────────────
+const STALE_STORE = new Map();          // uid → { dashboard, flash, at }
+const STALE_MAX_UIDS = 600;
+const QUOTA_BREAKER_MS = 10 * 60 * 1000;
+let quotaBreakerUntil = 0;
+
+function armQuotaBreaker() {
+  try { quotaBreakerUntil = Date.now() + QUOTA_BREAKER_MS; } catch (e) {}
+}
+function quotaBreakerArmed() { return Date.now() < quotaBreakerUntil; }
+
+function staleGet(uid, key) {
+  try {
+    const s = STALE_STORE.get(uid);
+    if (s && s[key] && s.at) return s[key];
+  } catch (e) {}
+  return null;
+}
+function staleSet(uid, key, value) {
+  try {
+    let s = STALE_STORE.get(uid) || { at: 0 };
+    s[key] = value;
+    s.at = Date.now();
+    if (STALE_STORE.size > STALE_MAX_UIDS) STALE_STORE.clear();
+    STALE_STORE.set(uid, s);
+  } catch (e) {}
+}
+
 async function getDashboard(uid, opts) {
   const { db } = getAdminServices();
 
@@ -3096,6 +3135,12 @@ async function getDashboard(uid, opts) {
   if (!opts || opts.noCache !== true) {
     const cached = dashboardCacheGet(uid);
     if (cached) return cached;
+  }
+  // ✅ v8.88 — disjoncteur armé (quota épuisé récemment) : ne PAS attaquer
+  // Firestore, servir le dernier bon état de cet élève (mémoire).
+  if (quotaBreakerArmed()) {
+    const stale = staleGet(uid, 'dashboard');
+    if (stale) return Object.assign({}, stale, { stale: true });
   }
 
   /* ✅ v8.87 — les requêtes matières ne masquent PLUS les erreurs de quota :
@@ -3117,8 +3162,12 @@ async function getDashboard(uid, opts) {
       })
   );
   // ✅ v8.87 — UNE SEULE capture dailyActivity pour série + temps + courbe
+  // ✅ v8.88 — fenêtre dailyActivity bornée à 120 jours (la série regarde au
+  // plus 90 jours en arrière, la courbe 14 jours) : un élève assidu ne
+  // consomme plus 365 lectures par chargement — c'était le premier brûleur
+  // du quota quotidien de lectures Firestore.
   const dailyPromise = db.collection('users').doc(uid).collection('dailyActivity')
-    .orderBy('date', 'desc').limit(365).get()
+    .orderBy('date', 'desc').limit(120).get()
     .then((s) => deriveDailyList(s))
     .catch((e) => {
       if (isFirestoreQuotaError(e)) throw e;
@@ -3134,7 +3183,12 @@ async function getDashboard(uid, opts) {
   } catch (e) {
     // ✅ v8.87 — quota Firestore : 503 clair + retryAfter (le client affiche
     // un vrai message au lieu de tourner dans le vide).
+    // ✅ v8.88 — AVANT le 503 : le dernier bon état de l'élève est servi
+    // (stale:true) — données réelles plutôt qu'écran vide pendant l'incident.
     if (isFirestoreQuotaError(e)) {
+      armQuotaBreaker();
+      const stale = staleGet(uid, 'dashboard');
+      if (stale) return Object.assign({}, stale, { stale: true });
       throw {
         status: 503,
         code: 'SERVICE_BUSY',
@@ -3255,6 +3309,7 @@ async function getDashboard(uid, opts) {
     }
   };
   dashboardCacheSet(uid, payload);
+  staleSet(uid, 'dashboard', payload); // ✅ v8.88 — dernier bon état pour l'incident quota
   return payload;
 }
 
@@ -3427,6 +3482,12 @@ async function listChapters(uid, body) {
 async function listFlashCourses(uid) {
   const { db } = getAdminServices();
 
+  // ✅ v8.88 — disjoncteur armé : dernier bon état au lieu d'attaquer Firestore.
+  if (quotaBreakerArmed()) {
+    const stale = staleGet(uid, 'flash');
+    if (stale) return Object.assign({}, stale, { stale: true });
+  }
+
   /* ✅ v8.87 — NE PLUS AVALER LES ERREURS DE QUOTA : sous rate-limit
      Firestore, les .catch(() => ({docs:[]})) faisaient croire à « aucun
      cours » (la page Flash Cards semblait déconnectée du Résumé). Désormais
@@ -3449,6 +3510,10 @@ async function listFlashCourses(uid) {
     chaptersResults = await Promise.all(ALLOWED_SUBJECTS_ARRAY.map(readChaptersOrThrow));
   } catch (e) {
     if (isFirestoreQuotaError(e)) {
+      // ✅ v8.88 — armement + dernier bon état avant le 503 honnête.
+      armQuotaBreaker();
+      const stale = staleGet(uid, 'flash');
+      if (stale) return Object.assign({}, stale, { stale: true });
       throw {
         status: 503,
         code: 'SERVICE_BUSY',
@@ -3476,9 +3541,41 @@ async function listFlashCourses(uid) {
       .orderBy('updatedAt', 'desc')
       .limit(15)
       .get()
-      .catch(() => ({ docs: [] }))
+      .catch((e) => {
+        // ✅ v8.88 — une erreur quota pendant la lecture des sections ne doit
+        // PAS être avalée (sinon « aucun cours » trompeur) : elle remonte et
+        // déclenche le dernier bon état / le 503 honnête.
+        if (isFirestoreQuotaError(e)) throw e;
+        return { docs: [] };
+      })
   ));
 
+  let courses;
+  try {
+    courses = buildFlashCourses(jobs, secSnaps);
+  } catch (e) {
+    if (isFirestoreQuotaError(e)) {
+      armQuotaBreaker();
+      const stale = staleGet(uid, 'flash');
+      if (stale) return Object.assign({}, stale, { stale: true });
+      throw {
+        status: 503,
+        code: 'SERVICE_BUSY',
+        message: "Service très sollicité à cette heure. Réessaie dans quelques minutes, tout revient dès que le calme revient.",
+        retryAfter: 120
+      };
+    }
+    throw e;
+  }
+
+  const result = { success: true, courses: courses.slice(0, 80) };
+  staleSet(uid, 'flash', result); // ✅ v8.88 — dernier bon état pour l'incident quota
+  return result;
+}
+
+/* ✅ v8.88 — dérivation PURE de la liste des cours (extraite pour que le
+   try/catch quota englobe toute la construction). */
+function buildFlashCourses(jobs, secSnaps) {
   const courses = [];
   secSnaps.forEach((snap, i) => {
     const j = jobs[i];
@@ -3499,10 +3596,8 @@ async function listFlashCourses(uid) {
       });
     });
   });
-
   courses.sort((a, b) => (b.when || 0) - (a.when || 0));
-
-  return { success: true, courses: courses.slice(0, 80) };
+  return courses;
 }
 
 async function createChapter(uid, body) {
@@ -5002,7 +5097,10 @@ module.exports = async function handler(request, response) {
     console.error(`[PROGRESS v8.10] "${action}" failed:`, error.message);
     // ✅ v8.87 — quota Firestore saturé : message clair + retryAfter au lieu
     // d'une 500 générique qui laisse l'élève devant un spinner.
+    // ✅ v8.88 — chaque échec quota arme aussi le disjoncteur 10 min : les
+    // lectures suivantes servent le dernier bon état sans attaquer Firestore.
     if (isFirestoreQuotaError(error) && !error.status) {
+      armQuotaBreaker();
       return jsonError(response, 503, "Service très sollicité à cette heure. Réessaie dans quelques minutes, tout revient dès que le calme revient.", 'SERVICE_BUSY');
     }
     if (error.status) return jsonError(response, error.status, error.message, error.code);

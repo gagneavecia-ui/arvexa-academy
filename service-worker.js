@@ -24,9 +24,9 @@
 // chaque visite — l'élève voit vite ET toujours la dernière version.
 // ================================================================
 
-let SW_VERSION = 'arvexa-fast-v8.87';
+let SW_VERSION = 'arvexa-fast-v8.88';
 
-const PRECACHE = 'arvexa-precache-v8.87';
+const PRECACHE = 'arvexa-precache-v8.88';
 
 /* Fichiers essentiels précachés à l'installation (rapide, sans HTML) */
 const CORE_ASSETS = [

@@ -848,18 +848,31 @@ async function coursDuResume(token) {
   const H = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
   const targets = [];
   let subjects = [];
+  // ✅ v8.88 — germe instantanée : le dernier tableau de bord connu (cache de
+  // la page Résumé) fournit déjà matières + chapitres récents si Firestore
+  // refuse temporairement les lectures (quota épuisé).
+  let dashCache = null;
+  try {
+    dashCache = JSON.parse(localStorage.getItem('arvexa_dash_cache_v1') || 'null');
+    if (dashCache && dashCache._uid && (typeof auth !== 'undefined' && auth && auth.currentUser && dashCache._uid !== auth.currentUser.uid)) dashCache = null;
+  } catch (e) { dashCache = null; }
+  let dash = null;
   try {
     const r = await fetch('/api/progress', {
       method: 'POST', headers: H,
       body: JSON.stringify({ action: 'getDashboard' })
     });
-    if (!r.ok) return { extraits: [] };
-    const dash = await r.json();
-    subjects = (Array.isArray(dash && dash.subjects) ? dash.subjects : []).filter((s) => (s.sectionsCount || 0) > 0);
-    (Array.isArray(dash && dash.recentActivity) ? dash.recentActivity : []).slice(0, 3).forEach((a) => {
+    if (r.ok) dash = await r.json();
+  } catch (e) { /* cache local utilisé plus bas */ }
+  if (!(dash && dash.success)) {
+    if (dashCache && dashCache.success) dash = dashCache;
+  }
+  if (dash && dash.success) {
+    subjects = (Array.isArray(dash.subjects) ? dash.subjects : []).filter((s) => (s.sectionsCount || 0) > 0);
+    (Array.isArray(dash.recentActivity) ? dash.recentActivity : []).slice(0, 3).forEach((a) => {
       if (a && a.subject && a.chapterId) targets.push({ subject: a.subject, chapterId: a.chapterId, chapterTitle: a.chapterTitle || '' });
     });
-  } catch (e) { return { extraits: [] }; }
+  }
 
   /* complète avec le chapitre le plus récent des 2 premières matières */
   if (targets.length < 3) {

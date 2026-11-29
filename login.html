@@ -1070,6 +1070,32 @@
   // ================================================================
   const SESSION_KEY = 'arvexa_session';
   const REMEMBER_KEY = 'arvexa_remember_email';
+  // ✅ v8.88 — INSTANTANÉ DE PROFIL (résilience quota Firestore) : à chaque
+  // lecture réussie du profil, une copie locale est conservée. Si Firestore
+  // refuse temporairement les lectures (quota quotidien épuisé — incident du
+  // 29-11), la connexion se fait quand même avec ce dernier bon état au lieu
+  // de bloquer l'élève devant le formulaire « Impossible de vérifier ».
+  const PROFILE_SNAP_KEY = 'arvexa_profile_snap_v1';
+
+  function profileSnapRead(uid) {
+    try {
+      const v = JSON.parse(localStorage.getItem(PROFILE_SNAP_KEY) || 'null');
+      if (v && v.uid === uid && v.data && typeof v.data === 'object') return v;
+    } catch (e) {}
+    return null;
+  }
+  function profileSnapWrite(uid, data) {
+    try {
+      if (!uid || !data || typeof data !== 'object') return;
+      localStorage.setItem(PROFILE_SNAP_KEY, JSON.stringify({ uid, data, at: Date.now() }));
+    } catch (e) {}
+  }
+  function profileSnapClear(uid) {
+    try {
+      const v = JSON.parse(localStorage.getItem(PROFILE_SNAP_KEY) || 'null');
+      if (v && (!uid || v.uid === uid)) localStorage.removeItem(PROFILE_SNAP_KEY);
+    } catch (e) {}
+  }
   const LAST_UID_KEY = 'arvexa_last_uid';
 
   // Destinations internes autorisées après connexion
@@ -1415,20 +1441,30 @@
       userDoc = await readProfile(user);
     } catch (err) {
       console.warn('[Firestore] Lecture du profil échouée :', err.code || err.message);
-      const code = err && err.code ? err.code : '';
-      if (code === 'unavailable' || code === 'deadline-exceeded' || code === 'network-request-failed') {
-        showToast('Problème de connexion. Vérifie ta connexion internet.', 'error', 6000);
-      } else if (code === 'permission-denied') {
-        showToast('Impossible de vérifier ton compte. Contacte le support.', 'error', 6000);
+      // ✅ v8.88 — RÉSILIENCE QUOTA : Firestore refuse temporairement les
+      // lectures (quota quotidien épuisé) → l'instantané local du PROFIL de
+      // CET appareil/CE compte permet de connecter l'élève quand même, avec
+      // ses vraies données de sa dernière visite. Jamais de blocage.
+      const snap = profileSnapRead(user.uid);
+      if (snap && snap.data) {
+        userDoc = { exists: () => true, data: () => snap.data, _fromSnapshot: true };
+        showToast('Service momentanément en charge — connexion avec tes données locales.', 'info', 4200);
       } else {
-        showToast('Impossible de vérifier ton compte pour le moment. Réessaie.', 'error', 6000);
+        const code = err && err.code ? err.code : '';
+        if (code === 'unavailable' || code === 'deadline-exceeded' || code === 'network-request-failed') {
+          showToast('Problème de connexion. Vérifie ta connexion internet.', 'error', 6000);
+        } else if (code === 'permission-denied') {
+          showToast('Impossible de vérifier ton compte. Contacte le support.', 'error', 6000);
+        } else {
+          showToast('Impossible de vérifier ton compte pour le moment. Réessaie.', 'error', 6000);
+        }
+        // On ne redirige pas, on ne signOut pas : l'utilisateur peut réessayer.
+        isResolving = false;
+        handledUid = null;
+        loginBtn.disabled = false;
+        loginBtn.classList.remove('loading');
+        return;
       }
-      // On ne redirige pas, on ne signOut pas : l'utilisateur peut réessayer.
-      isResolving = false;
-      handledUid = null;
-      loginBtn.disabled = false;
-      loginBtn.classList.remove('loading');
-      return;
     }
 
     // Profil absent → AUTO-RÉPARATION (v9.0) au lieu du rejet vers l'inscription
@@ -1456,7 +1492,12 @@
 
     const userData = userDoc.data() || {};
 
+    // ✅ v8.88 — instantané écrit à CHAQUE lecture réussie (fraîche) — c'est
+    // lui qui sauvera la connexion lors d'un futur incident de quota.
+    if (!userDoc._fromSnapshot) profileSnapWrite(user.uid, userData);
+
     if (userData.accountStatus === 'blocked') {
+      profileSnapClear(user.uid); // ✅ v8.88 — un compte bloqué n'entre plus par l'instantané
       try { await signOut(auth); } catch (e) { console.warn('[Auth] signOut :', e.code || e.message); }
       clearSession();
       showToast('❌ Ton compte est bloqué. Contacte le support.', 'error', 6000);
@@ -1467,6 +1508,7 @@
     }
 
     if (userData.accountStatus === 'paused') {
+      profileSnapClear(user.uid); // ✅ v8.88 — compte en pause : instantané retiré
       try { await signOut(auth); } catch (e) { console.warn('[Auth] signOut :', e.code || e.message); }
       clearSession();
       showToast('⏸️ Ton compte est en pause. Contacte le support.', 'error', 6000);

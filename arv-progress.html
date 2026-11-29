@@ -4626,6 +4626,25 @@ function paintDashboard(data) {
     try { acQueueBadge(); } catch (e) {}
 }
 
+// ✅ v8.88 — AUTO-RÉCUPÉRATION DU TABLEAU DE BORD : quand getDashboard échoue
+// (quota Firestore « Service très sollicité »), la vue se retente seule —
+// 45 s, 90 s, 2,5 min, 4 min, 6 min — sans aucune action de l'élève. Dès que
+// le service respire à nouveau, les vraies données s'affichent toutes seules.
+let dashRetryCount = 0;
+let dashRetryTimer = null;
+function scheduleDashRetry() {
+  if (dashRetryCount >= 5) return;
+  if (dashRetryTimer) clearTimeout(dashRetryTimer);
+  const delays = [45000, 90000, 150000, 240000, 360000];
+  const wait = delays[Math.min(dashRetryCount, delays.length - 1)];
+  dashRetryCount++;
+  dashRetryTimer = setTimeout(() => {
+    dashRetryTimer = null;
+    if (state.view !== 'notebooks') { dashRetryCount = 0; return; } // l'élève a navigué ailleurs
+    renderNotebooksView();
+  }, wait);
+}
+
 async function renderNotebooksView() {
   window.ARVSkel && ARVSkel.gate('dashboard');
   const el = $('view-notebooks');
@@ -4642,11 +4661,16 @@ async function renderNotebooksView() {
     data = await callApi('getDashboard');
   } catch (err) {
     try { if (window.ARVSkel) ARVSkel.settled('dashboard'); } catch (e) {}
-    if (cached) return; // contenu déjà à l'écran — jamais d'écran d'erreur écrasant
+    if (cached) {
+      scheduleDashRetry(); // ✅ v8.88 — contenu déjà à l'écran : on retente en silence
+      return;              // (le service redevient disponible → les chiffres se rafraîchissent seuls)
+    }
     showEmptyState(el, 'fa-exclamation-triangle', 'Impossible de charger', err.message || 'Erreur réseau.');
+    scheduleDashRetry(); // ✅ v8.88 — récupération automatique sans action de l'élève
     try { if (window.ARVSkel) ARVSkel.settled('dashboard'); } catch (e) {}
     return;
   }
+  dashRetryCount = 0; // ✅ v8.88 — succès : la séquence de retentatives repart de zéro
   state.cache.dashboard = data;
   dashCacheWrite(data);
   // ✅ v8.53a — UNE SEULE ACTUALISATION : si le cache était déjà peint avec
