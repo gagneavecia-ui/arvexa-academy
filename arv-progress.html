@@ -4645,6 +4645,92 @@ function scheduleDashRetry() {
   }, wait);
 }
 
+// ✅ v8.88 — REPLI CLIENT DU TABLEAU DE BORD : quand le serveur ne peut plus
+// lire (quota Admin épuisé — incident du 29-11), le SDK web du navigateur lit
+// DIRECTEMENT le cahier de l'élève (règles v8.83 : notebooks lisibles par le
+// propriétaire). La série, la courbe et le temps d'étude proviennent du
+// dernier tableau de bord connu (ils dépendent de dailyActivity, qui reste
+// interdite au client) — les matières, chapitres et sections, eux, sont VIVANTS.
+function relTimeFromTs(ts) {
+  try {
+    const ms = ts && ts.toMillis ? ts.toMillis() : (ts && ts.seconds ? ts.seconds * 1000 : 0);
+    if (!ms) return '';
+    const min = Math.floor((Date.now() - ms) / 60000);
+    if (min < 1) return "à l'instant";
+    if (min < 60) return min + ' min';
+    const h = Math.floor(min / 60);
+    if (h < 24) return h + ' h';
+    const d = Math.floor(h / 24);
+    if (d === 1) return 'hier';
+    if (d < 30) return d + ' j';
+    const mo = Math.floor(d / 30);
+    return mo <= 1 ? '1 mois' : mo + ' mois';
+  } catch (e) { return ''; }
+}
+
+async function buildDashboardClient(uid) {
+  const { collection, getDocs, query, orderBy, limit: qLimit } = await import('firebase/firestore');
+  const nbSnap = await getDocs(collection(db, 'users', uid, 'notebooks'));
+  const subjectKeys = nbSnap.docs.map((d) => d.id).filter((k) => SUBJECTS[k]);
+  const chaptersLists = await Promise.all(subjectKeys.map((s) =>
+    getDocs(query(collection(db, 'users', uid, 'notebooks', s, 'chapters'), orderBy('updatedAt', 'desc'), qLimit(50)))
+  ));
+  const subjects = [];
+  const chapters = [];
+  let recentActivity = [];
+  let totalChapters = 0, totalSections = 0;
+  subjectKeys.forEach((key, i) => {
+    const docs = chaptersLists[i].docs || [];
+    if (!docs.length) return;
+    const info = SUBJECTS[key];
+    const chs = docs.map((d) => {
+      const x = d.data() || {};
+      return {
+        id: d.id,
+        title: x.title || 'Chapitre',
+        sectionsCount: Number(x.sectionsCount || 0),
+        studyMinutes: Number(x.studyMinutes || 0),
+        _ts: x.updatedAt || x.createdAt || null
+      };
+    });
+    const sec = chs.reduce((a, c) => a + c.sectionsCount, 0);
+    totalChapters += chs.length;
+    totalSections += sec;
+    subjects.push({
+      key, label: info.label, chaptersCount: chs.length, sectionsCount: sec,
+      minutes: chs.reduce((a, c) => a + c.studyMinutes, 0),
+      last: relTimeFromTs(chs[0]._ts)
+    });
+    chs.forEach((c) => chapters.push({ subject: key, subjectLabel: info.label, id: c.id, title: c.title, sectionsCount: c.sectionsCount, studyMinutes: c.studyMinutes }));
+    if (!recentActivity.length) {
+      recentActivity = chs.slice(0, 3).map((c) => ({
+        subject: key, subjectLabel: info.label, chapterId: c.id,
+        chapterTitle: c.title, sectionsCount: c.sectionsCount,
+        time: relTimeFromTs(c._ts)
+      }));
+    }
+  });
+  subjects.sort((a, b) => b.sectionsCount - a.sectionsCount);
+  // série / courbe / temps : derniers états connus du même compte (s'il existe)
+  let prev = null;
+  try {
+    const c = dashCacheRead();
+    if (c && (!c._uid || c._uid === uid)) prev = c;
+  } catch (e) {}
+  return {
+    success: true,
+    _clientFallback: true, // ← bannière « lectures directes locales » côté page
+    summary: { subjectsCount: subjects.length, totalChapters, totalSections },
+    streak: (prev && prev.streak) || { current: 0, best: 0 },
+    studyTime: (prev && prev.studyTime) || { totalMinutes: 0, totalHours: 0, todayMinutes: 0, weekMinutes: 0, bySubject: {}, formatted: { total: '0 min', week: '0 min', today: '0 min' } },
+    subjects,
+    recentActivity,
+    activity: (prev && safeArray(prev.activity)) || [],
+    chapters,
+    smart: (prev && prev.smart) || null
+  };
+}
+
 async function renderNotebooksView() {
   window.ARVSkel && ARVSkel.gate('dashboard');
   const el = $('view-notebooks');
@@ -4664,6 +4750,20 @@ async function renderNotebooksView() {
     if (cached) {
       scheduleDashRetry(); // ✅ v8.88 — contenu déjà à l'écran : on retente en silence
       return;              // (le service redevient disponible → les chiffres se rafraîchissent seuls)
+    }
+    // ✅ v8.88 — REPLI CLIENT : le serveur est en charge → le navigateur lit
+    // le cahier DIRECTEMENT (règles v8.83). Les matières/chapitres s'affichent
+    // vivants au lieu d'un écran d'erreur, puis l'auto-rentative reprend.
+    let clientData = null;
+    try {
+      if (state.user && state.user.uid) clientData = await buildDashboardClient(state.user.uid);
+    } catch (e2) { clientData = null; }
+    if (clientData) {
+      state.cache.dashboard = clientData; // peint SANS écraser le cache localStorage du serveur
+      paintDashboard(clientData);
+      scheduleDashRetry();
+      try { if (window.ARVSkel) ARVSkel.settled('dashboard'); } catch (e) {}
+      return;
     }
     showEmptyState(el, 'fa-exclamation-triangle', 'Impossible de charger', err.message || 'Erreur réseau.');
     scheduleDashRetry(); // ✅ v8.88 — récupération automatique sans action de l'élève

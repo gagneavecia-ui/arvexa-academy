@@ -596,7 +596,7 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
 <script type="module">
 import { initializeApp } from "firebase/app";
 import { getAuth, getIdToken } from "firebase/auth";
-import { doc, getFirestore } from "firebase/firestore";
+import { doc, getFirestore, collection, getDocs, query, orderBy, limit as fsLimit } from "firebase/firestore";
 import { docSWR } from './arvexa-cache.js';
 import { requireAuth } from './auth-guard.js';
 
@@ -1513,6 +1513,36 @@ function paintHistory(exams, isStale) {
   }
 }
 
+/* ✅ v8.88 — REPLI CLIENT : quand le serveur ne peut plus lire (quota Admin
+   épuisé), l'historique est lu DIRECTEMENT par le SDK web du navigateur —
+   les règles autorisent le propriétaire (examResults: read isOwner). */
+async function loadHistoryClientFallback() {
+  try {
+    if (!state.user) return false;
+    const snap = await getDocs(query(
+      collection(db, 'users', state.user.uid, 'examResults'),
+      orderBy('createdAt', 'desc'),
+      fsLimit(8)
+    ));
+    const exams = snap.docs.map((d) => {
+      const data = d.data() || {};
+      const ca = data.createdAt;
+      const iso = ca && ca.toMillis ? new Date(ca.toMillis()).toISOString()
+        : (ca && ca.seconds ? new Date(ca.seconds * 1000).toISOString() : (typeof ca === 'string' ? ca : ''));
+      return {
+        id: d.id,
+        subject: data.subject || 'Épreuve',
+        chapterTitle: data.chapterTitle || '',
+        score: Number(data.score || 0),
+        grade: data.grade || null,
+        createdAt: iso
+      };
+    });
+    if (exams.length) { writeHistCache(exams); paintHistory(exams, true); return true; }
+  } catch (e) { /* lecture client impossible : on garde le message honnête */ }
+  return false;
+}
+
 async function loadHistory() {
   if (!state.user) return;
   const card = $('histCard');
@@ -1534,16 +1564,44 @@ async function loadHistory() {
     }
     if (!res.ok || !pl || !pl.success) {
       /* ✅ v8.88 — service en charge : l'historique en cache reste affiché ;
-         seulement si aucun cache n'existe, le message honnête apparaît. */
-      if (!cachedHist.length) $('histEmpty').textContent = (pl && pl.error) ? String(pl.error).slice(0, 120) : 'Historique indisponible pour le moment.';
+         sinon repli lecture CLIENT directe (examResults) ; seulement si les
+         deux échouent, le message honnête apparaît. */
+      if (!cachedHist.length) {
+        const okClient = await loadHistoryClientFallback();
+        if (!okClient) {
+          $('histEmpty').textContent = (pl && pl.error) ? String(pl.error).slice(0, 120) : 'Historique indisponible pour le moment.';
+          scheduleHistRetry();
+        }
+      }
       return;
     }
     const exams = pl.exams || [];
     writeHistCache(exams);
     paintHistory(exams, !!pl.stale);
   } catch (e) {
-    if (!cachedHist.length) $('histEmpty').textContent = 'Historique indisponible pour le moment.';
+    if (!cachedHist.length) {
+      const okClient = await loadHistoryClientFallback();
+      if (!okClient) {
+        $('histEmpty').textContent = 'Historique indisponible pour le moment.';
+        scheduleHistRetry();
+      }
+    }
   }
+}
+
+/* ✅ v8.88 — auto-rentative de l'historique (le serveur récupère après
+   l'incident de quota) : 60 s × 5, sans action de l'élève. */
+let histRetryCount = 0;
+let histRetryTimer = null;
+function scheduleHistRetry() {
+  if (histRetryCount >= 5) return;
+  if (histRetryTimer) clearTimeout(histRetryTimer);
+  histRetryCount++;
+  histRetryTimer = setTimeout(() => {
+    histRetryTimer = null;
+    if (!state.user) return;
+    loadHistory();
+  }, 60000);
 }
 
 /* ═══ DIVERS ═══ */
