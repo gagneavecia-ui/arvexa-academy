@@ -262,9 +262,9 @@ export default async function handler(req, res) {
       }
       let releaseName = null;
       if (relJson && relJson.name) {
-        const updRes = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID}/releases/cloud.firestore?updateMask=ruleset_name`, {
+        const updRes = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID}/releases/cloud.firestore?updateMask=rulesetName`, {
           method: 'PATCH', headers: H,
-          body: JSON.stringify({ rulesetName })
+          body: JSON.stringify({ name: 'projects/' + PID + '/releases/cloud.firestore', rulesetName })
         });
         const updJson = await updRes.json().catch(() => ({}));
         if (!updRes.ok) throw new Error('releases.update: ' + JSON.stringify(updJson).slice(0, 300));
