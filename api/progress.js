@@ -1468,7 +1468,7 @@ ${rawInput}
       name: 'explanation',
       maxTokens: 3800,
       systemPrompt: 'Tu produis EXCLUSIVEMENT du JSON valide, sans commentaire.',
-      userPrompt: `Tu es professeur expert du BAC, pédagogue et passionné. Explique cette section comme à un élève qui découvre, devant ta classe.
+      userPrompt: `Tu es professeur expert, pédagogue et passionné, du collège à l'université. Explique cette section comme à un élève qui découvre, devant ta classe.
 
 ${baseContext}
 

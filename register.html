@@ -14,6 +14,7 @@
   <link rel="icon" href="icon.png" type="image/png">
   <link rel="stylesheet" href="perf.css">
 
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <script src="analytics.js"></script>
@@ -1568,8 +1569,8 @@
           <div class="exam-note" id="examNote">Choisis ta classe pour continuer.</div>
 
           <div class="serie-block" id="serieBlock" hidden>
-            <div class="field-label">Série du BAC</div>
-            <div class="serie-chips" role="radiogroup" aria-label="Choisis ta série du BAC">
+            <div class="field-label">Ta série</div>
+            <div class="serie-chips" role="radiogroup" aria-label="Choisis ta série">
               <label class="serie-chip">
                 <input type="radio" name="series" value="A">
                 A
@@ -1910,7 +1911,7 @@
   // ✅ v8.34 — LES 10 CLASSES (liste validée par le propriétaire) :
   // Collège (6ᵉ → 3ᵉ) · Lycée (Seconde → Terminale) · Université (L1→L3)
   // + « custom » = classe libre tapée par l'élève dans la modale.
-  // exam : 'bepc' (3ᵉ) | 'bac' (terminale) | '' (aucun examen national).
+  // exam : 'bepc' (3ᵉ) | 'national' (fin de lycée) | '' (aucun examen national).
   // PLUS DE SESSION/DURÉE : examLabel devient un objectif simple par
   // domaine (plusieurs classes n'ont pas d'examen national).
   const CLASS_INFO = {
@@ -1923,13 +1924,13 @@
     troisieme: { short: '3ᵉ', long: 'Troisième', exam: 'bepc', examLabel: 'BEPC',
       sub: 'BEPC en fin de cycle',
       note: 'Objectif : BEPC — ton examen national de fin de collège. On prépare chaque matière avec toi.' },
-    seconde: { short: '2ᵉ', long: 'Seconde', exam: '', examLabel: 'BAC en vue',
-      note: "Pas d'examen national cette année : tu poses des bases solides et tu prends de l'avance sur le BAC." },
-    premiere: { short: '1ʳᵉ', long: 'Première', exam: '', examLabel: 'BAC en vue',
-      note: "Pas d'examen national cette année : tu prends de l'avance pour aborder le BAC sereinement." },
-    terminale: { short: 'Tle', long: 'Terminale', exam: 'bac', examLabel: 'BAC',
-      sub: 'BAC · séries A, C, D',
-      note: 'Objectif : BAC — choisis ta série ci-dessous pour un accompagnement adapté.' },
+    seconde: { short: '2ᵉ', long: 'Seconde', exam: '', examLabel: 'Lycée en route',
+      note: "Pas d'examen national cette année : tu poses des bases solides et tu prends de l'avance sur ton examen." },
+    premiere: { short: '1ʳᵉ', long: 'Première', exam: '', examLabel: 'Lycée en route',
+      note: "Pas d'examen national cette année : tu prends de l'avance pour aborder ton examen sereinement." },
+    terminale: { short: 'Tle', long: 'Terminale', exam: 'national', examLabel: 'Examen national',
+      sub: 'Examen national · séries A, C, D',
+      note: 'Objectif : ton examen national — choisis ta série ci-dessous pour un accompagnement adapté.' },
     licence1: { short: 'L1', long: 'Licence 1', exam: '', examLabel: 'Réussir ta licence',
       note: "Bienvenue à la fac : ARVEXA t'aide à suivre, comprendre et réussir tes cours." },
     licence2: { short: 'L2', long: 'Licence 2', exam: '', examLabel: 'Réussir ta licence',
@@ -1950,7 +1951,7 @@
     if (cid === 'custom') {
       const t = String(customText || '').trim();
       if (!t) return 'Progresser dans tes études';
-      if (/\bbac( ?\+?[0-9]*)?\b|baccalaur[eé]at/i.test(t)) return 'Décrocher ton BAC';
+      if (/\bbac( ?\+?[0-9]*)?\b|baccalaur[eé]at|examen national/i.test(t)) return 'Décrocher ton examen';
       if (/\bbepc\b/i.test(t)) return 'Réussir le BEPC';
       if (/concours/i.test(t)) return 'Réussir ton concours';
       if (/master|m1|m2/i.test(t)) return 'Réussir ton master';
@@ -2514,7 +2515,7 @@
     const info = CLASS_INFO[cid];
     examNote.classList.remove('error');
     examNote.textContent = info.note;
-    // ✅ v8.34 — la série n'existe QUE pour la Terminale (BAC) ; plus
+    // ✅ v8.34 — la série n'existe QUE pour la Terminale ; plus
     // aucun champ de durée/session pour aucune classe.
     serieBlock.hidden = cid !== 'terminale';
     if (cid !== 'terminale') {
@@ -2944,7 +2945,7 @@
     const classInfo = CLASS_INFO[classIdValue] || CLASS_INFO.custom;
     const customClassValue = classIdValue === 'custom'
       ? state.values.customClass.trim() : '';
-    const examValue = classInfo.exam; // 'bepc' | 'bac' | '' (plus de session)
+    const examValue = classInfo.exam; // 'bepc' | 'national' | '' (plus de session)
     const seriesValue = classIdValue === 'terminale' ? state.values.series : '';
     const whatsappValue = normalizePhone(phoneInput.value); // E.164, validé à l'étape 4
     const whatsappCountryValue = state.countryIso;
@@ -2985,7 +2986,7 @@
     // ✅ v8.34 — la VRAIE classe choisie à l'étape 3 : 10 classes du
     // registre (collège / lycée / université) ou « custom » (classe libre)
     classId: classIdValue,
-    // Examen national associé : bepc (3ᵉ) | bac (terminale) | '' (aucun)
+    // Examen national associé : bepc (3ᵉ) | national (fin de lycée) | '' (aucun)
     exam: examValue,
     // ⚡ v8.72a — objectif choisi par l'IA selon le niveau (filet local si IA
     // indisponible) : affiché sur l'onboarding, l'accueil et le profil.
@@ -3169,7 +3170,7 @@ try {
       // 3. Sauvegarder la session AVANT redirection
       try {
         // ✅ v8.50a — niveau/examen FIGÉS en local dès l'inscription : l'accueil
-        // affiche la vraie carte (BAC 2027 / BEPC 2027…) sans aucun appel Firebase.
+        // affiche la vraie carte (Examen national 2027 / BEPC 2027…) sans aucun appel Firebase.
         localStorage.setItem('arvexa_session', JSON.stringify({
           uid: user.uid,
           email: user.email,

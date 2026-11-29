@@ -400,7 +400,7 @@ function plannerPrompt(aggregated) {
     chapitres_forts: s.strongChapters.map((c) => `Ex${c.number}`)
   }));
 
-  return `Tu es un coach pédagogique expert du BAC en Afrique francophone (Terminale D).
+  return `Tu es un coach pédagogique expert en Afrique francophone, du collège à l'université.
 Ta mission : générer un PLAN DE RÉVISION HEBDOMADAIRE COMPLET ET ACTIONNABLE pour un élève.
 
 ═══════════════════════════════════════════════════════════════

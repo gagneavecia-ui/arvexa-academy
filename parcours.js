@@ -1,5 +1,5 @@
 /* ================================================================
-   parcours.js v2.0 — ARVEXA School — MODÈLE A « Ton parcours vers le BAC »
+   parcours.js v2.0 — ARVEXA School — MODÈLE A « Ton parcours vers la réussite »
    - Données : parcours.json (généré au build, plan indicatif)
    - Progression : localStorage « arv-parcours-v1 » (étapes validées)
      + auto-détection des chapitres lus via « arvexa_read_parts »
@@ -45,14 +45,14 @@
     /* ✅ v8.46a — CARTE INTELLIGENTE de l\'accueil : PLUS PETITE, MOINS
        D\'ÉLÉMENTS, PLUS MAGNIFIQUE (demande propriétaire : « tu l\'as rendu un
        peu comme basique donc rend le plus petit moins d\'éléments et plus
-       magnifique »). UNE ligne d\'en-tête (parcours + BAC), UNE phrase fine,
+       magnifique »). UNE ligne d\'en-tête (parcours + objectif), UNE phrase fine,
        UNE ligne métrique (temps + trait de progression + %), UNE action.
        Fini les 3 boîtes de statistiques — le luxe est dans la sobriété. */
     '.ps-wrap{display:flex;flex-direction:column;gap:9px;cursor:pointer}',
     '.ps-head{display:flex;align-items:center;justify-content:space-between;gap:8px}',
     '.ps-title{display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--text-dim,#8A8A7A)}',
     '.ps-title i{color:var(--accent-bright,#E0B84A);font-size:11px}',
-    '.ps-bac{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--accent-bright,#E0B84A);background:rgba(var(--rgb-soft,224,184,74),.10);border:1px solid rgba(var(--rgb-soft,224,184,74),.22);padding:3px 9px;border-radius:999px;white-space:nowrap}',
+    '.ps-exam{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--accent-bright,#E0B84A);background:rgba(var(--rgb-soft,224,184,74),.10);border:1px solid rgba(var(--rgb-soft,224,184,74),.22);padding:3px 9px;border-radius:999px;white-space:nowrap}',
     '.ps-phrase{font-size:13.5px;font-weight:600;line-height:1.5;color:var(--text-light,#F5F0E8);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}',
     '.ps-phrase em{font-style:normal;color:var(--accent-bright,#E0B84A);font-weight:700}',
     '.ps-meta{display:flex;align-items:center;gap:9px}',
@@ -133,14 +133,14 @@
     return 'arv-progress.html';
   }
 
-  function daysToBac() {
+  function daysToExam() {
     try {
       if (window.ARVEXA_getExamDate) {
         return Math.max(0, Math.ceil((window.ARVEXA_getExamDate() - Date.now()) / 86400000));
       }
     } catch (e) { /* fallback */ }
-    if (M && M.bacDate) {
-      var d = new Date(M.bacDate + 'T09:00:00');
+    if (M && M.examDate) {
+      var d = new Date(M.examDate + 'T09:00:00');
       return Math.max(0, Math.ceil((d - Date.now()) / 86400000));
     }
     return null;
@@ -182,7 +182,7 @@
     var pct = Math.round(doneCount() / M.steps.length * 100);
     var subj = M.subjects[step.subject] || {};
     var finish = M.finishDate ? fmtDate(M.finishDate) : '';
-    var d = daysToBac();
+    var d = daysToExam();
     var head = st === 'done'
       ? '<span class="pc-done-note"><i class="fas fa-circle-check"></i> Chapitre maîtrisé</span>'
       : '<span class="pc-badge"><i class="fas fa-route"></i> Étape ' + step.n + ' / ' + M.steps.length + '</span>'
@@ -216,8 +216,8 @@
       + '<div class="pc-title">Les 57 chapitres sont maîtrisés !</div>'
       + classLineHtml()
       + '<div class="pc-meta">'
-      +   (hasExamSafe() && daysToBac() != null
-      ?     '<span><i class="fas fa-stopwatch"></i> Il reste ' + daysToBac() + ' jours avant ' + esc(goalTargetSafe()) + ' : passe dans Test moi.</span>'
+      +   (hasExamSafe() && daysToExam() != null
+      ?     '<span><i class="fas fa-stopwatch"></i> Il reste ' + daysToExam() + ' jours avant ' + esc(goalTargetSafe()) + ' : passe dans Test moi.</span>'
       :     '<span><i class="fas fa-stopwatch"></i> Passe dans Test moi pour t\'entraîner sur toutes tes matières.</span>')
       + '</div>'
       + '<div class="pc-actions"><a class="pc-btn pc-btn-main" href="exam.html"><i class="fas fa-stopwatch"></i> Test moi</a>'
@@ -225,7 +225,7 @@
   }
 
   /* ---------- rendu index ---------- */
-  // ✅ v8.43 — CARTE INTELLIGENTE « Ton parcours vers le BAC » : simple et
+  // ✅ v8.43 — CARTE INTELLIGENTE « Ton parcours vers la réussite » : simple et
   // luxueuse. La carte COMPARE le temps passé entre les chapitres/sections
   // (getSmartCard — instantané depuis le cache, puis frais) et détecte la
   // LACUNE ; au toucher, elle mène DIRECTEMENT au chapitre concerné
@@ -350,8 +350,8 @@
      restent vivantes : cache local puis getSmartCard (Firebase) en fond. */
   var __psHref = 'arv-progress.html';
 
-  /* ✅ v8.53a — cible adaptative de la carte (fini le « site 100 % BAC ») :
-     « le BAC » (Terminale), « le BEPC » (3ᵉ/4ᵉ), « ta licence » (L1-L3),
+  /* ✅ cible adaptative de la carte (multi-niveaux) :
+     « ton examen national » (Terminale), « le BEPC » (3ᵉ/4ᵉ), « ta licence » (L1-L3),
      « ton objectif » (6ᵉ/5ᵉ/classe libre) — via arvexa-classes.js. */
   function goalTargetSafe() {
     try {
@@ -363,8 +363,8 @@
   }
 
   /* ✅ v8.55a — garde « examen national » : TRUE seulement pour les
-     classes qui ont un vrai examen (BEPC/BAC) — même logique que la
-     carte intelligente (isLegacy + exam). Évite tout « BAC dans X jours »
+     classes qui ont un vrai examen national — même logique que la
+     carte intelligente (isLegacy + exam). Évite tout compte à rebours hors examen
      pour une licence, une 6ᵉ ou une classe libre. */
   function hasExamSafe() {
     try {
@@ -384,7 +384,7 @@
     var pct = M ? Math.round(doneCount() / Math.max(1, M.steps.length) * 100) : null;
     var byId = function (id) { return document.getElementById(id); };
 
-    /* ✅ v8.53a — TITRE adaptatif : « Ton parcours vers le BAC / le BEPC /
+    /* ✅ TITRE adaptatif : « Ton parcours vers ton examen national / le BEPC /
        ta licence / ton objectif » selon la classe figée à l'inscription. */
     var target = goalTargetSafe();
     var titleEl = byId('parcoursTitle');
@@ -392,18 +392,18 @@
     var cap = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
 
     /* Puce cible — jours affichés SEULEMENT pour les classes à examen
-       national (BEPC/BAC) : le compte à rebours n'a pas de sens pour une
+       national : le compte à rebours n'a pas de sens pour une
        licence ou une classe libre. */
-    var days = daysToBac();
+    var days = daysToExam();
     var hasExam = true;
     try {
       var CLx = window.ARVEXA_CLASSES;
       var uPx = window.ARVEXA_USER_PROFILE || {};
       if (CLx && uPx.classId) hasExam = (CLx.isLegacy && CLx.isLegacy(uPx.classId)) ? true : !!CLx.exam(uPx.classId);
     } catch (eH) {}
-    var bacEl = byId('psBac'), bacTxt = byId('psBacTxt');
-    if (bacTxt && target) bacTxt.textContent = cap(target) + (hasExam && days != null ? ' · ' + days + ' j' : '');
-    if (bacEl) bacEl.style.display = target ? '' : 'none';
+    var examEl = byId('psExam'), examTxt = byId('psExamTxt');
+    if (examTxt && target) examTxt.textContent = cap(target) + (hasExam && days != null ? ' · ' + days + ' j' : '');
+    if (examEl) examEl.style.display = target ? '' : 'none';
 
     var phrase = byId('psPhrase');
     if (phrase) phrase.innerHTML = ph.html;
@@ -511,16 +511,16 @@
       html += '</div>';
     });
     /* ✅ v8.50a — jalon adapté à la classe figée localement (BEPC 2027 pour la 3ᵉ, etc.) */
-    var mGoal = 'BAC ' + (M.bacDate ? new Date(M.bacDate).getFullYear() : '');
+    var mGoal = 'Objectif ' + (M.examDate ? new Date(M.examDate).getFullYear() : '');
     try {
       var mCl = window.ARVEXA_CLASSES || null;
       var mProf = window.ARVEXA_USER_PROFILE || {};
       if (mCl && mCl.goal && mProf.classId) {
-        mGoal = mCl.goal(mProf.classId, M.bacDate ? new Date(M.bacDate).getFullYear() : null);
+        mGoal = mCl.goal(mProf.classId, M.examDate ? new Date(M.examDate).getFullYear() : null);
       }
     } catch (mE) {}
-    html += '<a class="pc-milestone bac" href="index.html"><i class="fas fa-graduation-cap"></i><span>' + mGoal + ' — le grand jour</span><strong>'
-      + fmtDate(M.bacDate) + '</strong></a></section>';
+    html += '<a class="pc-milestone exam" href="index.html"><i class="fas fa-graduation-cap"></i><span>' + mGoal + ' — le grand jour</span><strong>'
+      + fmtDate(M.examDate) + '</strong></a></section>';
 
     /* matières (accès complet conservé) */
     html += '<section class="pc-subjects" id="matieres"><h2 class="pc-h2"><i class="fas fa-book"></i> Toutes les matières</h2>'

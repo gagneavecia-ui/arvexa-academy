@@ -4,7 +4,7 @@
    10 classes proposées à l'inscription (modale custom v8.34, liste
    validée par le propriétaire) :
      Collège    : 6ᵉ, 5ᵉ, 4ᵉ, 3ᵉ (BEPC en fin de cycle)
-     Lycée      : Seconde, Première, Terminale (BAC — séries A / C / D)
+     Lycée      : Seconde, Première, Terminale (examen national en fin de cycle)
      Université : Licence 1 (L1), Licence 2 (L2), Licence 3 (L3)
    + CLASSE LIBRE (« custom ») : l'élève écrit lui-même sa classe réelle
    ou son niveau professionnel dans le champ de saisie de l'inscription.
@@ -65,12 +65,13 @@
     terminale_d: 'lycee'
   };
 
-  // Examen national associé à la classe (null = aucun — plusieurs
+  // Examen national associé à la classe : 'BEPC' (fin de collège) ou
+  // 'EXAM' (examen national de fin de lycée) — null = aucun (plusieurs
   // domaines n'en ont pas).
   var EXAMS = {
     troisieme: 'BEPC',
-    terminale: 'BAC',
-    terminale_d: 'BAC'
+    terminale: 'EXAM',
+    terminale_d: 'EXAM'
   };
 
   // Objectif affiché quand la classe n'a pas d'examen national.
@@ -78,8 +79,8 @@
     sixieme: 'Collège en route',
     cinquieme: 'Collège en route',
     quatrieme: 'BEPC en vue',
-    seconde: 'BAC en vue',
-    premiere: 'BAC en vue',
+    seconde: 'Lycée en route',
+    premiere: 'Lycée en route',
     licence1: 'Réussir ta licence',
     licence2: 'Réussir ta licence',
     licence3: 'Réussir ta licence',
@@ -112,36 +113,36 @@
     domain: function (classId) {
       return DOMAIN[classId] || null;
     },
-    /** Examen national : 'BEPC', 'BAC' ou null (aucun examen national). */
+    /** Examen national : 'BEPC', 'EXAM' (examen national de lycée) ou null. */
     exam: function (classId) {
       return EXAMS[classId] || null;
     },
-    /** ✅ v8.53a — CIBLE adaptative (fini le « site 100 % BAC », demande du
-        propriétaire : « tout ce qui fait référence [au BAC] tu le remplaces
-        par des choses plus intelligentes et adaptées à tous les niveaux et
-        domaines ») : renvoie la cible du parcours de CETTE classe —
-        « le BAC » (Terminale), « le BEPC » (3ᵉ, 4ᵉ en vue), « ta licence »
-        (L1/L2/L3), « ton objectif » (6ᵉ/5ᵉ/classe libre). */
+    /* ✅ v8.80 — CIBLE adaptative multi-niveaux (site du collège à
+       l'université) : renvoie la cible du parcours de CETTE classe —
+       « ton examen national » (Terminale), « le BEPC » (3ᵉ, 4ᵉ en vue),
+       « ta licence » (L1/L2/L3), « ton objectif » (6ᵉ/5ᵉ/classe libre). */
     goalTarget: function (classId) {
       var exam = EXAMS[classId];
-      if (exam) return 'le ' + exam;
+      if (exam === 'EXAM') return 'ton examen national';
+      if (exam === 'BEPC') return 'le BEPC';
       var g = GOALS[classId] || '';
       if (/BEPC/i.test(g)) return 'le BEPC';
-      if (/BAC/i.test(g)) return 'le BAC';
+      if (/lyc/i.test(g)) return 'ton examen national';
       if (/licence/i.test(g)) return 'ta licence';
       return 'ton objectif';
     },
-    /** Objectif affiché : « BEPC 2027 » (legacy avec session), « BAC »,
-        « BAC en vue », « Réussir ta licence », « Ton objectif »… */
+    /* Objectif affiché : « BEPC 2027 », « Examen national 2027 »,
+       « Lycée en route », « Réussir ta licence », « Réussir ton année »… */
     goal: function (classId, year) {
-      if (!classId) return 'Préparer le BAC';
+      if (!classId) return 'Réussir ton année';
       var exam = EXAMS[classId];
+      if (exam === 'EXAM') return year ? 'Examen national ' + year : 'Examen national';
       if (exam) return year ? exam + ' ' + year : exam;
-      return GOALS[classId] || 'Préparer le BAC';
+      return GOALS[classId] || 'Réussir ton année';
     },
     /** ✅ v8.34 — VRAIE classe complète (accueil « Ton parcours », profil) :
         full('terminale', '', 'C') → « Terminale C » ;
-        full('custom', 'Bac Pro comptabilité') → « Bac Pro comptabilité » ;
+        full('custom', 'CAP coiffure') → « CAP coiffure » ;
         full('troisieme') → « Troisième ». */
     full: function (classId, customClass, series) {
       if (classId === 'custom') {

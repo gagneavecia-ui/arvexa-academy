@@ -40,6 +40,7 @@
     { href: 'abonnement.html',   icon: 'fa-crown',          label: 'Mon abonnement' },
     { href: 'notifications.html', icon: 'fa-bell',          label: 'Notifications' },
     { href: 'arv-progress.html', icon: 'fa-graduation-cap', label: 'Résumé' },
+    { href: 'flashcards.html',   icon: 'fa-layer-group',    label: 'Flash Cards' },
     { href: 'marketplace.html',  icon: 'fa-store',          label: 'Marketplace' }
   ];
 

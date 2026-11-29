@@ -21,6 +21,7 @@
   <link rel="icon" href="icon.png" type="image/png">
   <link rel="stylesheet" href="perf.css">
 
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <script src="analytics.js"></script>
@@ -28,8 +29,8 @@
   <script src="arvexa-precache.js" defer></script><!-- ✅ v8.75 — téléchargement complet à la 1ʳᵉ visite : le bureau n'est présenté qu'après -->
 
   <script src="register-fcm-sw.js" defer></script>
-  <script src="bac-date.js"></script>
-  <script src="arvexa-classes.js"></script><!-- ✅ v8.35 — registre des classes pour le héros (BEPC / BAC / objectif) -->
+  <script src="exam-date.js"></script>
+  <script src="arvexa-classes.js"></script><!-- ✅ v8.35 — registre des classes pour le héros (examen national / objectif) -->
 
   <link rel="stylesheet" href="arvexa-ui.css">
   <style>
@@ -952,7 +953,7 @@
     }
 
     /* ============================================================
-       COMPTE À REBOURS BAC — carte héros (tout en haut de l'accueil)
+       COMPTE À REBOURS — carte héros (tout en haut de l'accueil)
        ============================================================ */
     .countdown-card {
       position: relative; overflow: hidden;
@@ -1000,7 +1001,7 @@
     /* ✅ v8.50b — trois points de chargement du héros : visibles uniquement
        le temps que le VRAI niveau choisi soit résolu depuis la copie locale
        (arvexa_session, zéro réseau), puis remplacés par la peinture
-       immédiate du seed / majHeroClasse(). Plus jamais de « BAC 2027 »
+       immédiate du seed / majHeroClasse(). Plus jamais d'objectif figé
        affiché en dur avant le vrai niveau. */
     .hero-dots { display: inline-flex; align-items: center; gap: .22em; vertical-align: middle; }
     .hero-dots i {
@@ -1141,7 +1142,7 @@
     .ps-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .ps-title { display: inline-flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--text-dim, #8A8A7A); }
     .ps-title i { color: var(--accent-bright, #E0B84A); font-size: 11px; }
-    .ps-bac { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: .5px; color: var(--accent-bright, #E0B84A); background: rgba(var(--rgb-soft, 224, 184, 74), .10); border: 1px solid rgba(var(--rgb-soft, 224, 184, 74), .22); padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .ps-exam { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: .5px; color: var(--accent-bright, #E0B84A); background: rgba(var(--rgb-soft, 224, 184, 74), .10); border: 1px solid rgba(var(--rgb-soft, 224, 184, 74), .22); padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
     .ps-phrase { font-size: 13.5px; font-weight: 600; line-height: 1.5; color: var(--text-light, #F5F0E8); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .ps-phrase em { font-style: normal; color: var(--accent-bright, #E0B84A); font-weight: 700; }
     .ps-meta { display: flex; align-items: center; gap: 9px; }
@@ -1155,7 +1156,7 @@
     .ps-cta i { margin-left: auto; color: var(--accent-bright, #E0B84A); flex-shrink: 0; }
     .ps-wrap:active .ps-cta { transform: scale(.985); background: rgba(var(--rgb-soft, 224, 184, 74), .18); }
     /* ✅ v8.53a — carte « Ton parcours » améliorée (demande du propriétaire :
-       « améliore la carte ton parcours vers le bac ») : rangée de stats EN
+       « améliore la carte ton parcours ») : rangée de stats EN
        DUR (temps total · série · sections), chip lacune, traitement premium
        (liseré doré dégradé + halo doux). Le squelette reste fixé à la
        page — parcours.js ne met que les valeurs à jour. */
@@ -1732,6 +1733,7 @@
       <a href="abonnement.html"><i class="fas fa-crown"></i> Mon abonnement</a>
       <a href="notifications.html"><i class="fas fa-bell"></i> Notifications</a>
       <a href="arv-progress.html"><i class="fas fa-graduation-cap"></i> Résumé</a>
+      <a href="flashcards.html"><i class="fas fa-layer-group"></i> Flash Cards</a>
       <a href="marketplace.html"><i class="fas fa-store"></i> Marketplace</a>
       <div class="nav-divider"></div>
       <a href="#" class="avis-link" id="avisLinkSidebar">
@@ -1779,7 +1781,7 @@
       <div id="dynamicContent">
 
         <!-- ============================================================
-             BLOC 0 — COMPTE À REBOURS BAC (héros)
+             BLOC 0 — COMPTE À REBOURS (héros)
              ============================================================ -->
         <section class="countdown-card" aria-labelledby="countdownTitle">
           <div class="hero-date"><i class="fas fa-calendar-day"></i><span id="heroDateText">—</span></div>
@@ -1801,7 +1803,7 @@
         </section>
 
         <!-- ============================================================
-             BLOC 3 — PARCOURS (Modèle A « Ton parcours vers le BAC »)
+             BLOC 3 — PARCOURS (Modèle A « Ton parcours vers la réussite »)
              ✅ v8.51a — CARTE EN DUR (demande du propriétaire : « on va les
              mettre en dur et fixer à la page ») : le squelette complet
              (en-tête, phrase, métrique, action) est ÉCRIT STATIQUEMENT —
@@ -1815,7 +1817,7 @@
           <div class="ps-wrap" id="psWrap">
             <div class="ps-head">
               <span class="ps-title"><i class="fas fa-route"></i> Ton parcours</span>
-              <span class="ps-bac" id="psBac" style="display:none"><i class="fas fa-flag-checkered"></i> <span id="psBacTxt">…</span></span>
+              <span class="ps-exam" id="psExam" style="display:none"><i class="fas fa-flag-checkered"></i> <span id="psExamTxt">…</span></span>
             </div>
             <div class="ps-phrase" id="psPhrase">Ton parcours se prépare…</div>
             <div class="ps-stats">
@@ -1843,10 +1845,10 @@
              ============================================================ -->
         <div class="section-title"><h3>✨ Tes solutions sont ici</h3></div>
         <div class="tools-grid" id="toolsGrid">
-          <a href="quotidien.html" class="tool-card">
-            <div class="icon-badge"><i class="fas fa-bullseye"></i></div>
-            <div class="name">Question du jour</div>
-            <div class="desc">Ta dose quotidienne</div>
+          <a href="flashcards.html" class="tool-card">
+            <div class="icon-badge"><i class="fas fa-layer-group"></i></div>
+            <div class="name">Flash Cards</div>
+            <div class="desc">Tes cartes, extraites de tes cours</div>
           </a>
           <a href="exam.html" class="tool-card">
             <div class="icon-badge"><i class="fas fa-stopwatch"></i></div>
@@ -2081,7 +2083,7 @@
   /* ✅ v8.50a — PROFIL FIGÉ EN LOCAL (zéro Firebase pour la carte) : dès
      l'inscription (register.html), classe/série/classe libre/prénom sont
      écrits dans arvexa_session. Ici ils sont relis AVANT tout le reste pour
-     peindre « BAC 2027 » / « BEPC 2027 » / objectif + le prénom dès la
+     peindre « Examen national 2027 » / « BEPC 2027 » / objectif + le prénom dès la
      première image ; onSnapshot rafraîchit la copie locale en arrière-plan. */
   (function () {
     try {
@@ -2117,7 +2119,7 @@
     /* ✅ v8.50b — PEINTURE IMMÉDIATE DU HÉROS depuis la graine locale :
        remplace les trois points de chargement par le VRAI niveau choisi
        (titre + note « chaque jour compte… ») avant même le module — plus
-       aucun flash « BAC 2027 » pour un élève de 3ᵉ / L1 / classe libre. */
+       aucun flash « Examen national 2027 » pour un élève de 3ᵉ / L1 / classe libre. */
     try {
       var CLs = window.ARVEXA_CLASSES;
       var profS = window.ARVEXA_USER_PROFILE || {};
@@ -2125,9 +2127,9 @@
       var edS = (typeof window.ARVEXA_getExamDate === 'function') ? window.ARVEXA_getExamDate() : null;
       var ctS = document.getElementById('countdownTitle');
       if (ctS && CLs && CLs.goal) ctS.textContent = CLs.goal(cidS, edS ? edS.getFullYear() : null);
-      var estBacS = (CLs ? CLs.exam(cidS) : 'BAC') === 'BAC';
+      var exS = (CLs ? CLs.exam(cidS) : null); var estBacS = !!exS; /* classe à examen national */
       var nnS = document.getElementById('heroNote');
-      if (nnS) nnS.textContent = estBacS ? ' — chaque jour compte vers ton BAC.' : ' — chaque jour compte vers ton objectif.';
+      if (nnS) nnS.textContent = estBacS ? ' — chaque jour compte vers ton examen.' : ' — chaque jour compte vers ton objectif.';
     } catch (eH) {}
   })();
 
@@ -2222,7 +2224,7 @@
 
 
     /* — Héros calé sur la CLASSE de l'élève (✅ v8.35) : titre « BEPC 2027 »
-       / « BAC 2027 » / objectif par domaine, ligne d'info (échéance d'examen
+       / « Examen national 2027 » / objectif par domaine, ligne d'info (échéance d'examen
        ou vraie classe complète), pastille d'état. Le compteur J/H/M/S
        n'existe plus : remplacé partout par l'Objectif du jour. — */
 
@@ -2234,13 +2236,13 @@
 
       var classIdX = profx.classId || 'terminale_d';
 
-      var examX = CLx ? CLx.exam(classIdX) : 'BAC';
+      var examX = CLx ? CLx.exam(classIdX) : null;
 
       var examDtX = (typeof window.ARVEXA_getExamDate === 'function') ? window.ARVEXA_getExamDate() : null;
 
       var ct = $('countdownTitle');
 
-      if (ct) ct.textContent = (CLx && CLx.goal) ? CLx.goal(classIdX, examDtX ? examDtX.getFullYear() : null) : ('BAC ' + (examDtX ? examDtX.getFullYear() : ''));
+      if (ct) ct.textContent = (CLx && CLx.goal) ? CLx.goal(classIdX, examDtX ? examDtX.getFullYear() : null) : ('Examen national ' + (examDtX ? examDtX.getFullYear() : ''));
 
       var cd = $('countdownDate');
 
@@ -2638,7 +2640,7 @@
 
   // ================================================================
   // ✅ v8.50a — FIGE la classe/examen/prénom dans arvexa_session : l'accueil
-  // affiche la vraie carte (BAC 2027 / BEPC 2027 / objectif) sans aucun appel
+  // affiche la vraie carte (Examen national 2027 / BEPC 2027 / objectif) sans aucun appel
   // Firebase. Le snapshot Firestore rafraîchit cette copie locale.
   function freezeExamInfoToSession(data) {
     try {
@@ -2876,8 +2878,8 @@
   // ================================================================
   // HÉROS PAR CLASSE (✅ v8.36)
   // Le titre suit la vraie classe de l'élève via ARVEXA_CLASSES :
-  // « BEPC 2027 » (3ᵉ), « BAC 2027 » (Terminale), « Collège en route »,
-  // « BAC en vue », « Réussir ta licence », « Ton objectif » (classe
+  // « BEPC 2027 » (3ᵉ), « Examen national 2027 » (Terminale), « Collège en route »,
+  // « Lycée en route », « Réussir ta licence », « Ton objectif » (classe
   // libre) ; ligne d'info = échéance d'examen ou classe complète.
   // PAS de compteur J/H/M/S et PAS d'« objectif du jour » dans le héros
   // (demande propriétaire) ; ✅ v8.50a : la carte « Question du jour » qui
@@ -2888,7 +2890,7 @@
       const CL = window.ARVEXA_CLASSES;
       const prof = window.ARVEXA_USER_PROFILE || {};
       const classId = prof.classId || 'terminale_d';
-      const exam = CL ? CL.exam(classId) : 'BAC';
+      const exam = CL ? CL.exam(classId) : null;
       const examDt = (typeof window.ARVEXA_getExamDate === 'function') ? window.ARVEXA_getExamDate() : null;
       const ct = document.getElementById('countdownTitle');
       if (ct && CL) ct.textContent = CL.goal(classId, examDt ? examDt.getFullYear() : null);
@@ -2919,13 +2921,13 @@
       }
       // ✅ v8.50b — note « chaque jour compte… » peinte SANS condition :
       // avec les trois points de chargement initiaux, l'ancienne garde
-      // /ton BAC/i ne matchait plus rien (textContent vide) et la note
-      // serait restée sur les points pour les classes BAC.
+      // le test ne matchait plus rien (textContent vide) et la note
+      // serait restée sur les points pour les classes à examen.
       const estBac = classId === 'terminale' || classId === 'terminale_d';
       const note = document.querySelector('.cd-hero-note');
-      if (note) note.textContent = estBac ? ' — chaque jour compte vers ton BAC.' : ' — chaque jour compte vers ton objectif.';
+      if (note) note.textContent = estBac ? ' — chaque jour compte vers ton examen.' : ' — chaque jour compte vers ton objectif.';
       const q = document.getElementById('heroQuoteText');
-      if (q && /ton BAC/i.test(q.textContent)) q.textContent = '« Chaque jour compte vers ton objectif. »';
+      if (q && /ton examen|ton BAC/i.test(q.textContent)) q.textContent = '« Chaque jour compte vers ton objectif. »';
     } catch (e) { /* silencieux : le héros doit toujours s'afficher */ }
   }
 
@@ -4302,7 +4304,7 @@
     if (authGraceTimer) { clearTimeout(authGraceTimer); authGraceTimer = null; }
   });
 
-  console.log('🚀 ARVEXA School — Accueil : compte à rebours BAC en ouverture');
+  console.log('🚀 ARVEXA School — Accueil : compte à rebours en ouverture');
   </script>
 <script src="arvexa-streak.js" defer></script>
 <script src="parcours.js" defer></script>

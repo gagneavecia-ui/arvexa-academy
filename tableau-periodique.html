@@ -22,6 +22,7 @@
   <link rel="icon" href="icon.png" type="image/png">
   <link rel="stylesheet" href="perf.css">
   
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <script src="analytics.js"></script>
@@ -96,14 +97,14 @@
       font-family:'Inter',sans-serif;outline:none;transition:var(--transition)}
     .search-input::placeholder{color:var(--text-muted)}
     .search-input:focus{border-color:rgba(184,134,11,.2)}
-    .bac-toggle{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;
+    .exam-toggle{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;
       border:1px solid rgba(var(--rgb-soft), .06);background:var(--bg-card);backdrop-filter:blur(10px);
       color:var(--text-dim);font-size:12px;font-weight:600;cursor:pointer;transition:var(--transition);
       /* ✅ v8.22 — nowrap retiré : revient à la ligne si le libellé est long */
       white-space:normal;font-family:'Inter',sans-serif;max-width:100%}
-    .bac-toggle:hover{border-color:rgba(184,134,11,.14)}
-    .bac-toggle.active{background:rgba(184,134,11,.1);color:var(--accent-bright);border-color:rgba(184,134,11,.15)}
-    .bac-toggle i{font-size:12px}
+    .exam-toggle:hover{border-color:rgba(184,134,11,.14)}
+    .exam-toggle.active{background:rgba(184,134,11,.1);color:var(--accent-bright);border-color:rgba(184,134,11,.15)}
+    .exam-toggle i{font-size:12px}
 
     /* LEGEND */
     .legend-row{display:flex;flex-wrap:wrap;gap:6px 12px;padding:4px 0}
@@ -133,8 +134,8 @@
       text-align:center;overflow:hidden}
     .el:hover{transform:scale(1.12);z-index:10;box-shadow:0 4px 20px rgba(0,0,0,.5);border-color:rgba(var(--rgb-soft), .15)}
     .el:active{transform:scale(1.05)}
-    .el.bac-mode-dim{opacity:.15;pointer-events:none;filter:grayscale(1)}
-    .el.bac-highlight{box-shadow:0 0 0 2px var(--accent-bright),0 0 12px rgba(184,134,11,.3)}
+    .el.exam-mode-dim{opacity:.15;pointer-events:none;filter:grayscale(1)}
+    .el.exam-highlight{box-shadow:0 0 0 2px var(--accent-bright),0 0 12px rgba(184,134,11,.3)}
     .el.search-hidden{opacity:0;pointer-events:none;transform:scale(.8);max-height:0;padding:0;margin:0;overflow:hidden}
     .el .el-z{font-size:8px;opacity:.7;line-height:1}
     .el .el-sym{font-size:15px;font-weight:700;line-height:1.3;font-family:'Playfair Display',serif}
@@ -271,7 +272,7 @@
       .el .el-z{font-size:7px}
       .el .el-masse{display:none}
       .search-row{flex-direction:column;gap:6px}
-      .bac-toggle{width:100%;justify-content:center}
+      .exam-toggle{width:100%;justify-content:center}
       .detail-header{padding:16px 36px 12px 0}
       .detail-big-sym{width:52px;height:52px;font-size:24px}
       .detail-nom{font-size:18px}
@@ -450,13 +451,13 @@
   </header>
 
   <main class="container">
-    <!-- SEARCH + BAC MODE -->
+    <!-- SEARCH + MODE EXAMEN -->
     <div class="search-row">
       <div class="search-wrap">
         <i class="fas fa-search"></i>
         <input type="text" class="search-input" id="searchInput" placeholder="Rechercher un élément...">
       </div>
-      <button class="bac-toggle" id="bacToggle">
+      <button class="exam-toggle" id="bacToggle">
         <i class="fas fa-star"></i> Mode examen
       </button>
     </div>
@@ -753,7 +754,7 @@ const ETAT_LABELS = { solide: 'Solide', liquide: 'Liquide', gaz: 'Gaz' };
 // ================================================================
 // ÉTAT
 // ================================================================
-let bacMode = false;
+let examMode = false;
 let currentEl = null;
 let activeCatFilter = null;
 let currentUid = null;
@@ -780,7 +781,7 @@ const bacToggle = document.getElementById('bacToggle');
 function renderTable() {
   let html = '<div class="la-ac-label">57-71</div><div class="la-ac-label">89-103</div>';
   ELEMENTS.forEach((el) => {
-    html += `<div class="el" data-cat="${el.c}" data-z="${el.z}" data-bac="${el.b}"
+    html += `<div class="el" data-cat="${el.c}" data-z="${el.z}" data-exam="${el.b}"
       style="grid-column:${el.gc};grid-row:${el.gr}"
       onclick="window.openDetail(${el.z})">
       <span class="el-z">${el.z}</span>
@@ -813,18 +814,18 @@ searchInput.addEventListener('input', function() {
 });
 
 // ================================================================
-// BAC MODE
+// MODE EXAMEN
 // ================================================================
 bacToggle.addEventListener('click', () => {
-  bacMode = !bacMode;
-  bacToggle.classList.toggle('active', bacMode);
+  examMode = !examMode;
+  bacToggle.classList.toggle('active', examMode);
   document.querySelectorAll('.el').forEach(cell => {
-    const isBac = cell.dataset.bac === 'true';
-    cell.classList.toggle('bac-mode-dim', bacMode && !isBac);
-    cell.classList.toggle('bac-highlight', bacMode && isBac);
+    const isExam = cell.dataset.exam === 'true';
+    cell.classList.toggle('exam-mode-dim', examMode && !isExam);
+    cell.classList.toggle('exam-highlight', examMode && isExam);
   });
   document.querySelectorAll('.legend-item').forEach(item => {
-    item.classList.toggle('dimmed', bacMode);
+    item.classList.toggle('dimmed', examMode);
   });
 });
 

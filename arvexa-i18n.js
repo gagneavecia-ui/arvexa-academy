@@ -13,7 +13,7 @@
    « fr » le DOM reste intact ; en mode « en » les textes traduits
    conservent leur original (__arvexaOrig) pour un retour FR fidèle.
    Le contenu pédagogique (cours, chapitres) et le texte légal restent
-   en français : le site sert l'Afrique francophone (BAC francophone).
+   en français : le site sert l'Afrique francophone (collège → université).
    ═══════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -140,10 +140,8 @@
     "Connecte-toi pour réclamer": "Sign in to claim",
     "Vérification…": "Checking…",
     "⏰ Ta question du jour t'attend — 90 s pour garder ta série 🔥": "⏰ Your daily question is waiting — 90 s to keep your streak 🔥",
-    "Ton tableau de bord du jour : question du jour, cours à continuer, série 🔥, compte à rebours BAC et pronostic honnête.": "Your daily dashboard: daily question, next lesson, streak 🔥, BAC countdown and an honest forecast.",
     "Ouvrir ma journée": "Open my day",
     "Aujourd'hui": "Today",
-    "avant le BAC": "until the BAC",
     "date indicative": "indicative date",
     "Voir mon parcours": "See my journey",
     "Tes matières": "Your subjects",
@@ -345,7 +343,6 @@
     "reconnecter": "log in again",
     "pour accéder à ton compte.": "to access your account.",
     "Tu es banni": "You are banned",
-    "Tu es à un clic de commencer ton parcours vers la réussite au BAC.": "You are one click away from starting your journey to BAC success.",
     "Rejoins les étudiants qui réussissent": "Join the students who succeed",
 
     /* ── Réseau & hors ligne ── */
@@ -518,13 +515,11 @@
     "Filtrer les chapitres": "Filter chapters",
 
     /* ── Accueil ── */
-    "⏳ Compte à rebours BAC": "⏳ BAC countdown",
     "🌿 Conseil du jour": "🌿 Tip of the day",
     "Conseil du jour": "Tip of the day",
     "Chargement du conseil…": "Loading the tip…",
     "Commencer l'aventure": "Start the journey",
     "Commencer un test": "Start a test",
-    "Préparation du BAC": "BAC preparation",
     "Une plateforme éducative": "An educational platform",
     "Plateforme éducative panafricaine": "Pan-African learning platform",
     "Une aide intelligente": "Smart assistance",
@@ -538,12 +533,9 @@
     "Garder ton": "Keep your",
     "Ton arsenal complet pour réussir le": "Your complete arsenal to ace the",
     "Ta progression en un coup d’œil": "Your progress at a glance",
-    "Rejoins la communauté des élèves qui préparent leur BAC avec méthode et sérénité.": "Join the community of students preparing for their BAC with method and peace of mind.",
     "Trois étapes pour": "Three steps to",
     "Quatre familles d’outils,": "Four families of tools,",
     "La démarche s’articule autour de trois idées :": "The approach is built around three ideas:",
-    "« Chaque jour compte vers ton BAC. »": "“Every day counts toward your BAC.”",
-    "— chaque jour compte vers ton BAC.": "— every day counts toward your BAC.",
     "« Chaque jour compte vers ton objectif. »": "“Every day counts toward your goal.”",
     "— chaque jour compte vers ton objectif.": "— every day counts toward your goal.",
     "Pour réviser mieux": "To revise smarter",
@@ -618,7 +610,6 @@
     "Préparation de l'affichage": "Preparing the display",
     "Ton test est prêt": "Your test is ready",
     "Générer mon test": "Generate my test",
-    "Prépare ton test dans les conditions du BAC.": "Prepare for your test under real BAC conditions.",
     "Révise comme le jour J": "Revise like exam day",
     "pour simuler les conditions réelles": "to simulate real conditions",
     "Choisis tes paramètres. Le serveur générera deux sujets de niveaux progressifs :": "Choose your settings. The server will generate two papers of increasing difficulty:",
@@ -833,7 +824,6 @@
     "Consolidation": "Consolidation",
     "Défi final": "Final challenge",
     "📊 Vue d’ensemble": "📊 Overview",
-    "Niveau BAC": "BAC level",
     "Astuce : révise la fiche, puis tente les 3 étoiles.": "Tip: review the sheet, then go for the 3 stars.",
     "Chapitres lus": "Chapters read",
     "chapitres lus": "chapters read",
@@ -1004,7 +994,6 @@
     "Résultats scolaires, quels qu'ils soient": "Academic results, of any kind",
     "Si tu n'acceptes pas ces conditions, tu dois cesser immédiatement d'utiliser nos services.": "If you do not accept these terms, you must immediately stop using our services.",
     "— Anonymisés après 12 mois ": "— Anonymized after 12 months",
-    "ARVEXA School — Prépare ton BAC, construis ton avenir": "ARVEXA School — Prepare your BAC, build your future",
     "ARVEXA School — Hors ligne": "ARVEXA School — Offline",
     "Page introuvable | ARVEXA School": "Page not found | ARVEXA School",
     "ARVEXA | Planificateur Premium": "ARVEXA | Premium Planner",
@@ -1013,7 +1002,6 @@
     "© 2026 ARVEXA School — Tous droits réservés": "© 2026 ARVEXA School — All rights reserved",
     "© 2026 ARVEXA School — Tous droits réservés •": "© 2026 ARVEXA School — All rights reserved •",
     "© 2026 ARVEXA School — Tous droits réservés.": "© 2026 ARVEXA School — All rights reserved.",
-    "— Préparation BAC": "— BAC preparation",
     "— ARVEXA School": "— ARVEXA School",
 
 
@@ -1048,7 +1036,6 @@
     "travailler régulièrement": "working regularly",
     "Préparer les évaluations": "Prepare for assessments",
     "Crée ton compte pour découvrir les outils d’ARVEXA School et commencer à organiser tes révisions dès aujourd’hui.": "Create your account to discover ARVEXA School's tools and start organizing your revisions today.",
-    "Retrouve ton espace personnel et continue ta préparation pour le BAC.": "Find your personal space and continue preparing for the BAC.",
     "structurés par matière et par chapitre": "organized by subject and by chapter",
     "pour s'entraîner": "to practice",
     ": calculatrice, formulaire, tableau périodique": ": calculator, formula sheets, periodic table",
@@ -1103,7 +1090,6 @@
     "Ces conditions s'appliquent à tous les utilisateurs, qu'ils soient en compte gratuit ou Premium.": "These terms apply to all users, whether on a free or Premium account.",
     "ARVEXA School est une": "ARVEXA School is a",
     "plateforme éducative": "educational platform",
-    "conçue pour aider les élèves de Terminale à préparer leur BAC.": "designed to help Terminale students prepare for their BAC.",
     "Fournir des informations": "Provide",
     "exactes et à jour": "accurate and up-to-date information",
     "informer immédiatement": "notify immediately",
@@ -1195,11 +1181,9 @@
 
     /* ── Descriptions outils ── */
     "Ajoute tes cours (texte, photo ou voix). ARVEXA organise automatiquement tes révisions et détecte tes lacunes.": "Add your lessons (text, photo or voice). ARVEXA automatically organizes your revisions and detects your gaps.",
-    "Simule les conditions réelles du BAC. Sujets complets, chronomètre, correction détaillée par question.": "Simulate real BAC conditions. Full papers, timer, detailed correction for each question.",
     "Défi mathématique chronométré. Entraîne ton cerveau, gravis les niveaux et décroche les 33 étoiles.": "Timed math challenge. Train your brain, climb the levels and grab the 33 stars.",
     "Toutes les formules de maths, physique, chimie et SVT. Recherche rapide, favoris et explications.": "All the formulas of maths, physics, chemistry and biology. Quick search, favorites and explanations.",
     "Toutes les fonctions : trigo, log, puissances, constantes et conversions d'unités. Mode DEG / RAD.": "All the functions: trig, log, powers, constants and unit conversions. DEG / RAD mode.",
-    "Les 118 éléments avec masse molaire, configuration électronique et un mode BAC pour réviser les essentiels.": "The 118 elements with molar mass, electron configuration and a BAC mode to revise the essentials.",
     "Organise tes révisions semaine par semaine et suis tes objectifs jusqu'au jour de l'examen.": "Organize your revisions week by week and follow your goals until exam day.",
 
     /* ── Planificateur & calculatrice ── */
@@ -1286,14 +1270,10 @@
 
     /* ── Paragraphes longs (auth-choice, outils, abonnement, léger) ── */
     "La plateforme": "The platform",
-    ", qui préparent un BAC exigeant. La plateforme met à leur disposition des cours structurés, des fiches et des exercices adaptés aux matières scientifiques et à l’organisation du travail personnel.": ", who are preparing for a demanding BAC. The platform provides them with structured lessons, sheets and exercises suited to the science subjects and to organizing personal work.",
     ", revoir les notions difficiles, s’entraîner et préparer sereinement les évaluations. Les élèves d’autres séries, classes ou systèmes scolaires sont également les bienvenus.": ", review difficult notions, practice and calmly prepare for assessments. Students from other tracks, classes or school systems are also welcome.",
     ". Tu pourras en régénérer un nouveau plus tard, mais avec de nouveaux crédits.": ". You will be able to generate a new one later, but with new credits.",
     "ARVEXA School est un outil de soutien. Nous ne garantissons pas la réussite à l'examen, celle-ci dépendant de ton travail personnel.": "ARVEXA School is a support tool. We do not guarantee exam success, as it depends on your personal work.",
-    "ARVEXA School réunit cours, exercices, fiches de révision et outils de suivi dans un espace pensé pour les élèves qui préparent leur BAC — avec une attention particulière portée à la Terminale D.": "ARVEXA School brings together lessons, exercises, revision sheets and tracking tools in a space designed for students preparing their BAC — with special attention given to Terminale D.",
-    "Accède à tous les chapitres, exercices et corrections pour préparer ton BAC en toute confiance !": "Access all the chapters, exercises and corrections to prepare for your BAC with confidence!",
     "Accède à tous les chapitres, exercices, corrections et plus de fonctionnalités avec Premium.": "Access all the chapters, exercises, corrections and more features with Premium.",
-    "Analyse intelligente de tes examens par IA. Priorités, sessions détaillées, objectifs concrets. Un vrai copilote pour ton BAC.": "Smart AI analysis of your exams. Priorities, detailed sessions, concrete goals. A true co-pilot for your BAC.",
     "Ces services respectent des normes strictes de protection des données et ne peuvent pas utiliser tes informations à d'autres fins.": "These services follow strict data protection standards and cannot use your information for other purposes.",
     "Cette page teste si le tutoriel est correctement installé. Ouvre-la sur ton téléphone, puis fais une capture d'écran ou copie les résultats.": "This page checks that the tutorial is properly installed. Open it on your phone, then take a screenshot or copy the results.",
     "Chaque outil répond à un moment précis du travail personnel : comprendre, s’entraîner, être aidé, puis mesurer ses progrès.": "Each tool answers a specific moment of personal work: understand, practice, get help, then measure your progress.",
@@ -1303,7 +1283,6 @@
     "La plateforme rassemble les supports utiles au quotidien — cours, fiches, exercices, outils de suivi — dans un environnement unique, pour éviter de disperser son attention entre plusieurs sources.": "The platform gathers the materials useful every day — lessons, sheets, exercises, tracking tools — in a single environment, so your attention is not scattered across several sources.",
     "La progression s’observe dans le temps : chapitres travaillés, exercices réalisés, matières plus ou moins maîtrisées. Ce suivi aide à identifier les points à retravailler en priorité.": "Progress shows over time: chapters worked on, exercises completed, subjects more or less mastered. This tracking helps identify the points to work on first.",
     "Les cours et les fiches de révision rassemblent les notions essentielles de chaque chapitre. Ils servent à revoir une leçon, à préparer une interrogation ou à retrouver rapidement une définition avant un devoir.": "The lessons and revision sheets gather the essential notions of each chapter. They help you review a lesson, prepare for a test or quickly find a definition before homework.",
-    "Les exercices permettent de mettre en application ce qui a été appris et de se préparer aux interrogations, aux devoirs et aux épreuves du BAC.": "The exercises let you put into practice what you have learned and get ready for tests, homework and the BAC exams.",
     "Les formules essentielles de chaque chapitre, réunies dans un seul endroit. Cherche une notion, révise, puis lance le quiz.": "The essential formulas of each chapter, gathered in one place. Search a notion, revise, then start the quiz.",
     "Outils intelligents, calculateurs, fiches de révision et assistants IA. Tout est réuni ici pour t'accompagner du premier jour jusqu'à l'examen.": "Smart tools, calculators, revision sheets and AI assistants. Everything is gathered here to support you from day one to the exam.",
     "Passe à Premium pour débloquer tous les chapitres, exercices et corrections de cette matière.": "Go Premium to unlock all the chapters, exercises and corrections of this subject.",
@@ -1321,11 +1300,8 @@
 
     /* ── Tutoriel & modale Premium ── */
     "Suivant →": "Next →",
-    "Le temps qu'il reste avant le BAC, jour après jour. Reviens chaque jour pour garder le cap !": "The time left before the BAC, day after day. Come back every day to stay on track!",
     "Ton carnet intelligent. Ajoute tes cours, l'IA les analyse et te dit exactement quoi réviser. Ton meilleur allié pour progresser.": "Your smart notebook. Add your lessons, the AI analyzes them and tells you exactly what to revise. Your best ally to progress.",
     "ARV-Assistant, MathMind, Planificateur… Tout ton arsenal t'attend dans la page Outils. ARV est ton tuteur IA, il te connaît déjà.": "ARV-Assistant, MathMind, Planner… Your whole arsenal is waiting in the Tools page. ARV is your AI tutor, it already knows you.",
-    "Tu connais maintenant l'essentiel. Explore tes matières, lance ton premier test et bonne réussite pour ton BAC !": "You now know the essentials. Explore your subjects, start your first test and good luck with your BAC!",
-    "Faisons un tour en 1 minute. Tu vas découvrir comment réviser efficacement et décrocher ton BAC.": "A 1-minute tour. You are about to discover how to revise efficiently and nail your BAC.",
     "👤 Ton profil": "👤 Your profile",
     "Ton profil, ton abonnement, tes préférences. La cloche 🔔 à côté, ce sont tes notifications.": "Your profile, your subscription, your preferences. The 🔔 bell next to it is your notifications.",
     "🧰 Tous tes outils": "🧰 All your tools",
@@ -1351,7 +1327,6 @@
     "Ton prénom": "Your first name",
     "Dis-nous ce que tu penses d'ARVEXA School, ce qui te plaît, ce qu'on pourrait améliorer...": "Tell us what you think of ARVEXA School, what you like, what could be improved...",
     "Afficher le mot de passe": "Show password",
-    "Aperçu illustratif de l'interface ARVEXA School : compte à rebours BAC, progression et matières": "Illustrative preview of the ARVEXA School interface: BAC countdown, progress and subjects",
     "Aperçu illustratif d’un exercice": "Illustrative exercise preview",
     "Aperçu illustratif d’une fiche de révision": "Illustrative revision sheet preview",
     "Les trois piliers de la démarche ARVEXA School": "The three pillars of the ARVEXA School approach",
@@ -1570,7 +1545,6 @@
     "Tout lire": "Read all",
     "Pas de": "No",
     "introuvable": "not found",
-    "Mode BAC": "BAC mode",
     "Que faire maintenant ?": "What to do now?",
     "ARVEXA — Diagnostic": "ARVEXA — Diagnostics",
     "🔍 Diagnostic ARVEXA": "🔍 ARVEXA diagnostics",
@@ -1624,7 +1598,6 @@
     "Proverbe africain": "African proverb",
     /* ── v8.31 — Inscription guidée en 5 étapes (register.html) ── */
     "Inscription en 5 étapes": "Sign-up in 5 steps",
-    "Rejoins les élèves qui révisent avec méthode, de la 3ᵉ jusqu'au BAC.": "Join the students who revise with method, from Grade 9 to the BAC.",
     "Étape 1 — Identité": "Step 1 — Identity",
     "Étape 2 — Compte": "Step 2 — Account",
     "Étape 3 — Classe": "Step 3 — Class",
@@ -1654,10 +1627,6 @@
     "Licence 3": "Year 3 (L3)",
     "Choisis ta classe pour continuer.": "Choose your class to continue.",
     "Objectif : BEPC — ton examen national de fin de 3ᵉ. On prépare chaque matière avec toi.": "Goal: BEPC — your national exam at the end of Grade 9. We prepare every subject with you.",
-    "Pas d'examen national cette année : tu poses des bases solides et tu prends de l'avance sur le BAC.": "No national exam this year: you build strong foundations and get ahead on the BAC.",
-    "Pas d'examen national cette année : tu prends de l'avance pour aborder le BAC sereinement.": "No national exam this year: you get ahead to approach the BAC with confidence.",
-    "Objectif : BAC — choisis ta série ci-dessous pour un accompagnement adapté.": "Goal: BAC — choose your stream below for tailored support.",
-    "Série du BAC": "BAC stream",
     "Lettres": "Literature",
     "Sciences maths": "Maths",
     "Sciences exp": "Sciences",
@@ -1675,11 +1644,9 @@
     "Temps restant avant l'examen": "Time left before your exam",
     "Choisis ta session d'examen": "Choose your exam session",
     "Choisis ta session d'examen pour continuer.": "Choose your exam session to continue.",
-    "Objectif : BAC — choisis ta série et ta session ci-dessous pour un accompagnement adapté.": "Goal: BAC — choose your stream and exam session below for tailored support.",
     "Quand passes-tu ton examen ?": "When do you take your exam?",
     "Rechercher un pays…": "Search a country…",
     "Aucun pays trouvé": "No country found",
-    "BAC en vue": "BAC ahead",
 
     /* ── Marketplace (v8.61a — page traduite à la demande du propriétaire) ── */
     "Marketplace": "Marketplace",
