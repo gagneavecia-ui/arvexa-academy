@@ -319,7 +319,9 @@ export default async function handler(req, res) {
         })
       });
       const tokJson2 = await tokRes2.json().catch(() => ({}));
-      if (!tokJson2.access_token) throw new Error('oauth token: ' + JSON.stringify(tokJson2).slice(0, 200));
+      if (!tokJson2.access_token) {
+        throw new Error('oauth token (status ' + tokRes2.status + ', clés: ' + Object.keys(tokJson2).join(',') + ', err: ' + String(tokJson2.error || 'aucune') + ', desc: ' + String(tokJson2.error_description || '').slice(0, 160) + ')');
+      }
       const H2 = { Authorization: 'Bearer ' + tokJson2.access_token };
       const PID2 = sar2.project_id;
       const relRes2 = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID2}/releases/cloud.firestore`, { headers: H2 });
