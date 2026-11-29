@@ -639,8 +639,9 @@ function paintProfileInstant() {
     }
   } catch (e) {}
   try {
-    docSWR(doc(db, 'users', state.user.uid), (d) => {
-      if (!d) return;
+    /* ✅ v8.84-fix2 — docSWR passe un DocumentSnapshot : extraire .data(). */
+    docSWR(doc(db, 'users', state.user.uid), (snap) => {
+      const d = (snap && typeof snap.data === 'function') ? (snap.data() || {}) : (snap || {});
       try { localStorage.setItem('arv_user_cache_' + state.user.uid, JSON.stringify({ aiCreditsExam: d.aiCreditsExam || 0, aiCredits: d.aiCredits || 0, premium: d.premium === true })); } catch (e) {}
       paintCredits(d);
     });
