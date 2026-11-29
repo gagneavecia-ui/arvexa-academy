@@ -56,56 +56,65 @@
     }
 
     /* ===== HEADER — UNIFIÉ v8.62a (menu ☰ + titre + actions ↻, modèle abonnement) ===== */
+/* ═══ v8.87 — BARRE DU HAUT UNIFORME (réplique exacte de la page Résumé) ═══
+   Structure : menu ☰ + retour (caché) + séparateur + titre (emoji Playfair)
+   à gauche ; badge Premium XOR compteur + ↻ rond à droite. Mêmes mesures :
+   boutons 36px, titre 15px, pastille 7×12px, flou 12px. */
     .header {
-      position: sticky; top: 0; z-index: 100;
+      position: sticky; top: 0; flex-shrink: 0; z-index: 50;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+      padding: calc(10px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px 10px;
       background: rgba(10, 10, 10, 0.92);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(224,184,74,.10);
-      min-height: 60px;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(184, 134, 11, 0.06);
+      min-height: 64px;
     }
-
-    .header .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-
-    .header .menu-toggle {
-      width: 38px; height: 38px; border-radius: 10px;
+    html[data-theme="light"] .header { background: rgba(255,255,255,.94); border-bottom: 1px solid rgba(184,134,11,.14); }
+    .header .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .header .menu-toggle, .header .back-btn {
       display: flex; align-items: center; justify-content: center;
-      background: transparent; color: var(--text-dim);
-      border: 1px solid rgba(255,255,255,0.06);
-      font-size: 15px; flex-shrink: 0; transition: all .18s ease;
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.05); background: transparent;
+      color: var(--text-dim); transition: all .18s ease; font-size: 14px; cursor: pointer;
     }
-
-    .header .menu-toggle:hover {
-      border-color: rgba(224,184,74,.30); color: var(--accent-bright);
-      background: rgba(224,184,74,.05);
-    }
-
-    .header .header-divider { width: 1px; height: 20px; background: rgba(255,255,255,0.08); flex-shrink: 0; }
-
+    .header .menu-toggle:hover, .header .back-btn:hover { border-color: rgba(184, 134, 11, 0.14); color: var(--text-light); }
+    .header .back-btn.hidden { display: none; }
+    .header .header-divider { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.08); flex-shrink: 0; }
     .header .page-title {
-      font-family: 'Playfair Display', serif;
-      font-size: clamp(14px, 1.8vw, 16px); font-weight: 700; letter-spacing: -.01em;
-      color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      min-width: 0; margin: 0;
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'Playfair Display', serif; font-size: 15px; font-weight: 700;
+      color: var(--text-light); letter-spacing: -0.01em;
+      min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0;
     }
-
-    .header .page-title i { color: var(--accent-bright); margin-right: 6px; font-size: 13px; }
-
-    .header .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-
-    .header .header-actions button {
-      width: 38px; height: 38px; border-radius: 10px;
+    .header .page-title .emoji { font-size: 16px; }
+    .header .page-title i { color: var(--accent-bright); font-size: 14px; }
+    .header .header-right, .header .header-actions {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 1; min-width: 0;
+    }
+    .header .premium-badge {
+      display: none; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(224, 184, 74, 0.15), rgba(184, 134, 11, 0.08));
+      border: 1px solid rgba(224, 184, 74, 0.3);
+      color: var(--accent-bright); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .header .premium-badge.show, .header .premium-badge.visible { display: flex; }
+    .header .credits-chip {
+      display: none; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; flex-shrink: 0;
+      border: 1px solid rgba(224, 184, 74, 0.32);
+      background: linear-gradient(135deg, rgba(184, 134, 11, 0.16), rgba(184, 134, 11, 0.05));
+      color: var(--accent-bright); font-size: 12px; font-weight: 800; text-decoration: none;
+      transition: all .18s ease; cursor: pointer;
+    }
+    .header .credits-chip.show { display: flex; }
+    .header .credits-chip:hover { border-color: rgba(224, 184, 74, 0.55); background: rgba(184, 134, 11, 0.14); }
+    .header .credits-chip.zero { border-color: rgba(192, 57, 43, 0.45); background: rgba(192, 57, 43, 0.10); color: #E8A09A; }
+    .header .icon-btn {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; cursor: pointer;
+      border: none; background: rgba(255, 255, 255, 0.04);
+      color: var(--text-dim); transition: all .18s ease; font-size: 15px;
       display: flex; align-items: center; justify-content: center;
-      background: transparent; color: var(--text-dim);
-      border: 1px solid rgba(255,255,255,0.06);
-      font-size: 14px; transition: all .18s ease;
     }
-
-    .header .header-actions button:hover {
-      border-color: rgba(224,184,74,.30); color: var(--accent-bright);
-      background: rgba(224,184,74,.05);
-    }
+    .header .icon-btn:hover { color: var(--text-light); background: rgba(255, 255, 255, 0.07); }
 
     .credits-chip {
       display: flex; align-items: center; gap: 6px;
@@ -877,20 +886,32 @@
 </script>
 
   <header class="header">
-    <div class="header-left">
-      <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="arvxSidebar">
-        <i class="fas fa-bars"></i>
-      </button>
-      <span class="header-divider" aria-hidden="true"></span>
-      <h1 class="page-title"><i class="fas fa-store"></i> Marketplace</h1>
-    </div>
-    <div class="header-actions">
-      <div class="credits-chip" id="creditsChip">⚡ <span id="creditsChipValue">—</span></div>
-      <button id="refreshBtn" aria-label="Rafraîchir" title="Rafraîchir">
-        <i class="fas fa-sync-alt"></i>
-      </button>
-    </div>
-  </header>
+      <div class="header-left">
+        <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="arvxSidebar">
+          <i class="fas fa-bars"></i>
+        </button>
+        <button class="back-btn hidden" id="backBtn" aria-label="Retour">
+          <i class="fas fa-arrow-left"></i>
+        </button>
+        <span class="header-divider" aria-hidden="true"></span>
+        <h1 class="page-title" id="pageTitle">
+          <span class="emoji">🛍️</span>
+          <span>Marketplace</span>
+        </h1>
+      </div>
+      <div class="header-right">
+        <div class="premium-badge" id="premiumBadge">
+          <i class="fas fa-crown"></i>
+          <span>Premium</span>
+        </div>
+        <a href="marketplace.html" class="credits-chip" id="creditsChip" title="Tes requêtes restantes — recharge ici même en un geste">
+          <i class="fas fa-bolt"></i> <span id="creditsChipValue">–</span>
+        </a>
+        <button class="icon-btn" id="refreshBtn" title="Rafraîchir" aria-label="Rafraîchir">
+          <i class="fas fa-rotate"></i>
+        </button>
+      </div>
+    </header>
 
   <div class="container">
 
@@ -1281,8 +1302,22 @@
     const premium = isPremiumData(data);
 
     const chipEl = $('creditsChip');
-    $('creditsChipValue').textContent = premium ? '∞' : String(total);
-    if (chipEl) chipEl.classList.toggle('premium', premium);
+    /* ✅ v8.87 — RÈGLE XOR DU SITE DANS LA BARRE DU HAUT : Premium → SEUL le
+       badge doré (pas de compteur, pas de ∞ empilé) ; élève non-premium →
+       SEUL le compteur de requêtes restantes. Les compteurs détaillés de la
+       carte solde (plus bas) restent inchangés. */
+    const badgeEl = $('premiumBadge');
+    if (premium) {
+      if (chipEl) chipEl.classList.remove('show', 'premium', 'zero');
+      if (badgeEl) badgeEl.classList.add('show');
+    } else {
+      if (badgeEl) badgeEl.classList.remove('show');
+      if (chipEl) {
+        $('creditsChipValue').textContent = String(total);
+        chipEl.classList.add('show');
+        chipEl.classList.toggle('zero', total <= 0);
+      }
+    }
     $('cntResume').textContent = premium ? '∞' : String(resume);
     $('cntExam').textContent = premium ? '∞' : String(exam);
     $('cntFlash').textContent = premium ? '∞' : String(flash);

@@ -83,29 +83,65 @@ html[data-theme="light"] .arv-boot-label{color:rgba(80,72,52,.8)}
 @media (prefers-reduced-motion:reduce){.arv-boot-ring,.arv-boot-ring::after{animation-duration:1.8s}}
 
 /* ── Barre du haut (identique au Résumé) ── */
-.header { position: sticky; top: 0; flex-shrink: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: calc(10px + var(--safe-top)) 16px 10px;
-  background: rgba(10, 10, 10, 0.82); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-html[data-theme="light"] .header { background: rgba(250, 248, 240, 0.85); border-bottom-color: rgba(0,0,0,0.06); }
-.header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.menu-toggle, .icon-btn { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
-  background: var(--bg-surface); border: 1px solid rgba(255,255,255,0.08); color: var(--text-light); font-size: 15px; flex-shrink: 0; transition: var(--transition); }
-.icon-btn:hover, .menu-toggle:hover { border-color: var(--card-border-hover); }
-.header-divider { width: 1px; height: 22px; background: rgba(255,255,255,0.08); flex-shrink: 0; }
-.page-title { font-family: 'Playfair Display', Georgia, serif; font-size: 20px; font-weight: 700; color: var(--text-light); display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.page-title .emoji { font-size: 18px; }
-.header-right { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
-.premium-badge { display: none; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: #0A0A0A;
-  background: linear-gradient(135deg, var(--accent-bright), var(--accent)); padding: 6px 12px; border-radius: 999px; }
-.premium-badge.visible { display: inline-flex; }
-/* ✅ v8.86 — badge Premium XOR compteur : Premium voit UNIQUEMENT son badge,
-   l'élève non-premium voit UNIQUEMENT son compteur de requêtes (le haut des
-   pages n'est plus surchargé par les deux). */
-.credits-chip { display: none; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--accent-bright);
-  background: rgba(184,134,11,0.10); border: 1px solid rgba(184,134,11,0.30); padding: 7px 12px; border-radius: 999px; transition: var(--transition); }
-.credits-chip.show { display: inline-flex; }
-.credits-chip.zero { color: var(--danger-light); border-color: rgba(224,122,95,0.4); background: rgba(224,122,95,0.08); }
+/* ═══ v8.87 — BARRE DU HAUT UNIFORME (réplique exacte de la page Résumé) ═══
+   Structure : menu ☰ + retour (caché) + séparateur + titre (emoji Playfair)
+   à gauche ; badge Premium XOR compteur + ↻ rond à droite. Mêmes mesures que
+   le Résumé : boutons 36px, titre 15px, pastille 7×12px, flou 12px. */
+.header {
+  position: sticky; top: 0; flex-shrink: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(10px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px 10px;
+  background: rgba(10, 10, 10, 0.92);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(184, 134, 11, 0.06);
+  min-height: 64px;
+}
+html[data-theme="light"] .header { background: rgba(250, 248, 240, 0.9); border-bottom-color: rgba(0,0,0,0.06); }
+.header .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.header .menu-toggle, .header .back-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.05); background: transparent;
+  color: var(--text-dim); transition: all .18s ease; font-size: 14px; cursor: pointer;
+}
+.header .menu-toggle:hover, .header .back-btn:hover { border-color: rgba(184, 134, 11, 0.14); color: var(--text-light); }
+.header .back-btn.hidden { display: none; }
+.header .header-divider { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.08); flex-shrink: 0; }
+.header .page-title {
+  display: flex; align-items: center; gap: 8px;
+  font-family: 'Playfair Display', serif; font-size: 15px; font-weight: 700;
+  color: var(--text-light); letter-spacing: -0.01em;
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0;
+}
+.header .page-title .emoji { font-size: 16px; }
+.header .page-title i { color: var(--accent-bright); font-size: 14px; }
+.header .header-right, .header .header-actions {
+  display: flex; align-items: center; gap: 6px; flex-shrink: 1; min-width: 0;
+}
+.header .premium-badge {
+  display: none; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(224, 184, 74, 0.15), rgba(184, 134, 11, 0.08));
+  border: 1px solid rgba(224, 184, 74, 0.3);
+  color: var(--accent-bright); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+}
+.header .premium-badge.show, .header .premium-badge.visible { display: flex; }
+.header .credits-chip {
+  display: none; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; flex-shrink: 0;
+  border: 1px solid rgba(224, 184, 74, 0.32);
+  background: linear-gradient(135deg, rgba(184, 134, 11, 0.16), rgba(184, 134, 11, 0.05));
+  color: var(--accent-bright); font-size: 12px; font-weight: 800; text-decoration: none;
+  transition: all .18s ease; cursor: pointer;
+}
+.header .credits-chip.show { display: flex; }
+.header .credits-chip:hover { border-color: rgba(224, 184, 74, 0.55); background: rgba(184, 134, 11, 0.14); }
+.header .credits-chip.zero { border-color: rgba(192, 57, 43, 0.45); background: rgba(192, 57, 43, 0.10); color: #E8A09A; }
+.header .icon-btn {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; cursor: pointer;
+  border: none; background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim); transition: all .18s ease; font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+}
+.header .icon-btn:hover { color: var(--text-light); background: rgba(255, 255, 255, 0.07); }
 
 /* ── Structure ── */
 main.shell { width: 100%; max-width: 780px; margin: 0 auto; padding: 18px 16px calc(90px + var(--safe-bottom)); flex: 1; }
@@ -188,7 +224,8 @@ main.shell { width: 100%; max-width: 780px; margin: 0 auto; padding: 18px 16px c
 .gen-step > div { flex: 1; min-width: 0; }
 .gen-step b { font-size: 13px; color: var(--text-muted); font-weight: 700; line-height: 1.35; transition: color 0.35s ease; }
 .gen-step.active b, .gen-step.done b { color: var(--text-light); }
-.gen-step span { display: block; font-size: 10.5px; color: var(--text-muted); opacity: 0.75; margin-top: 1px; }
+/* ✅ v8.87 — cible UNIQUEMENT le sous-titre : l'ancien sélecteur .gen-step span (spécificité 0,1,1) écrasait .gen-dot (0,1,0) → les cercles perdaient display:inline-flex et l'icône (avion en papier, loupe…) se retrouvait hors du centre du cercle. */
+.gen-step > div > span { display: block; font-size: 10.5px; color: var(--text-muted); opacity: 0.75; margin-top: 1px; }
 .gen-progress { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .gen-progress .mini-spinner { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(224,184,74,0.25); border-top-color: var(--accent-bright); display: inline-block; animation: arvSpin 0.8s linear infinite; flex-shrink: 0; }
 .gen-progress .pct-badge { font-size: 12px; font-weight: 800; color: var(--accent-bright); }
@@ -343,8 +380,11 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
     <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="arvxSidebar">
       <i class="fas fa-bars"></i>
     </button>
+    <button class="back-btn hidden" id="backBtn" aria-label="Retour">
+      <i class="fas fa-arrow-left"></i>
+    </button>
     <span class="header-divider" aria-hidden="true"></span>
-    <h1 class="page-title"><span class="emoji">📝</span><span>Épreuves</span></h1>
+    <h1 class="page-title" id="pageTitle"><span class="emoji">📝</span><span>Épreuves</span></h1>
   </div>
   <div class="header-right">
     <div class="premium-badge" id="premiumBadge"><i class="fas fa-crown"></i><span>Premium</span></div>

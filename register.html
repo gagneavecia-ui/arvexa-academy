@@ -2945,7 +2945,14 @@
     const classInfo = CLASS_INFO[classIdValue] || CLASS_INFO.custom;
     const customClassValue = classIdValue === 'custom'
       ? state.values.customClass.trim() : '';
-    const examValue = classInfo.exam; // 'bepc' | 'national' | '' (plus de session)
+    /* ✅ v8.87 — CORRECTION CRITIQUE (inscription Terminale impossible) :
+       CLASS_INFO écrit exam:'national' pour la Terminale, mais les règles
+       Firestore n'acceptent que exam ∈ ['bepc','bac',''] → permission-denied
+       ×3 sur users/{uid} → profil jamais créé → le compte Auth était SUPPRIMÉ
+       (« Impossible de créer ton profil ») — aucune inscription Terminale ne
+       pouvait aboutir. On normalise vers une valeur autorisée par les règles. */
+    const examValueRaw = classInfo.exam; // 'bepc' | 'national' | '' (plus de session)
+    const examValue = examValueRaw === 'national' ? 'bac' : examValueRaw;
     const seriesValue = classIdValue === 'terminale' ? state.values.series : '';
     const whatsappValue = normalizePhone(phoneInput.value); // E.164, validé à l'étape 4
     const whatsappCountryValue = state.countryIso;

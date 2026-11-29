@@ -152,42 +152,70 @@
       .sidebar-overlay { display: none !important; }
 
       .main-content { margin-left: var(--sidebar-width); width: calc(100% - var(--sidebar-width)); }
-
-      .menu-toggle { display: none !important; }}
+      /* ✅ v8.87 — le ☰ reste visible sur desktop comme sur le Résumé
+         (barre du haut strictement identique sur les 5 pages). */}
 
     .main-content { flex: 1; width: 100%; min-height: 100vh; padding-bottom: 32px; }
 
+/* ═══ v8.87 — BARRE DU HAUT UNIFORME (réplique exacte de la page Résumé) ═══
+   Structure : menu ☰ + retour (caché) + séparateur + titre (emoji Playfair)
+   à gauche ; badge Premium XOR compteur + ↻ rond à droite. Mêmes mesures :
+   boutons 36px, titre 15px, pastille 7×12px, flou 12px. */
     .header {
-      height: var(--header-height); display: flex; align-items: center; justify-content: space-between;
-      padding: 0 16px; position: sticky; top: 0; z-index: 50;
-      background: rgba(var(--rgb-veil, 10, 10, 10), 0.85); backdrop-filter: blur(14px);
+      position: sticky; top: 0; flex-shrink: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: calc(10px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px 10px;
+      background: rgba(10, 10, 10, 0.92);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid rgba(184, 134, 11, 0.06);
+      min-height: 64px;
     }
-
-    .header .header-left { display: flex; align-items: center; gap: 12px; }
-
-    .header .menu-toggle {
-      width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(184, 134, 11, 0.08);
-      background: transparent; color: var(--text-dim); font-size: 15px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; transition: var(--transition-fast);
+    html[data-theme="light"] .header { background: rgba(255,255,255,.94); border-bottom: 1px solid rgba(184,134,11,.14); }
+    .header .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .header .menu-toggle, .header .back-btn {
+      display: flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.05); background: transparent;
+      color: var(--text-dim); transition: all .18s ease; font-size: 14px; cursor: pointer;
     }
-
-    .header .menu-toggle:hover { border-color: rgba(184, 134, 11, 0.14); color: var(--text-light); }
-
+    .header .menu-toggle:hover, .header .back-btn:hover { border-color: rgba(184, 134, 11, 0.14); color: var(--text-light); }
+    .header .back-btn.hidden { display: none; }
+    .header .header-divider { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.08); flex-shrink: 0; }
     .header .page-title {
-      font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 600; color: var(--text-light);
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'Playfair Display', serif; font-size: 15px; font-weight: 700;
+      color: var(--text-light); letter-spacing: -0.01em;
+      min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0;
     }
-
-    .header .page-title i { color: var(--accent-bright); margin-right: 6px; font-size: 14px; }
-
-    .header .header-actions { display: flex; align-items: center; gap: 6px; }
-
-    .header .header-actions button {
-      width: 38px; height: 38px; border-radius: 10px; border: none; background: transparent;
-      color: var(--text-dim); font-size: 15px; cursor: pointer; transition: var(--transition-fast);
+    .header .page-title .emoji { font-size: 16px; }
+    .header .page-title i { color: var(--accent-bright); font-size: 14px; }
+    .header .header-right, .header .header-actions {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 1; min-width: 0;
     }
-
-    .header .header-actions button:hover { background: rgba(var(--rgb-soft), 0.07); color: var(--text-light); }
+    .header .premium-badge {
+      display: none; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(224, 184, 74, 0.15), rgba(184, 134, 11, 0.08));
+      border: 1px solid rgba(224, 184, 74, 0.3);
+      color: var(--accent-bright); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .header .premium-badge.show, .header .premium-badge.visible { display: flex; }
+    .header .credits-chip {
+      display: none; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; flex-shrink: 0;
+      border: 1px solid rgba(224, 184, 74, 0.32);
+      background: linear-gradient(135deg, rgba(184, 134, 11, 0.16), rgba(184, 134, 11, 0.05));
+      color: var(--accent-bright); font-size: 12px; font-weight: 800; text-decoration: none;
+      transition: all .18s ease; cursor: pointer;
+    }
+    .header .credits-chip.show { display: flex; }
+    .header .credits-chip:hover { border-color: rgba(224, 184, 74, 0.55); background: rgba(184, 134, 11, 0.14); }
+    .header .credits-chip.zero { border-color: rgba(192, 57, 43, 0.45); background: rgba(192, 57, 43, 0.10); color: #E8A09A; }
+    .header .icon-btn {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; cursor: pointer;
+      border: none; background: rgba(255, 255, 255, 0.04);
+      color: var(--text-dim); transition: all .18s ease; font-size: 15px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .header .icon-btn:hover { color: var(--text-light); background: rgba(255, 255, 255, 0.07); }
 
     .container { max-width: 700px; margin: 0 auto; padding: 16px 16px 20px; }
 
@@ -607,20 +635,33 @@
 
   <!-- ===== MAIN ===== -->
   <div class="main-content">
-
     <header class="header">
       <div class="header-left">
         <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu">
           <i class="fas fa-bars"></i>
         </button>
-        <h1 class="page-title"><i class="fas fa-chart-line"></i> Ma progression</h1>
+        <button class="back-btn hidden" id="backBtn" aria-label="Retour">
+          <i class="fas fa-arrow-left"></i>
+        </button>
+        <span class="header-divider" aria-hidden="true"></span>
+        <h1 class="page-title" id="pageTitle">
+          <span class="emoji">📈</span>
+          <span>Ma progression</span>
+        </h1>
       </div>
-      <div class="header-actions">
-        <button id="notifBtn" aria-label="Notifications" onclick="window.location.href='notifications.html'">
+      <div class="header-right">
+        <div class="premium-badge" id="premiumBadge">
+          <i class="fas fa-crown"></i>
+          <span>Premium</span>
+        </div>
+        <a href="marketplace.html" class="credits-chip" id="creditsChip" title="Tes résumés restants — 1 résumé = analyse + questionnaires + carte mentale. Recharger dans la Marketplace">
+          <i class="fas fa-bolt"></i> <span id="creditsChipValue">–</span>
+        </a>
+        <button class="icon-btn" id="notifBtn" aria-label="Notifications" title="Notifications" onclick="window.location.href='notifications.html'">
           <i class="fas fa-bell"></i>
         </button>
-        <button id="refreshBtn" aria-label="Rafraîchir" title="Rafraîchir" onclick="window.location.reload()">
-          <i class="fas fa-sync-alt"></i>
+        <button class="icon-btn" id="refreshBtn" aria-label="Rafraîchir" title="Rafraîchir" onclick="window.location.reload()">
+          <i class="fas fa-rotate"></i>
         </button>
       </div>
     </header>
@@ -1216,7 +1257,43 @@
     return r.json();
   }
 
-  requireAuth({
+  /* ═══ v8.87 — badge XOR compteur dans la barre du haut (règle du site) :
+   Premium → SEUL le badge doré ; non-premium → SEUL le compteur restant. ═══ */
+function syncHeaderStatus(d) {
+  const badge = document.getElementById('premiumBadge');
+  const chip = document.getElementById('creditsChip');
+  const chipVal = document.getElementById('creditsChipValue');
+  if (!badge || !chip || !chipVal) return;
+  let premium = false;
+  if (d) {
+    const status = d.subscriptionStatus || 'none';
+    const hasPremium = d.premium === true || d.isUnlocked === true || d.hasDeposited === true;
+    const end = (d.subscriptionEndDate && typeof d.subscriptionEndDate.toDate === 'function')
+      ? d.subscriptionEndDate.toDate()
+      : (d.subscriptionEndDate && d.subscriptionEndDate.seconds ? new Date(d.subscriptionEndDate.seconds * 1000) : null);
+    premium = hasPremium && status !== 'pending' && status !== 'expired' && (!end || end.getTime() > Date.now());
+  }
+  if (premium) {
+    badge.classList.add('show');
+    chip.classList.remove('show', 'zero');
+    return;
+  }
+  badge.classList.remove('show');
+  let expiryMs = 0;
+  if (d && d.creditsExpiry && typeof d.creditsExpiry.toDate === 'function') expiryMs = d.creditsExpiry.toDate().getTime();
+  else if (d && d.creditsExpiry && d.creditsExpiry.seconds) expiryMs = d.creditsExpiry.seconds * 1000;
+  const expired = expiryMs && expiryMs <= Date.now();
+  const resume = expired ? 0 : Math.max(0, Number(d && d.aiCreditsResume || 0));
+  const legacy = expired ? 0 : Math.max(0, Number(d && d.aiCredits || 0));
+  const total = resume + legacy;
+  chipVal.textContent = String(total);
+  chip.classList.add('show');
+  chip.classList.toggle('zero', total <= 0);
+}
+window.__arvexaSyncHeaderStatus = syncHeaderStatus;
+
+  /* appelle la synchro avec le profil une fois le doc lu */
+requireAuth({
     onUser: async (user) => {
       window.ARVSkel && ARVSkel.gate('progression-dashboard');
       /* Profil Firebase : niveau + objectif officiels du compte */
@@ -1225,6 +1302,7 @@
         if (snap.exists()) {
           const data = snap.data() || {};
           paintLevel(data);
+          try { syncHeaderStatus(data); } catch (e) {}
           try {
             localStorage.setItem('arvexa_user_data', JSON.stringify(Object.assign({}, data, { _uid: user.uid })));
           } catch (e) {}

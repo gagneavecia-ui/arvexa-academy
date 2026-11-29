@@ -3295,7 +3295,12 @@ async function loadNotebookContext(uid, subject, chapterId, chapterTitle) {
   };
 }
 
-module.exports = async function handler(request, response) {
+// ✅ v8.87 — le vrai traitement est déplacé dans examHandler ; module.exports
+// devient un ENVELOPPEUR qui arme un garde-fou anti-pendage : quel que soit
+// ce qui se passe (IA, Firestore, quota), le client reçoit TOUJOURS une
+// réponse JSON claire avant le maxDuration de Vercel — plus jamais de
+// spinner éternel sur les boutons de la page Épreuves.
+async function examHandler(request, response) {
   applyCors(request, response);
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'POST') {
@@ -3614,6 +3619,54 @@ module.exports = async function handler(request, response) {
   return jsonError(response, 400, 'Action inconnue.');
 };
 
+
+// ═══════════════════════════════════════════════════════════════
+// ✅ v8.87 — GARDE-FOU ANTI-PENDAGE (page Épreuves) : répond un 503 JSON
+// propre si le traitement n'a pas fini en 82 s (maxDuration 90).
+// ═══════════════════════════════════════════════════════════════
+function armExamDeadline(response) {
+  let done = false;
+  const t = setTimeout(() => {
+    done = true;
+    try {
+      if (!response.headersSent) {
+        response.status(503).json({
+          success: false,
+          error: "Le service est très sollicité. Réessaie dans quelques instants — ta demande n'a pas été perdue.",
+          code: 'DEADLINE_EXCEEDED',
+          retryAfter: 30
+        });
+      } else {
+        try { response.end(); } catch (e) {}
+      }
+    } catch (e) { /* déjà terminé */ }
+  }, 82000);
+  t.unref && t.unref();
+  return () => { if (!done) { done = true; clearTimeout(t); } };
+}
+
+function isFirestoreQuotaErrorExam(err) {
+  const code = (err && (err.code || err.status || err.errorCode)) || '';
+  const msg = String((err && err.message) || '');
+  return /resource-exhausted|RESOURCE_EXHAUSTED|quota|429/i.test(String(code)) ||
+         /quota exceeded|resource_exhausted/i.test(msg);
+}
+
+module.exports = async function handler(request, response) {
+  const disarm = armExamDeadline(response);
+  try {
+    return await examHandler(request, response);
+  } catch (error) {
+    console.error('[EXAM v8.87] uncaught:', error && error.message);
+    if (isFirestoreQuotaErrorExam(error) && !(error && error.status)) {
+      return jsonError(response, 503, "Service très sollicité à cette heure. Réessaie dans quelques minutes, tout revient dès que le calme revient.", 'SERVICE_BUSY');
+    }
+    if (error && error.status) return jsonError(response, error.status, error.message, error.code);
+    return jsonError(response, 500, (error && error.message) || 'Erreur serveur.');
+  } finally {
+    disarm();
+  }
+};
 
 // ✅ Config assignée APRÈS module.exports — visible par Vercel AU BUILD (pas seulement au runtime).
 module.exports.config = { maxDuration: 90 };
