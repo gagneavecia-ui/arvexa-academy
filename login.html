@@ -1410,7 +1410,10 @@
       email: user.email || '',
       establishment: '',
       classId: 'terminale_d',
-      exam: 'national',
+      /* ✅ v8.88 — MÊME CORRECTION que register v8.87 : les règles Firestore
+         n'acceptent que exam ∈ ['bepc','bac',''] — 'national' provoquait un
+         permission-denied et l'auto-réparation du profil échouait toujours. */
+      exam: 'bac',
       role: 'student',
       onboardingCompleted: false,
       premium: false,
