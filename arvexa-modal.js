@@ -1,24 +1,27 @@
 /* ================================================================
-   ARVEXA MODAL v1.2 — v8.65a
-   Ouverture « du bas vers le haut » + ligne entière cliquable +
-   fermeture en glissée descendue fluide.
+   ARVEXA MODAL v1.3 — v8.82
+   Ouverture « du bas vers le haut » + fermeture en glissée fluide
+   DEPUIS LA POIGNÉE uniquement.
 
    Demandes du propriétaire :
    (v8.54a) « sur chaque modale tu supprimes la croix à droite, à la
    place tu mets le trait du milieu, et quand on appuie et glisse vers
    le bas ça ferme la modale — tu le rends uniforme à toutes les autres ».
-   (v8.63a) « c'est uniquement lorsque tu appuies sur la barre et tu
-   tires que le modèle se ferme alors que non normalement toute la ligne
-   de la barre doit fermer le modèle » + « la fermeture que tu as
-   utilisée pour les modèles sont brutales, ne sont pas animées
-   fluidement comme dans les autres pages ».
+   (v8.63a) ligne entière cliquable + fermeture animée (non brutale).
    (v8.65a) « l'ouverture doit être comme une ouverture du bas vers le
    haut pas juste une apparition comme une pop-up » + « la fermeture
-   doit être bien propre, sans coupures ni bugs, et lisse : lorsque
-   j'appuie sur la barre du haut la page descend directement et
-   disparaît ».
+   doit être bien propre, sans coupures ni bugs, et lisse ».
+   (v8.82) « on va le rendre comme les autres sites : lorsque tu prends
+   la poignée et tu tires, ça peut fermer ; si tu prends le contenu —
+   ce qui reste en dessous — et tu tires, ça ne ferme PAS » :
+     · la POIGNÉE (barre du milieu en haut) suit le doigt et ferme ;
+     · la LIGNE du haut (38 px) reste cliquable (tap = fermer) mais un
+       GLISSEMENT dedans ne ferme plus et ne bouge plus la feuille ;
+     · le CONTENU en dessous n'a jamais fermé la modale — confirmé :
+       aucun geste de fermeture n'y est attaché, le défilement reste
+       naturel (scroll tactile intact).
 
-   Fonctionnement v1.2 :
+   Fonctionnement v1.3 :
    1. OUVERTURE ANIMÉE : chaque modale MONTE DU BAS VERS LE HAUT
       (translateY(100%) → 0, 360 ms, courbe douce). Animation 100 % CSS :
       elle se rejoue automatiquement à CHAQUE réaffichage (display none →
@@ -28,10 +31,10 @@
       sont MASQUÉES (display:none) mais restent dans le DOM : un clic
       programmatique conserve TOUTE la logique de fermeture propre à
       chaque page (nettoyage, libération de garde, reset de formulaire…).
-   3. Une poignée 44×4 + une ZONE DE PRISE pleine largeur (38 px de
-      haut) sont ajoutées en tête de CHAQUE modale : un SIMPLE TAP
-      n'importe où sur la ligne du haut ferme la modale, et le
-      glisser vers le bas fonctionne depuis toute la ligne.
+   3. Une poignée 44×4 (glissable → ferme) + une ZONE pleine largeur
+      (38 px, TAP = ferme, glisser = NE ferme PAS — v8.82) en tête de
+      CHAQUE feuille du bas. Le contenu en dessous n'est JAMAIS
+      glissable-fermant : le scroll tactile reste intact.
    4. FERMETURE ANIMÉE « la page descend et disparaît » : glissement
       libéré au-delà du seuil de distance ou d'un coup de vitesse ;
       sinon retour en douceur. Toute fermeture (tap, glisser, ArvexaModal.close)
@@ -47,7 +50,7 @@
 
   if (window.__arvexaModalInit) return;
   window.__arvexaModalInit = true;
-  window.ARVEXA_MODAL_VERSION = '1.2';
+  window.ARVEXA_MODAL_VERSION = '1.3';
 
   var REDUCED = false;
   try { REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -194,12 +197,20 @@
     }, 60);
   }
 
-  /* ── Glisser vers le bas = fermer · Tap sur la ligne = fermer ──
-     ✅ v1.1 — la garde se fait PAR ÉLÉMENT (grip.__arvexaDragAttached) :
-     la poignée ET la zone pleine largeur reçoivent chacune les gestes. */
-  function attachDrag(root, grip) {
+  /* ── Glisser depuis la POIGNÉE = fermer · Tap sur la ligne = fermer ──
+     ✅ v8.82 (demande propriétaire : « comme les autres sites ») :
+       · la POIGNÉE suit le doigt et ferme au relâchement (seuil distance
+         ou vitesse) — comportement standard des feuilles du bas ;
+       · la zone pleine largeur (ligne du haut) NE ferme qu'au SIMPLE
+         TAP — un glissement dedans ne ferme PAS et ne déplace plus la
+         feuille (dragEnabled:false) ;
+       · le contenu en dessous n'a AUCUN geste de fermeture : il défile
+         naturellement.
+     ✅ v1.1 — la garde se fait PAR ÉLÉMENT (grip.__arvexaDragAttached). */
+  function attachDrag(root, grip, opts) {
     if (!grip || grip.__arvexaDragAttached) return;
     grip.__arvexaDragAttached = true;
+    var dragEnabled = !opts || opts.dragEnabled !== false;
 
     var dragging = false, startY = 0, dy = 0, lastY = 0, lastT = 0, startT = 0, vel = 0;
 
@@ -211,17 +222,20 @@
       startY = lastY = e.clientY;
       lastT = startT = e.timeStamp || performance.now();
       vel = 0;
-      if (!REDUCED) {
+      if (!REDUCED && dragEnabled) {
         root.classList.add('arvexa-modal-dragging');
       }
       try { if (grip.setPointerCapture && e.pointerId !== undefined) grip.setPointerCapture(e.pointerId); } catch (err) {}
-      if (e.cancelable) e.preventDefault();
+      if (e.cancelable && dragEnabled) e.preventDefault();
     }
 
     function onMove(e) {
       if (!dragging) return;
+      /* ✅ v8.82 — ligne du haut : on mesure pour le TAP mais on ne
+         déplace JAMAIS la feuille depuis autre chose que la poignée. */
       dy = e.clientY - startY;
       if (dy < 0) dy = 0; /* on ne tire QUE vers le bas */
+      if (!dragEnabled) return;
       var dt = (e.timeStamp || performance.now()) - lastT;
       if (dt > 0) vel = (e.clientY - lastY) / dt;
       lastY = e.clientY; lastT = e.timeStamp || performance.now();
@@ -237,9 +251,10 @@
       dragging = false;
       var dt = (e && e.timeStamp ? e.timeStamp : performance.now()) - startT;
       /* ✅ v8.63a — SIMPLE TAP sur la ligne du haut = fermer (sans
-         déplacement, geste court). */
+         déplacement, geste court). ✅ v8.82 — le TAP ferme depuis la
+         ligne ET la poignée ; le GLISSEMENT ne ferme que la poignée. */
       var isTap = !cancelled && dy < 8 && dt < 500;
-      var shouldClose = dy > 90 || (dy > 24 && vel > 0.5) || (REDUCED && dy > 40) || isTap;
+      var shouldClose = isTap || (dragEnabled && (dy > 90 || (dy > 24 && vel > 0.5) || (REDUCED && dy > 40)));
       if (REDUCED) {
         if (shouldClose) { closeModal(root); return; }
       } else {
@@ -248,12 +263,14 @@
           closeModal(root);
           return;
         }
-        root.classList.add('arvexa-modal-releasing');
-        root.style.transform = '';
-        root.style.opacity = '';
-        setTimeout(function () {
-          root.classList.remove('arvexa-modal-releasing');
-        }, 300);
+        if (dragEnabled) {
+          root.classList.add('arvexa-modal-releasing');
+          root.style.transform = '';
+          root.style.opacity = '';
+          setTimeout(function () {
+            root.classList.remove('arvexa-modal-releasing');
+          }, 300);
+        }
       }
       dy = 0;
     }
@@ -301,19 +318,19 @@
     }
     if (getComputedStyle(root).position === 'static') root.classList.add('arvexa-modal-pos');
 
-    /* ✅ v8.63a — zone de prise pleine largeur : TOUTE la ligne du haut
-       ferme la modale (tap ou glisser). Uniquement pour les modales
-       positionnées (feuilles/bulles) ; les modales « en flux » gardent
-       leur poignée d'origine. */
+    /* ✅ v8.63a + v8.82 — zone pleine largeur : TAP = fermer, mais le
+       GLISSEMENT depuis la ligne du haut NE ferme PAS et ne déplace pas
+       la feuille (dragEnabled:false) — seul le glissement depuis la
+       POIGNÉE ferme, comme les feuilles du bas des autres sites. */
     if (!isFlow) {
       var tap = document.createElement('div');
       tap.className = 'arvexa-modal-tapzone';
       tap.setAttribute('aria-hidden', 'true');
       root.insertBefore(tap, root.firstChild);
-      attachDrag(root, tap);
+      attachDrag(root, tap, { dragEnabled: false });
     }
 
-    attachDrag(root, grip);
+    attachDrag(root, grip, { dragEnabled: true });
   }
 
   function scanAll() {

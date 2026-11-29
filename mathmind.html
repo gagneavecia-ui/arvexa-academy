@@ -4090,8 +4090,8 @@
     els.sidebarClose.addEventListener('click', closeSidebar);
     els.sidebarOverlay.addEventListener('click', closeSidebar);
     els.soundBtn.addEventListener('click', toggleSound);
-    // ✅ v8.62a — barre du haut unifiée : bouton rafraîchir
-    byId('refreshBtn').addEventListener('click', function () { window.location.reload(); });
+    // ✅ v8.62a + v8.82 — bouton ↻ universel (arvexa-refresh.js)
+    window.__arvexaRefresh = function () { window.location.reload(); };
 
     els.continueBtn.addEventListener('click', () => {
       const next = recommendedChapter();
@@ -4218,5 +4218,7 @@ window.addEventListener('load', function(){ setTimeout(function(){ try { if (win
 </script>
 <script src="arvexa-data.js"></script>
   <script>try{ARVData.restore('mathmind')}catch(e){}</script>
-  </body>
+  <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
+</body>
 </html>

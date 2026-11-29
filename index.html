@@ -4254,7 +4254,8 @@
     window.location.href = 'profil.html';
   });
 
-  document.getElementById('refreshBtn').addEventListener('click', refreshDashboard);
+  /* ✅ v8.82 — bouton ↻ universel (arvexa-refresh.js) : le hook remplace l'écouteur direct */
+  window.__arvexaRefresh = refreshDashboard;
 
   document.getElementById('avisLinkSidebar').addEventListener('click', (e) => {
     e.preventDefault();
@@ -4322,5 +4323,7 @@
   } catch (e) { /* no-op */ }
 })();
 </script>
+<script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
 </body>
 </html>

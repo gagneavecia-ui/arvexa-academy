@@ -1090,7 +1090,7 @@ function distributeTasks(tasks, providers) {
   return Array.from(queues.values());
 }
 
-async function runParallelTasks(tasks, providers, deadline) {
+async function runParallelTasks(tasks, providers, deadline, onTaskDone) {
   const queues = distributeTasks(tasks, providers);
   const results = new Array(tasks.length).fill(null);
   // Concurrence max par fournisseur : Mistral (payant) accepte 2 requêtes
@@ -1235,6 +1235,8 @@ async function runParallelTasks(tasks, providers, deadline) {
       results[index] = value
         ? { status: 'fulfilled', value, task, provider: providerName }
         : { status: 'rejected', error: err, task, provider: 'none' };
+      /* ✅ v8.82 — chaque tâche finie alimente la progression réelle du job */
+      try { if (onTaskDone) onTaskDone(results[index], index, tasks.length); } catch (cbErr) {}
     }
   })()));
 
@@ -3398,6 +3400,27 @@ function validateSectionContent(rawInput) {
   return trimmed;
 }
 
+// ✅ v8.82 — PROGRESSION IA RÉELLE (demande propriétaire : « le connecter
+// avec l'intelligence artificielle pour qu'on sache à quel niveau de son
+// analyse il est ») : l'état VRAI du job d'analyse est écrit au fil de l'eau
+// dans users/{uid}.aiJob — la page Résumé ET toutes les pages du site
+// (arvexa-extract-tracker.js) affichent ce que le serveur fait RÉELLEMENT
+// (détection matière → tâches générées une à une → section créée), même si
+// l'élève change de page ou que l'appel part en keepalive. Écriture
+// défensive : un échec de rapport ne doit JAMAIS casser l'analyse.
+async function reportAiJob(uid, patch) {
+  try {
+    if (!uid || !patch) return;
+    const { db, FieldValue } = getAdminServices();
+    await db.collection('users').doc(uid).set(
+      { aiJob: Object.assign({}, patch, { updatedAt: FieldValue.serverTimestamp() }) },
+      { merge: true }
+    );
+  } catch (e) {
+    console.warn('[AIJOB] rapport impossible:', (e && e.message) || e);
+  }
+}
+
 // ✅ v8.38 — noyau d'analyse extrait de createSection (comportement IDENTIQUE) :
 // cache partagé → fan-out IA → fusion → écriture Firestore → compteurs.
 // Utilisé par createSection (chapitre choisi) et autoAddSection (chapitre détecté).
@@ -3464,6 +3487,15 @@ async function finalizeSection(uid, { subject, chapterId, chapterRef, trimmed, q
     }, { merge: true });
     await markDailyActivity(uid, { sectionsCreated: 1 });
 
+    /* ✅ v8.82 — job IA terminé (cache partagé) : toutes les pages le voient
+       immédiatement et affichent la pop-up « cours prêt ». */
+    await reportAiJob(uid, {
+      status: 'done', pct: 100, phase: 'analyse', cache: true,
+      sectionId: cachedId,
+      sectionTitle: cachedAnalysis.sectionTitle || (cachedAnalysis.explanation && cachedAnalysis.explanation.sectionTitle) || 'Section',
+      subject, chapterId, finishedAt: Date.now()
+    });
+
     return {
       success: true,
       sectionId: cachedId,
@@ -3484,12 +3516,31 @@ async function finalizeSection(uid, { subject, chapterId, chapterRef, trimmed, q
 
   console.log(`[FAN-OUT] ${tasks.length} tâches, ${providers.length} fournisseurs pour profil "${profile}"`);
 
+  /* ✅ v8.82 — le job IA démarre : état RÉEL publié dans users/{uid}.aiJob
+     (suivi fiable sur toutes les pages, pop-up globale à la fin). */
+  await reportAiJob(uid, {
+    status: 'running', phase: 'analyse', pct: 8, done: 0, total: tasks.length,
+    subject, chapterId, subjectLabel,
+    startedAt: Date.now()
+  });
+
   let analysis;
   const t0 = Date.now();
   const meta = { elapsedMs: 0, counts: {}, providers: {}, failures: {} };
   try {
     const deadline = Date.now() + GLOBAL_AI_TIME_BUDGET_MS;
-    const results = await runParallelTasks(tasks, providers, deadline);
+    /* ✅ v8.82 — progression RÉELLE : chaque tâche du fan-out qui se termine
+       met à jour le job (x/5 tâches générées → % vrai, jamais mensonger). */
+    let aiDone = 0;
+    const results = await runParallelTasks(tasks, providers, deadline, () => {
+      aiDone++;
+      const pct = Math.min(88, 8 + Math.round((aiDone / Math.max(tasks.length, 1)) * 80));
+      reportAiJob(uid, {
+        status: 'running', phase: 'analyse', pct,
+        done: aiDone, total: tasks.length,
+        subject, chapterId, subjectLabel
+      });
+    });
 
     // Diagnostic renvoyé au client (meta) : fournisseur par tâche + échecs
     results.forEach((r) => {
@@ -3519,6 +3570,13 @@ async function finalizeSection(uid, { subject, chapterId, chapterRef, trimmed, q
       analysis = buildFallbackAnalysis({ rawInput: normalizedInput, profile });
     }
   } catch (err) {
+    /* ✅ v8.82 — échec de l'analyse : toutes les pages le savent
+       (pop-up discrète « reprends depuis ton Résumé » — rien n'est perdu). */
+    await reportAiJob(uid, {
+      status: 'failed', pct: 100, phase: 'analyse',
+      error: String((err && err.message) || 'analyse échouée').slice(0, 300),
+      subject, chapterId, finishedAt: Date.now()
+    });
     await releaseSectionEntitlements(uid, quota);
     throw err;
   }
@@ -3560,6 +3618,16 @@ async function finalizeSection(uid, { subject, chapterId, chapterRef, trimmed, q
   }, { merge: true });
 
   await markDailyActivity(uid, { sectionsCreated: 1 });
+
+  /* ✅ v8.82 — section créée : job terminé avec le LIEN DIRECT vers la
+     section (la pop-up « Ton cours est prêt » ouvre exactement cette vue). */
+  await reportAiJob(uid, {
+    status: 'done', pct: 100, phase: 'analyse',
+    sectionId,
+    sectionTitle: analysis.sectionTitle || (analysis.explanation && analysis.explanation.sectionTitle) || 'Section',
+    subject, chapterId, subjectLabel,
+    finishedAt: Date.now()
+  });
 
   meta.elapsedMs = Date.now() - t0;
   meta.counts = {
@@ -3725,16 +3793,29 @@ async function autoAddSection(uid, body) {
 
   let chapterMapForMatch = {};
   let classification;
+  /* ✅ v8.82 — phase 1 réelle : détection de la matière (1 appel IA léger) */
+  await reportAiJob(uid, { status: 'running', phase: 'matiere', pct: 3, done: 0, total: 0, startedAt: Date.now() });
   try {
     const chapterMap = await getSubjectChapterTitles(uid);
     classification = await classifyLesson(trimmed, chapterMap, providers);
     chapterMapForMatch = chapterMap;
   } catch (err) {
+    await reportAiJob(uid, {
+      status: 'failed', pct: 100, phase: 'matiere',
+      error: String((err && err.message) || 'détection impossible').slice(0, 300),
+      finishedAt: Date.now()
+    });
     await releaseSectionEntitlements(uid, quota);
     throw err;
   }
 
   const { subject, chapter: proposedChapter, section: proposedSection } = classification;
+  /* ✅ v8.82 — matière connue : la suite passe en phase analyse (finalizeSection
+     publie lui-même les % réels du fan-out). */
+  await reportAiJob(uid, {
+    status: 'running', phase: 'analyse', pct: 6, done: 0, total: 0,
+    subject, chapterId: null, subjectLabel: (SUBJECT_INFO[subject] && SUBJECT_INFO[subject].label) || ''
+  });
 
   // Réutilise un chapitre existant si le titre proposé correspond (comparaison
   // normalisée, containment dans les deux sens pour absorber les variantes) ;

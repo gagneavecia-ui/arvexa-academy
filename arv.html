@@ -2562,10 +2562,11 @@ newChatBtn.addEventListener('click', () => {
   closeSidebar();
 });
 
-refreshBtn.addEventListener('click', () => {
+/* ✅ v8.82 — bouton ↻ universel (arvexa-refresh.js) : nouvelle conversation */
+window.__arvexaRefresh = () => {
   newConversation();
   showToast('Nouvelle conversation', 'success');
-});
+};
 
 // ────────────────────────────────────────────────────────────────
 // AUTH
@@ -2679,5 +2680,7 @@ console.log('🚀 ARV Assistant v2.1 — corrections C1-C7 appliquées');
 </script>
 <script type="module" src="./arvexa-confirm.js"></script>
 <script src="arvexa-modal.js" defer></script>
+<script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
 </body>
 </html>

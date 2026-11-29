@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   ARVEXA — ARVEXA-SPA.JS (✅ v8.81 — HOTFIX écran noir)
+   ARVEXA — ARVEXA-SPA.JS (✅ v8.82 — transitions fluides + garde-fou)
    NAVIGATION SANS CHARGEMENT — coquille SPA sur pages réelles same-origin
    ═══════════════════════════════════════════════════════════════════
    Demande du propriétaire : « ajoute SPA pour garantir plus la rapidité
@@ -76,7 +76,11 @@
   var SKIP_SRC = {
     'register-sw.js': 1, 'register-fcm-sw.js': 1, 'install-banner.js': 1,
     'analytics.js': 1, 'arvexa-precache.js': 1, 'arvexa-loading-cap.js': 1,
-    'arvexa-loader.js': 1, 'firebase-messaging-sw.js': 1
+    'arvexa-loader.js': 1, 'firebase-messaging-sw.js': 1,
+    /* ✅ v8.82 — traqueur d'extraction/analyse : une seule instance par
+       session (son UI, détruite par l'échange de body, est recréée par sa
+       boucle interne) — jamais de pop-up en double. */
+    'arvexa-extract-tracker.js': 1
   };
 
   function fileName(u) {
@@ -435,6 +439,23 @@
     /* ✅ v8.80 — entrée en douceur : la nouvelle page glisse en fondu
        (y compris au retour/avant via popstate) — plus de coupe sèche. */
     pageIn();
+    /* ✅ v8.82 — GARDE-FOU anti-écran noir : 700 ms après l'adoption, si
+       l'opacité du body n'est pas revenue à 1 (animation de sortie qui
+       se serait maintenue, extension, onglet en arrière-plan qui a gelé
+       les animations…), on force le retour à la normale. Jamais vu en
+       conditions saines — pure ceinture de sécurité. */
+    setTimeout(function () {
+      try {
+        var op = parseFloat(getComputedStyle(document.body).opacity);
+        if (isFinite(op) && op < 0.95) {
+          killFades();
+          document.body.style.opacity = '';
+          if (!REDUCED && document.body && document.body.animate) {
+            document.body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 });
+          }
+        }
+      } catch (e) {}
+    }, 700);
     /* ✅ v8.78a — marque « retour dans la session » : posé au 1ᵉʳ échange,
        toute page réadoptée est traitée comme un retour (l'accueil masque
        son splash par CSS en plus de la suppression physique). */
@@ -560,9 +581,19 @@
     swapTo(new URL(target, location.href), { push: false, scrollY: scrollMemory[target] || 0 });
   });
 
+  /* ✅ v8.82 — retour bfcache (persisted) : la page réapparaît TELLE
+     QUELLE — aucun fondu de sortie ne doit survivre à la mise en cache
+     du document ; on réarme la visibilité du body. */
+  window.addEventListener('pageshow', function (ev) {
+    if (ev && ev.persisted) {
+      try { killFades(); } catch (e) {}
+      try { document.body.style.opacity = ''; } catch (e2) {}
+    }
+  });
+
   /* ── 7. Marqueurs globaux + API publique ────────────────────────── */
   window.__ARV_SPA__ = {
-    version: '8.81a',
+    version: '8.82a',
     prefetch: function (u) { try { prefetch(new URL(u, location.href).href); } catch (e) {} },
     navigate: function (u) {
       try { swapTo(new URL(u, location.href), { push: true }); } catch (e) { window.location.href = u; }

@@ -442,22 +442,105 @@
   }
   const MODE_ICOS = { photos: 'fa-images', pdf: 'fa-file-pdf', texte: 'fa-keyboard', vocal: 'fa-microphone' };
 
-  /* ── Les cours de l'élève : extraits directement de SA page Résumé
-     (file arvexa_ac_queue_v1 tenue par arv-progress.html) ── */
-  function loadCourses() {
+  /* ── ✅ v8.82 — LES VRAIS COURS de l'élève, depuis SA page Résumé ──
+     Avant : la page lisait la file des ajouts PENDING (arvexa_ac_queue_v1),
+     vidée dès qu'un cours est analysé → l'élève avec des cours voyait
+     « ajoute des cours ». Maintenant : les sections RÉELLES du cahier
+     Firestore (users/{uid}/notebooks/…/sections) — le texte du cours
+     (rawInput) est chargé à la demande quand l'élève génère ses cartes.
+     Cache local pour peindre instantanément + fusion avec la file
+     d'attente (textes extraits pas encore analysés). */
+  const FLASH_COURSES_CACHE = 'arvexa_flash_courses_v1';
+  const SUBJECT_LABELS = {
+    mathematiques: 'Mathématiques', physique: 'Physique', chimie: 'Chimie', svt: 'SVT',
+    philosophie: 'Philosophie', histoire: 'Histoire', geographie: 'Géographie', anglais: 'Anglais',
+    francais: 'Français', informatique: 'Informatique', technologie: 'Technologie',
+    economie: 'Économie & Gestion', espagnol: 'Espagnol', allemand: 'Allemand',
+    education_civique: 'Éducation civique', arts: 'Arts & Musique'
+  };
+
+  function readCoursesCache() {
+    try { return JSON.parse(localStorage.getItem(FLASH_COURSES_CACHE) || '[]') || []; } catch (e) { return []; }
+  }
+  function writeCoursesCache(list) {
+    try { localStorage.setItem(FLASH_COURSES_CACHE, JSON.stringify(list.slice(0, 200))); } catch (e) {}
+  }
+
+  /* file des ajouts récents (textes extraits, pas encore analysés) */
+  function loadQueueCourses() {
     let list = [];
     try { list = JSON.parse(localStorage.getItem('arvexa_ac_queue_v1') || '[]') || []; } catch (e) {}
     return list.filter((it) => it && String(it.text || '').trim().length >= 60)
-               .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+               .map((it) => ({
+                 kind: 'queue', id: it.id, title: it.title || 'Mon cours (à analyser)',
+                 where: it.ctx === 'section' ? ('section · ' + (it.ctxLabel || '')) : 'à analyser',
+                 when: it.createdAt || 0, text: String(it.text || ''), mode: it.mode || 'texte'
+               }))
+               .sort((a, b) => (b.when || 0) - (a.when || 0));
+  }
+
+  /* sections RÉELLES du cahier (Firestore) — les cours déjà analysés */
+  let sectionsLoading = false;
+  async function loadSectionCourses(uid) {
+    if (sectionsLoading) return;
+    sectionsLoading = true;
+    const { collection, getDocs, doc: docRef } = await import('firebase/firestore');
+    try {
+      const found = [];
+      const subjects = Object.keys(SUBJECT_LABELS);
+      const notebooksCol = collection(db, 'users', uid, 'notebooks');
+      const nbSnap = await getDocs(notebooksCol);
+      const existing = new Set(nbSnap.docs.map((d) => d.id));
+      const targets = subjects.filter((s) => existing.has(s));
+      const chaptersLists = await Promise.all(targets.map(async (subject) => {
+        try {
+          const chSnap = await getDocs(collection(db, 'users', uid, 'notebooks', subject, 'chapters'));
+          return chSnap.docs.map((d) => ({ subject, chapterId: d.id, chapterTitle: String(d.data()?.title || '') }));
+        } catch (e) { return []; }
+      }));
+      const chapterJobs = [];
+      chaptersLists.forEach((list) => list.forEach((ch) => chapterJobs.push(ch)));
+      const secSnaps = await Promise.all(chapterJobs.map(async (ch) => {
+        try {
+          const sSnap = await getDocs(collection(db, 'users', uid, 'notebooks', ch.subject, 'chapters', ch.chapterId, 'sections'));
+          return sSnap.docs.map((d) => {
+            const data = d.data() || {};
+            const up = data.updatedAt?.toDate?.() || data.createdAt?.toDate?.() || null;
+            return {
+              kind: 'section', id: d.id,
+              subject: ch.subject,
+              subjectLabel: SUBJECT_LABELS[ch.subject] || ch.subject,
+              chapterId: ch.chapterId,
+              chapterTitle: ch.chapterTitle,
+              title: String(data.title || 'Section'),
+              when: up ? up.getTime() : 0,
+              ref: docRef(db, 'users', uid, 'notebooks', ch.subject, 'chapters', ch.chapterId, 'sections', d.id)
+            };
+          });
+        } catch (e) { return []; }
+      }));
+      secSnaps.forEach((list) => list.forEach((s) => found.push(s)));
+      found.sort((a, b) => (b.when || 0) - (a.when || 0));
+      writeCoursesCache(found);
+      renderCourses();
+    } catch (e) {
+      console.warn('Flash Cards — chargement des cours :', e);
+    } finally {
+      sectionsLoading = false;
+      window.ARVSkel && ARVSkel.settled('courses');
+      try { if (window.__arvexaBootHide) window.__arvexaBootHide(); } catch (e) {}
+    }
   }
 
   function renderCourses() {
-    const courses = loadCourses();
+    const sections = readCoursesCache();
+    const queue = loadQueueCourses();
+    const courses = queue.concat(sections);
     const list = $('coursesList');
     const empty = $('emptyState');
     list.replaceChildren();
-    $('courseCount').textContent = courses.length
-      ? `${courses.length} cours${courses.length > 1 ? '' : ''} · 1 paquet = 1 requête`
+    $('courseCount').textContent = sections.length
+      ? `${sections.length} cours${sections.length > 1 ? 's' : ''} · 1 paquet = 1 requête`
       : '1 paquet = 1 requête';
     if (!courses.length) {
       empty.style.display = 'block';
@@ -466,17 +549,19 @@
       return;
     }
     empty.style.display = 'none';
-    courses.slice(0, 10).forEach((it) => {
-      const chars = String(it.text || '').length;
-      const when = it.createdAt ? new Date(it.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
-      const where = it.ctx === 'section' ? `section · ${it.ctxLabel || ''}` : 'cours';
+    courses.slice(0, 12).forEach((it) => {
+      const when = it.when ? new Date(it.when).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
+      const where = it.kind === 'section'
+        ? `${it.subjectLabel || ''}${it.chapterTitle ? ' › ' + it.chapterTitle : ''}`
+        : (it.where || 'à analyser');
+      const sizeTxt = it.kind === 'queue' ? `${(it.text || '').length.toLocaleString('fr-FR')} caractères` : 'texte complet du cours';
       const card = document.createElement('div');
       card.className = 'course-card';
       card.innerHTML = `
-        <div class="course-ico"><i class="fas ${MODE_ICOS[it.mode] || 'fa-file-lines'}"></i></div>
+        <div class="course-ico"><i class="fas ${it.kind === 'section' ? 'fa-book-open' : (MODE_ICOS[it.mode] || 'fa-file-lines')}"></i></div>
         <div class="course-mid">
           <div class="course-name">${esc(it.title || 'Mon cours')}</div>
-          <div class="course-sub">${esc(where)}${when ? ' · ' + esc(when) : ''} · ${chars.toLocaleString('fr-FR')} caractères</div>
+          <div class="course-sub">${esc(where)}${when ? ' · ' + esc(when) : ''} · ${esc(sizeTxt)}</div>
         </div>
         <button class="course-gen" type="button"><i class="fas fa-bolt"></i> Générer</button>`;
       const btn = card.querySelector('.course-gen');
@@ -502,7 +587,27 @@
     $('genState').classList.add('show');
     $('deckWrap').classList.remove('show');
     const label = String(courseItem.title || 'ton cours');
-    const text = String(courseItem.text || '').trim().slice(0, 24000);
+    /* ✅ v8.82 — le texte d'une section RÉELLE est chargé à la demande
+       (getDoc complet) : le paquet est extrait du CONTENU du cours, pas
+       d'une copie locale tronquée. Les textes de la file sont déjà là. */
+    let text = String(courseItem.text || '').trim().slice(0, 24000);
+    if (courseItem.kind === 'section' && courseItem.ref) {
+      try {
+        const { getDoc } = await import('firebase/firestore');
+        const full = await getDoc(courseItem.ref);
+        const raw = full && full.exists() ? String(full.data()?.rawInput || '') : '';
+        if (raw.trim().length >= 60) text = raw.trim().slice(0, 24000);
+      } catch (e) {
+        console.warn('Flash Cards — lecture du cours :', e);
+      }
+    }
+    if (!text || text.length < 60) {
+      generating = false;
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-bolt"></i> Générer'; }
+      $('genState').classList.remove('show');
+      toast('Le texte de ce cours est indisponible — rouvre la page Résumé puis réessaie.', false);
+      return;
+    }
     const prompt =
       `Voici MON cours (extrait de ma page Résumé) : « ${label} ».\n\n` +
       `${text}\n\n` +
@@ -635,7 +740,11 @@
     }
   }
   $('refreshBtn').addEventListener('click', () => {
+    /* ✅ v8.82 — délégué au rafraîchissement universel (spin + hook) */
+    if (window.ARVEXA_REFRESH && window.ARVEXA_REFRESH.run) { window.ARVEXA_REFRESH.run(); return; }
     renderCourses();
+    const u = auth.currentUser;
+    if (u) loadSectionCourses(u.uid);
     refreshBalance();
     toast('Cours et solde rafraîchis', true);
   });
@@ -644,18 +753,40 @@
   window.ARVSkel && ARVSkel.gate('courses');
   window.ARVSkel && ARVSkel.gate('balance');
   onAuthStateChanged(auth, (user) => {
-    renderCourses();
+    renderCourses(); /* peinture instantanée depuis le cache local */
     try { if (window.__arvexaBootHide) window.__arvexaBootHide(); } catch (e) {}
     if (!user) { $('creditsChipValue').textContent = '—'; window.ARVSkel && ARVSkel.settled('balance'); return; }
+    /* ✅ v8.82 — les VRAIS cours du cahier Firestore (le cache local
+       sert d'abord, puis le réseau rafraîchit et repeint) */
+    loadSectionCourses(user.uid);
     refreshBalance().finally(() => { window.ARVSkel && ARVSkel.settled('balance'); });
   });
 
   /* Les cours ajoutés pendant que la page est ouverte (retour du Résumé) */
-  window.addEventListener('focus', () => { try { renderCourses(); } catch (e) {} });
-  document.addEventListener('arvexa:spa:navigated', () => { try { renderCourses(); } catch (e) {} });
+  window.addEventListener('focus', () => {
+    try { renderCourses(); } catch (e) {}
+    const u = auth.currentUser;
+    if (u) loadSectionCourses(u.uid);
+  });
+  document.addEventListener('arvexa:spa:navigated', () => {
+    try { renderCourses(); } catch (e) {}
+    const u = auth.currentUser;
+    if (u) loadSectionCourses(u.uid);
+  });
 
-  console.log('🃏 ARVEXA — Mes Flash Cards v8.80 : cartes extraites directement des cours de la page Résumé');
+  /* ✅ v8.82 — bouton ↻ universel : la page expose son rafraîchissement */
+  window.__arvexaRefresh = async () => {
+    renderCourses();
+    const u = auth.currentUser;
+    if (u) await loadSectionCourses(u.uid);
+    await refreshBalance();
+    toast('Cours et solde rafraîchis', true);
+  };
+
+  console.log('🃏 ARVEXA — Mes Flash Cards v8.82 : les VRAIS cours du Résumé (sections Firestore) + cache instantané + pop-up extraction');
 </script>
 
+<script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
 </body>
 </html>
