@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   ARVEXA — ARVEXA-SPA.JS (✅ v8.80 — transitions fluides)
+   ARVEXA — ARVEXA-SPA.JS (✅ v8.81 — HOTFIX écran noir)
    NAVIGATION SANS CHARGEMENT — coquille SPA sur pages réelles same-origin
    ═══════════════════════════════════════════════════════════════════
    Demande du propriétaire : « ajoute SPA pour garantir plus la rapidité
@@ -187,7 +187,7 @@
     if (url) prefetch(url.href);
   }, { passive: true, capture: true });
 
-  /* ── 3bis. Transitions fluides (✅ v8.80) ─────────────────────────
+  /* ── 3bis. Transitions fluides (✅ v8.81 — HOTFIX écran noir) ──────
      Demande du propriétaire : « lorsqu'on revient en arrière… que ça
      soit fluide, pas trop brutal, pas de coupures ». Deux mouvements
      discrets en Web Animations API (aucune règle CSS permanente, rien
@@ -196,21 +196,40 @@
          cible se télécharge déjà — le passage ne « coupe » pas.
        · ENTRÉE : la page adoptée glisse en fondu (260 ms) — retour et
          avant (popstate) compris.
-     prefers-reduced-motion : aucun mouvement (respect de l'accessibilité).
-     En cas d'erreur de navigation, l'opacité est restaurée immédiatement
-     (la page reste utilisable, repli natif intact). */
+     ✅ HOTFIX v8.81 (« les pages deviennent noires ») : le fondu de
+     sortie utilisait fill:'forwards', qui MAINTIENT opacity:0 sur le
+     body après la navigation. Le fondu d'entrée (sans fill) le masquait
+     260 ms… puis l'effet reprenait : body invisible, fond sombre du
+     html visible = PAGE ENTIÈRE NOIRE après chaque navigation SPA.
+     Correctif : TOUTES nos animations de fondu sont tracées dans
+     fadeAnims et ANNULÉES (killFades) avant l'entrée, au filet d'erreur
+     et avant tout repli natif — plus aucun maintien résiduel.
+     prefers-reduced-motion : aucun mouvement (respect de l'accessibilité). */
   var REDUCED = false;
   try { REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var fadeAnims = []; /* nos animations d'opacité sur le body (avec fill) */
+  function killFades() {
+    for (var i = 0; i < fadeAnims.length; i++) {
+      try { fadeAnims[i].cancel(); } catch (e) {}
+    }
+    fadeAnims = [];
+    try { document.body.style.opacity = ''; } catch (e) {}
+  }
   function pageOut() {
     if (REDUCED || !document.body || !document.body.animate) return Promise.resolve();
     try {
       var a = document.body.animate(
         [{ opacity: 1 }, { opacity: 0.0 }],
         { duration: 110, easing: 'ease-out', fill: 'forwards' });
+      fadeAnims.push(a);
       return a.finished.catch(function () {});
     } catch (e) { return Promise.resolve(); }
   }
   function pageIn() {
+    /* ✅ v8.81 — on annule D'ABORD tout maintien d'opacité hérité de la
+       sortie (sinon, dès que ce fondu d'entrée de 260 ms se termine, le
+       fill:forwards de la sortie reprend la main → écran noir). */
+    killFades();
     if (REDUCED || !document.body || !document.body.animate) return;
     try {
       var a = document.body.animate(
@@ -220,12 +239,9 @@
     } catch (e) {}
   }
   function pageRestore() {
-    /* filet : si la navigation a échoué pendant la sortie, on ré-affiche */
-    try {
-      if (REDUCED || !document.body || !document.body.animate) return;
-      document.body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, fill: 'forwards' });
-    } catch (e) {}
-    try { document.body.style.opacity = ''; } catch (e) {}
+    /* filet : si la navigation a échoué pendant la sortie, on ANNULE le
+       maintien (v8.81) au lieu d'empiler un autre fill:forwards */
+    killFades();
   }
 
   /* ── 4. Échange réel (fetch → parse → remplacement) ─────────────── */
@@ -479,6 +495,7 @@
       if (navAbort !== myNav) return; /* navigation plus récente */
       if (out && out.__redirect) {
         barDone();
+        pageRestore(); /* ✅ v8.81 — page visible pendant le repli natif */
         window.location.replace(out.__redirect);
         return;
       }
@@ -545,7 +562,7 @@
 
   /* ── 7. Marqueurs globaux + API publique ────────────────────────── */
   window.__ARV_SPA__ = {
-    version: '8.80a',
+    version: '8.81a',
     prefetch: function (u) { try { prefetch(new URL(u, location.href).href); } catch (e) {} },
     navigate: function (u) {
       try { swapTo(new URL(u, location.href), { push: true }); } catch (e) { window.location.href = u; }
