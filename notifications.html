@@ -1185,10 +1185,8 @@ const markAllReadBtn = document.getElementById('markAllReadBtn');
 const modal = document.getElementById('notifModal');
 const modalContent = document.getElementById('notifModalContent');
 
-// ✅ v8.62a — barre du haut unifiée : bouton rafraîchir
-document.getElementById('refreshBtn').addEventListener('click', () => {
-  window.location.reload();
-});
+// ✅ v8.62a + v8.82 — bouton ↻ universel (arvexa-refresh.js)
+window.__arvexaRefresh = () => window.location.reload();
 
 const toastContainer = document.getElementById('toastContainer');
 
@@ -1886,5 +1884,7 @@ console.log('🚀 ARVEXA — Notifications (version corrigée C1-C9)');
 <script src="arvexa-modal.js" defer></script>
 <script src="arvexa-data.js"></script>
   <script>try{ARVData.restore('notifications')}catch(e){}</script>
-  </body>
+  <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
+</body>
 </html>

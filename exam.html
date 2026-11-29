@@ -3254,6 +3254,19 @@ function showView(id) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+/* ✅ v8.82 — bouton ↻ universel (arvexa-refresh.js) : recharge le tableau
+   de bord + la réserve d'épreuves SANS toucher au test en cours (le
+   bouton n'est d'ailleurs visible que sur l'écran d'accueil Épreuves). */
+window.__arvexaRefresh = async function () {
+  try {
+    if (state.user) {
+      var snap = await getDoc(doc(db, 'users', state.user.uid));
+      if (snap && snap.exists()) updateExamCreditsChip(snap.data());
+    }
+  } catch (e) { /* silencieux */ }
+  try { await loadDashboard(); } catch (e2) { /* silencieux */ }
+};
+
 
 // ═══════════════════════════════════════════════════════════════
 // ⚡ v8.64a — TABLEAU DE BORD ÉPREUVES (même gabarit que le Résumé) :
@@ -4908,5 +4921,7 @@ console.log('ARVEXA — Test moi v6.2 — Corrections C1-C5 appliquées');
 <!-- ✅ v8.75 — doublon arvexa-modal.js retiré (déjà chargé dans le head) -->
 <script src="arvexa-data.js"></script>
   <script>try{ARVData.restore('exam')}catch(e){}</script>
-  </body>
+  <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
+</body>
 </html>

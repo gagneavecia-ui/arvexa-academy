@@ -2497,10 +2497,8 @@ function initTheme() {
 
 initTheme();
 
-// ✅ v8.62a — barre du haut unifiée : bouton rafraîchir
-document.getElementById('refreshBtn').addEventListener('click', () => {
-  window.location.reload();
-});
+// ✅ v8.62a + v8.82 — bouton ↻ universel (arvexa-refresh.js)
+window.__arvexaRefresh = () => window.location.reload();
 
 document.getElementById('themeBtn').addEventListener('click', () => {
   const isLight = document.documentElement.getAttribute('data-theme') === 'light';
@@ -4771,5 +4769,7 @@ console.log('🚀 ARVEXA — Lecture (version corrigée C1-C11)');
 </script>
 <script src="arvexa-streak.js" defer></script>
 <script src="arvexa-modal.js" defer></script>
+<script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
 </body>
 </html>

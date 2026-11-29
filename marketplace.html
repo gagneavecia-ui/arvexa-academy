@@ -115,6 +115,13 @@
       font-size: 13px; font-weight: 800; color: var(--accent-bright);
       flex-shrink: 0;
     }
+    /* ✅ v8.82 — pastille PREMIUM : l'infini se voit (or lumineux) */
+    .credits-chip.premium {
+      background: linear-gradient(135deg, rgba(184,134,11,.4), rgba(224,184,74,.16));
+      border-color: rgba(240,208,122,.75);
+      box-shadow: 0 0 14px rgba(224,184,74,.25);
+    }
+    .credits-chip.premium #creditsChipValue { letter-spacing: 1px; }
 
     /* ⚡ v8.72a — COMMENT ÇA MARCHE (élément manquant de la boutique :
        rassurer l'acheteur en 3 étapes avant les packs) */
@@ -1241,9 +1248,25 @@
     }
   } catch (e) { /* no-op */ }
 
-  // ─── Rendu du solde ───
-  // ✅ v8.77a — TABLEAU DE BORD : un compteur par outil (Résumé / Examens /
-  // Flash Cards), les poches secondaires (chat, anciens packs) en pilules.
+  /* ─── Rendu du solde ───
+     ✅ v8.82 — PREMIUM = INFINI (demande propriétaire : « si j'ai le
+     premium il y a le symbole de l'infini qui doit se mettre dans chaque
+     page où il y a des requêtes ») : un abonnement actif affiche ∞ dans
+     la pastille ET les 3 compteurs — jamais « 0 » avec un Premium. La
+     détection est la MÊME que le serveur (api/progress.js) : premium/
+     isUnlocked/hasDeposited + subscriptionEndDate non expirée. */
+  function isPremiumData(d) {
+    if (!d) return false;
+    const status = d.subscriptionStatus || 'none';
+    if (status === 'pending') return false;
+    const hasPremium = d.premium === true || d.isUnlocked === true || d.hasDeposited === true;
+    const end = d.subscriptionEndDate?.toDate?.() ||
+      (d.subscriptionEndDate?.seconds ? new Date(d.subscriptionEndDate.seconds * 1000) : null);
+    if (hasPremium && end) return end.getTime() > Date.now();
+    if (status === 'expired') return false;
+    if (hasPremium && !end) return true;
+    return false;
+  }
   function renderBalance(data) {
     let expiryMs = 0;
     if (data?.creditsExpiry?.toDate) expiryMs = data.creditsExpiry.toDate().getTime();
@@ -1255,18 +1278,25 @@
     const flash = Math.max(0, Number(data?.aiCreditsFlash || 0));
     const legacy = expired ? 0 : Math.max(0, Number(data?.aiCredits || 0));
     const total = resume + chat + exam + flash + legacy;
+    const premium = isPremiumData(data);
 
-    $('creditsChipValue').textContent = String(total);
-    $('cntResume').textContent = String(resume);
-    $('cntExam').textContent = String(exam);
-    $('cntFlash').textContent = String(flash);
+    const chipEl = $('creditsChip');
+    $('creditsChipValue').textContent = premium ? '∞' : String(total);
+    if (chipEl) chipEl.classList.toggle('premium', premium);
+    $('cntResume').textContent = premium ? '∞' : String(resume);
+    $('cntExam').textContent = premium ? '∞' : String(exam);
+    $('cntFlash').textContent = premium ? '∞' : String(flash);
 
     // Poches secondaires : réserve Chat (anciens packs) + réserve globale héritée
     const extra = $('balanceExtra');
     extra.replaceChildren();
     const pills = [];
-    if (chat > 0) pills.push(`💬 Chat <b>${chat}</b>`);
-    if (legacy > 0) pills.push(`⚡ Anciens packs <b>${legacy}</b>`);
+    if (premium) {
+      pills.push('👑 Premium actif — tout est illimité (chat, résumés, examens, flash cards)');
+    } else {
+      if (chat > 0) pills.push(`💬 Chat <b>${chat}</b>`);
+      if (legacy > 0) pills.push(`⚡ Anciens packs <b>${legacy}</b>`);
+    }
     pills.forEach((html) => {
       const pill = document.createElement('span');
       pill.className = 'cost-pill';
@@ -1274,7 +1304,12 @@
       extra.appendChild(pill);
     });
 
-    if (total > 0 && expiryMs && !expired) {
+    if (premium) {
+      const d = expiryMs ? new Date(expiryMs) : null;
+      $('balanceExpiry').textContent = d
+        ? `Premium actif — tout est illimité jusqu'au ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`
+        : 'Premium actif — tout est illimité. Bienvenue 👑';
+    } else if (total > 0 && expiryMs && !expired) {
       const d = new Date(expiryMs);
       $('balanceExpiry').textContent = `Résumés / examens / flash cards — valables jusqu'au ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`;
     } else if (total > 0 && expired) {
@@ -1500,10 +1535,27 @@
       try { if (window.ARVSkel) ARVSkel.settled('balance'); } catch (e) {}
     });
   }
+
+  /* ✅ v8.82 — bouton ↻ RAFFRAÎCHIR : il était affiché sans aucun
+     gestionnaire (jamais branché) → mort. Désormais : solde + bibliothèque
+     + liens WhatsApp rechargés, avec retour visuel. Le bouton universel
+     (arvexa-refresh.js) délègue ici via __arvexaRefresh. */
+  window.__arvexaRefresh = async () => {
+    refreshManualLinks();
+    refreshBalance();
+    refreshLibrary();
+    await new Promise((r) => setTimeout(r, 350));
+  };
+  $('refreshBtn').addEventListener('click', () => {
+    if (window.ARVEXA_REFRESH && window.ARVEXA_REFRESH.run) { window.ARVEXA_REFRESH.run(); return; }
+    if (window.__arvexaRefresh) window.__arvexaRefresh();
+  });
 </script>
 <script src="register-sw.js" defer></script>
 <script src="install-banner.js" defer></script>
 <script src="arvexa-data.js"></script>
+<script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
   <script>try{ARVData.restore('marketplace')}catch(e){}</script>
   </body>
 </html>

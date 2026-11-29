@@ -6871,6 +6871,8 @@ function acJobStep(pct, label) {
   if (barEl) barEl.style.width = `${acJob.pct}%`;
   if (txtEl && label) txtEl.textContent = label;
   acPillUpdate();
+  /* ✅ v8.82 — miroir : toutes les pages suivent le VRAI pourcentage */
+  acMirrorSet({ status: 'running', kind: acJob.kind, pct: acJob.pct, label: acJob.label });
 }
 
 function acJobBegin(kind, label) {
@@ -6902,6 +6904,14 @@ function acJobBegin(kind, label) {
   acPillEnsure();
   acPillUpdate();
   acJobStep(1, label);
+  /* ✅ v8.82 — miroir global : le job naît visible partout */
+  acMirrorSet({
+    status: 'running', kind, pct: 1, label,
+    subject: acJob.ctx ? acJob.ctx.subject : null,
+    chapterId: acJob.ctx ? acJob.ctx.chapterId : null,
+    ctxLabel: acJob.ctxLabel,
+    startedAt: Date.now()
+  });
 }
 
 // ✅ v8.41 — stocke le texte partiel au fil des lots OCR (zéro perte)
@@ -6921,6 +6931,9 @@ function acJobEnd(label) {
     acQueueUpsert({ id: acJob.qid, status: 'done', pct: 100, text: acJob.partText, label: acJob.label });
   }
   acPillUpdate();
+  /* ✅ v8.82 — miroir : texte extrait et prêt (la pop-up globale invite à
+     le vérifier dans le Résumé) */
+  acMirrorSet({ status: 'extrait', kind: acJob.kind, pct: 100, label: acJob.label || 'Extraction terminée' });
 }
 
 function acJobStop() {
@@ -6935,6 +6948,13 @@ function acJobStop() {
     }
   }
   acPillUpdate();
+  /* ✅ v8.82 — miroir : job arrêté (annulation ou erreur) — les autres pages
+     cessent d'afficher la progression et proposent la reprise au Résumé. */
+  if (acJob.kind === 'analyse') {
+    acMirrorSet({ status: 'analyse_stop', pct: acJob.pct || 0, label: 'Suivi arrêté' });
+  } else {
+    acMirrorSet({ status: 'interrompu', pct: acJob.pct || 0, label: acJob.label || 'Extraction interrompue' });
+  }
 }
 
 function acJobCancel() {
@@ -7197,6 +7217,41 @@ function acQueueUpsert(entry) {
 }
 function acQueueRemove(id) { acQueueSave(acQueueLoad().filter((x) => x.id !== id)); }
 function acQueueGet(id) { return acQueueLoad().find((x) => x.id === id) || null; }
+
+/* ══ ✅ v8.82 — MIROIR GLOBAL DES JOBS (pop-up sur TOUTES les pages) ══
+   Chaque état (extraction OCR, analyse) est reflété dans localStorage
+   'arvexa_extract_jobs_v1' + un événement DOM. Le tracker partagé
+   (arvexa-extract-tracker.js, chargé par toutes les pages) affiche la
+   progression et la pop-up « cours prêt » même depuis la Marketplace,
+   les Épreuves… — et via l'événement storage dans les AUTRES onglets.
+   La vérité côté serveur (analyse IA) arrive EN PLUS par le snapshot
+   Firestore users/{uid}.aiJob — fiable même après un rechargement. */
+const AC_MIRROR_KEY = 'arvexa_extract_jobs_v1';
+function acMirrorSet(patch) {
+  try {
+    let map = {};
+    try { map = JSON.parse(localStorage.getItem(AC_MIRROR_KEY) || '{}') || {}; } catch (e) { map = {}; }
+    const id = (patch && patch.id) || acJob.qid || 'analyse';
+    const now = Date.now();
+    const next = Object.assign({}, map[id] || {}, patch, { id, updatedAt: now });
+    // purge : jobs finis depuis plus de 6 h
+    for (const k of Object.keys(map)) {
+      const j = map[k];
+      if (j && j.status !== 'running' && j.status !== 'analyse' && now - (j.updatedAt || 0) > 6 * 3600 * 1000) delete map[k];
+    }
+    map[id] = next;
+    localStorage.setItem(AC_MIRROR_KEY, JSON.stringify(map));
+    try { window.dispatchEvent(new CustomEvent('arvexa:extract', { detail: next })); } catch (e) {}
+  } catch (e) {}
+}
+function acMirrorRemove(id) {
+  try {
+    let map = {};
+    try { map = JSON.parse(localStorage.getItem(AC_MIRROR_KEY) || '{}') || {}; } catch (e) { map = {}; }
+    if (map[id]) { delete map[id]; localStorage.setItem(AC_MIRROR_KEY, JSON.stringify(map)); }
+    try { window.dispatchEvent(new CustomEvent('arvexa:extract', { detail: { id, status: 'removed' } })); } catch (e) {}
+  } catch (e) {}
+}
 // Au chargement de la page : un job « running » est forcément mort (le JS a
 // redémarré) → il devient « interrompu » avec le texte partiel conservé.
 function acQueueSweepOnLoad() {
@@ -7917,20 +7972,39 @@ function openAddCourseModal(context) {
       acQueueUpsert({ id: acJob.qid, status: 'analysee', text: rawInput });
     }
     acPillEnsure();
+    /* ✅ v8.82 — miroir : l'analyse est visible sur toutes les pages ; le
+       VRAI pourcentage arrive du serveur (users/{uid}.aiJob via snapshot). */
+    acMirrorSet({
+      status: 'analyse', kind: 'analyse', pct: 1,
+      label: acJob.label,
+      subject: isSectionCtx ? submitCtx.subject : null,
+      chapterId: isSectionCtx ? submitCtx.chapterId : null,
+      ctxLabel: isSectionCtx ? (SUBJECTS[submitCtx.subject]?.label || '') : '',
+      startedAt: Date.now()
+    });
     acBody.innerHTML = acAnalysisScreenHtml();
     acWireAnalysisButtons();
     acAnalysisBegin();
 
     try {
       let result;
-      if (isSectionCtx) {
-        // ✅ v8.41 — SECTION : la matière et le chapitre sont déjà choisis —
-        // createSection direct (le même contenu, le même arrière-plan keepalive).
-        result = await callApi('createSection', { subject: submitCtx.subject, chapterId: submitCtx.chapterId, rawInput }, 1, false, { keepalive: true });
-      } else {
-        // COURS : l'IA détecte la matière et classe la section (keepalive).
-        result = await callApi('autoAddSection', { rawInput }, 1, false, { keepalive: true });
-      }
+      /* ✅ v8.82 — UNE retente AUTOMATIQUE sur panne IA passagère (503 :
+         « IA indisponible » alors qu'elle revient quelques secondes plus
+         tard). Sécurisé : ces erreurs arrivent AVANT toute écriture —
+         aucun risque de section en double, aucun crédit consommé. */
+      const submitOnce = () => (isSectionCtx
+        ? callApi('createSection', { subject: submitCtx.subject, chapterId: submitCtx.chapterId, rawInput }, 1, false, { keepalive: true })
+        : callApi('autoAddSection', { rawInput }, 1, false, { keepalive: true }));
+      result = await submitOnce().catch(async (firstErr) => {
+        const st = firstErr && firstErr.status;
+        const retryable = st === 503 || st === 502 || (!st && firstErr && firstErr.code !== 'NETWORK_ERROR'
+          && firstErr.code !== 'FREE_SECTION_LIMIT' && firstErr.code !== 'NOT_COURSE' && firstErr.code !== 'SUBJECT_UNKNOWN');
+        if (!retryable) throw firstErr;
+        try { acJobStep(Math.max(acJob.pct || 0, 45), 'Panne passagère de l\'IA — relance automatique…'); } catch (e0) {}
+        try { showToast('Panne passagère de l\'IA — relance automatique en cours…', 'info', 4200); } catch (e0) {}
+        await new Promise((r) => setTimeout(r, 2800));
+        return submitOnce();
+      });
       acAnalysisMarkAllDone();
       acAnalysisStop();
       acJobStop();
@@ -7947,6 +8021,9 @@ function openAddCourseModal(context) {
       } catch (e) {}
       try { if (window.ARVEXAWakeLock) window.ARVEXAWakeLock.release('analyse'); } catch (e) {}
       if (qid || acJob.qid) acQueueRemove(qid || acJob.qid); // généré → l'entrée sort de la file
+      /* ✅ v8.82 — miroir : job terminé, retiré de la pop-up globale (la
+         vérité « done » vient du serveur via users/{uid}.aiJob). */
+      acMirrorRemove(qid || acJob.qid);
       closeModal();
       __isAddCourseModalOpen = false;
       acPillUpdate();
@@ -7973,6 +8050,8 @@ function openAddCourseModal(context) {
       // ✅ v8.41 — échec de l'analyse : l'entrée repasse « Prêt » (texte intact),
       // l'élève relance en un tap depuis la file ou la modale rouverte.
       if (qid || acJob.qid) acQueueUpsert({ id: qid || acJob.qid, status: 'done', text: rawInput });
+      /* ✅ v8.82 — miroir : texte toujours prêt, analyse à relancer */
+      acMirrorSet({ id: qid || acJob.qid, status: 'extrait', pct: 100, label: 'Analyse à relancer — ton texte est conservé' });
       if (e.code === 'FREE_SECTION_LIMIT') {
         showPremiumModal();
         applyRoute({ view: 'notebooks', params: {} });
@@ -8115,6 +8194,20 @@ function updateResumeCreditsChip(userData) {
   chipBox.classList.toggle('zero', total === 0);
 }
 window.__arvexaUpdateResumeCredits = updateResumeCreditsChip;
+
+/* ✅ v8.82 — bouton ↻ universel (arvexa-refresh.js) : la page expose ce
+   qu'un rafraîchissement doit faire — vider les caches de vues + repeindre
+   la vue courante + resynchroniser le solde. */
+window.__arvexaRefresh = async () => {
+  try {
+    state.cache = state.cache || {};
+    state.cache.chapters = {};
+    state.cache.chapter = {};
+    state.cache.dashboard = null;
+  } catch (e) {}
+  try { updateResumeCreditsChip(state.userData); } catch (e) {}
+  try { applyRoute({ view: state.view || 'notebooks', params: state.params || {} }); } catch (e) {}
+};
 
 // ══════════════════════════════════════════════════════════════
 // TRACKING TEMPS D'ÉTUDE
@@ -8284,6 +8377,23 @@ requireAuth({
         } catch (e) {}
         state.isPremium = isPremiumUser(state.userData);
         updatePremiumBadge();
+        /* ✅ v8.82 — PROGRESSION RÉELLE DU SERVEUR : le snapshot users/{uid}
+           porte aiJob (écrit par api/progress.js au fil de l'analyse). La
+           modale et la pastille affichent ce que l'IA fait VRAIMENT —
+           détection matière → tâches générées une à une → section créée —
+           même après un changement de page ou un rechargement. */
+        try {
+          const aj = state.userData && state.userData.aiJob;
+          if (aj && acJob.active && acJob.kind === 'analyse' && aj.status === 'running') {
+            const srvPct = Math.max(0, Math.min(100, Number(aj.pct) || 0));
+            if (srvPct > (acJob.pct || 0)) {
+              const lbl = aj.phase === 'matiere'
+                ? 'Détection de la matière…'
+                : (aj.total ? `L'IA rédige ton résumé… bloc ${aj.done || 0}/${aj.total}` : 'L\'IA rédige ton résumé…');
+              acJobStep(srvPct, lbl);
+            }
+          }
+        } catch (e) {}
         // ⚡ v8.73a — le compteur suit chaque lecture du profil
         try { updateResumeCreditsChip(state.userData); } catch (e) {}
         if (state.view === 'notebooks') {
@@ -8341,6 +8451,8 @@ window.addEventListener('arvexa-progress-updated', () => {
 <script type="module" src="./arvexa-confirm.js"></script>
 <script src="arvexa-modal.js" defer></script>
 <script src="arvexa-data.js"></script>
+<script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
   <script>try{ARVData.restore('arv-progress')}catch(e){}</script>
   </body>
 </html>
