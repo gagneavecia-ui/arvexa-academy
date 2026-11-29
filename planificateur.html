@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://firebaseinstallations.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
-  <meta name="description" content="Planificateur IA ARVEXA — Ton programme de révision hebdomadaire personnalisé">
+  <meta name="description" content="Planificateur ARVEXA — Ton programme de révision hebdomadaire personnalisé">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.png" type="image/png">
   <link rel="apple-touch-icon" href="icon.png">
@@ -1840,13 +1840,13 @@
 
   <section class="hero">
     <h1>Ton plan de révision <em>personnalisé</em></h1>
-    <p>Analyse intelligente de tes examens par IA. Priorités, sessions détaillées, objectifs concrets. Un vrai copilote pour tes examens.</p>
+    <p>Analyse intelligente de tes examens. Priorités, sessions détaillées, objectifs concrets. Un vrai copilote pour tes examens.</p>
   </section>
 
   <section class="launch-panel">
     <div class="launch-note">
       <i class="fas fa-lock"></i>
-      <div>Ce service analyse tes examens et construit un plan IA. Réservé aux comptes Premium.</div>
+      <div>Ce service analyse tes examens et construit ton plan. Réservé aux comptes Premium.</div>
     </div>
     <div class="launch-actions">
       <button class="btn-primary" id="loadPlanButton" type="button">
@@ -1854,7 +1854,7 @@
         <span class="btn-text">Générer mon plan</span>
         <span class="loader" style="display:none"></span>
       </button>
-      <button class="btn-secondary" id="refreshPlanButton" type="button" disabled title="Rafraîchir depuis l'IA (ignorer le cache)">
+      <button class="btn-secondary" id="refreshPlanButton" type="button" disabled title="Rafraîchir (ignorer le cache)">
         <i class="fas fa-rotate"></i> Rafraîchir
       </button>
       <button class="btn-secondary" id="copyPlanButton" type="button" disabled title="Copier le plan en texte">
@@ -1897,12 +1897,12 @@
 
     <p class="arvexa-popup-message">
       Le planificateur analyse tes examens et construit un programme sur
-      mesure grâce à l'IA. Il est réservé aux comptes <strong>Premium</strong>.
+      mesure. Il est réservé aux comptes <strong>Premium</strong>.
     </p>
 
     <div class="arvexa-popup-benefits">
       <span>Programme sur mesure</span>
-      <span>Analyses IA</span>
+      <span>Analyses intelligentes</span>
       <span>Échéances guidées</span>
     </div>
 
@@ -2036,7 +2036,7 @@ function renderPlan(data) {
     <div class="meta-bar">
       <span class="meta-chip"><i class="fa-solid fa-book"></i> <strong>${meta.resultCount || 0}</strong> examen${(meta.resultCount || 0) > 1 ? 's' : ''} analysé${(meta.resultCount || 0) > 1 ? 's' : ''}</span>
       <span class="meta-chip"><i class="fa-solid fa-signal"></i> ${safeText(meta.dataQualityLabel || 'N/A')}</span>
-      ${meta.aiGenerated ? `<span class="meta-chip ai-badge"><i class="fa-solid fa-brain"></i> Généré par IA</span>` : `<span class="meta-chip"><i class="fa-solid fa-robot"></i> Mode local</span>`}
+      ${meta.aiGenerated ? `<span class="meta-chip ai-badge"><i class="fa-solid fa-brain"></i> Généré automatiquement</span>` : `<span class="meta-chip"><i class="fa-solid fa-robot"></i> Mode local</span>`}
       ${data.cached ? `<span class="meta-chip cache-badge"><i class="fa-solid fa-bolt"></i> Depuis le cache</span>` : ''}
       <span class="meta-chip"><i class="fa-solid fa-clock"></i> ${formatRelativeTime(meta.generatedAt)}</span>
     </div>
@@ -2404,7 +2404,7 @@ async function loadPlan(forceRefresh = false) {
   copyBtn.disabled = true;
   if (btnText) btnText.textContent = 'Analyse en cours...';
   if (btnLoader) btnLoader.style.display = 'inline-block';
-  setStatus(forceRefresh ? 'Nouvelle analyse IA en cours (peut prendre 15-30 sec)...' : 'Chargement du plan...');
+  setStatus(forceRefresh ? 'Nouvelle analyse en cours (peut prendre 15-30 sec)...' : 'Chargement du plan...');
 
   // Afficher le skeleton
   $('planView').classList.remove('show');
@@ -2430,7 +2430,7 @@ async function loadPlan(forceRefresh = false) {
       $('skeletonView').classList.remove('show');
       const needed = payload.creditsNeeded || 5;
       const left = typeof payload.creditsRemaining === 'number' ? payload.creditsRemaining : 0;
-      setStatus('Le planificateur IA coûte ' + needed + ' crédits ⚡ (ton solde : ' + left + '). Recharge dans la Marketplace ou passe Premium.', 'error');
+      setStatus('Le planificateur coûte ' + needed + ' crédits ⚡ (ton solde : ' + left + '). Recharge dans la Marketplace ou passe Premium.', 'error');
       return;
     }
     if (response.status === 403 && payload?.code === 'PREMIUM_REQUIRED') {
@@ -2450,9 +2450,9 @@ async function loadPlan(forceRefresh = false) {
     copyBtn.disabled = false;
 
     if (payload.aiGenerated) {
-      setStatus('✨ Plan IA généré avec succès.', 'success');
+      setStatus('✨ Plan généré avec succès.', 'success');
     } else {
-      setStatus('Plan généré localement (IA temporairement indisponible).', 'success');
+      setStatus('Plan généré localement (service momentanément indisponible).', 'success');
     }
 
   } catch (error) {
@@ -2478,7 +2478,7 @@ $('refreshPlanButton').addEventListener('click', () => {
   // ✅ Modale uniforme (même modèle que index.html)
   window.arvexaConfirm({
     title: 'Rafraîchir le plan ?',
-    message: 'Cela appellera l\'<strong>IA</strong> et écrasera le cache actuel.',
+    message: 'Cela relancera l\'analyse et écrasera le cache actuel.',
     icon: '🔄',
     confirmText: 'Rafraîchir',
     cancelText: 'Annuler',

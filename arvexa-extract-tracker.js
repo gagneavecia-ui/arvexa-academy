@@ -168,7 +168,7 @@
       var s = serverJob.status;
       if (s === 'running') {
         var label = serverJob.phase === 'matiere' ? 'Détection de la matière…'
-          : (serverJob.total ? 'L\u2019IA rédige ton résumé… bloc ' + (serverJob.done || 0) + '/' + serverJob.total : 'L\u2019IA rédige ton résumé…');
+          : (serverJob.total ? 'Rédaction de ton résumé… bloc ' + (serverJob.done || 0) + '/' + serverJob.total : 'Rédaction de ton résumé…');
         showUI({
           title: 'Analyse de ton cours en cours',
           sub: label + ' — tu peux naviguer, tout continue',
@@ -211,7 +211,7 @@
       if (j.status === 'running' || j.status === 'analyse') {
         showUI({
           title: j.status === 'analyse' ? 'Analyse de ton cours en cours' : (j.label || 'Extraction de ton cours…'),
-          sub: (j.status === 'analyse' ? 'L\u2019IA travaille — tu peux naviguer' : 'Extraction en arrière-plan — touche pour suivre'),
+          sub: (j.status === 'analyse' ? 'Analyse en cours — tu peux naviguer' : 'Extraction en arrière-plan — touche pour suivre'),
           pct: (typeof j.pct === 'number') ? j.pct : 0, state: 'running', tap: goResume
         });
         return;

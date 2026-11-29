@@ -42,7 +42,7 @@
       rate: 'Trop de demandes — réessaie dans quelques minutes.',
       too_large: 'Fichier trop lourd — réduis sa taille ou envoie moins de pages.',
       bad: 'Demande refusée — vérifie le formulaire.',
-      ai_error: 'L’IA est indisponible — réessaie dans un instant.',
+      ai_error: 'Service momentanément indisponible — réessaie dans un instant.',
       pdf: 'Impossible de lire ce PDF — essaie un autre fichier.',
     },
     an: {

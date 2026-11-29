@@ -593,7 +593,7 @@
 
   /* ── 7. Marqueurs globaux + API publique ────────────────────────── */
   window.__ARV_SPA__ = {
-    version: '8.82a',
+    version: '8.83a',
     prefetch: function (u) { try { prefetch(new URL(u, location.href).href); } catch (e) {} },
     navigate: function (u) {
       try { swapTo(new URL(u, location.href), { push: true }); } catch (e) { window.location.href = u; }

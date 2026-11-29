@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
-  <meta name="description" content="ARVEXA — Question du jour : 4 questions générées par tes IA depuis TES cours, 90 secondes. Fais vivre ta série 🔥">
+  <meta name="description" content="ARVEXA — Question du jour : 4 questions préparées depuis TES cours, 90 secondes. Fais vivre ta série 🔥">
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
 <script src="theme.js"></script>
   <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-sidebar.js" defer></script><!-- ✅ v8.62a — menu latéral unifié --><script src="arvexa-i18n.js" defer></script>
@@ -498,7 +498,7 @@
     <div class="hero">
       <div class="hero-icon">🎯</div>
       <h1>Question du <em>jour</em></h1>
-      <p>4 questions générées par tes IA · tirées UNIQUEMENT de tes leçons du Résumé · ta série 🔥 avance</p>
+      <p>4 questions préparées pour toi · tirées UNIQUEMENT de tes leçons du Résumé · ta série 🔥 avance</p>
     </div>
 
     <div class="card">
@@ -516,14 +516,14 @@
 
       <!-- ✅ v8.69a — repli statique : banque de secours quand l'IA est indisponible -->
       <div id="secoursBanner" class="hidden" style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#E0B84A;background:rgba(184,134,11,.08);border:1px solid rgba(184,134,11,.25);border-radius:10px;padding:8px 12px;margin-bottom:12px;">
-        <i class="fas fa-shield-heart"></i> Questions de secours (hors de tes leçons) — tes IA n'ont pas répondu cette fois.
+        <i class="fas fa-shield-heart"></i> Questions de secours (hors de tes leçons) — service momentanément indisponible.
       </div>
 
       <!-- ✅ v8.54a — AUCUNE LEÇON FOURNIE : la Question du jour est tirée
            UNIQUEMENT des leçons données par l'élève (cahier Résumé). Sans
            leçon, aucune question n'est inventée ailleurs → on l'invite. -->
       <div id="noCourseView" class="hidden">
-        <div class="qd-center">📚 Aucune leçon dans ton cahier <strong>Résumé</strong> pour l'instant.<br><br>La Question du jour est créée <strong>uniquement à partir de TES leçons</strong> — ajoute ta première leçon dans Résumé, et tes IA la transformeront en questions.</div>
+        <div class="qd-center">📚 Aucune leçon dans ton cahier <strong>Résumé</strong> pour l'instant.<br><br>La Question du jour est créée <strong>uniquement à partir de TES leçons</strong> — ajoute ta première leçon dans Résumé, et ARVEXA la transformera en questions.</div>
         <div class="qd-actions-col">
           <a href="arv-progress.html" class="qd-btn">Ajouter une leçon dans Résumé</a>
           <button class="qd-btn ghost" id="noCourseRetryBtn">Réessayer</button>
@@ -743,7 +743,7 @@ function terminer() {
   const st = window.ARVEXA_STREAK ? window.ARVEXA_STREAK.mark() : { count: 0, best: 0, freeze: 0, activeToday: true };
   $('doneScore').textContent = score + '/' + ordre.length;
   let msg;
-  if (score === ordre.length) msg = 'Parfait ! Tes IA t\'ont préparé un sans-faute 🎯';
+  if (score === ordre.length) msg = 'Parfait ! Un sans-faute 🎯';
   else if (score >= Math.ceil(ordre.length / 2)) msg = 'Bien joué ! Revois les détails et ta série grandira 🔥';
   else msg = "C'est un début — relis le cours visé dans Résumé, et demain tu feras mieux !";
   $('doneMsg').textContent = msg;
@@ -766,7 +766,7 @@ function apresChargement(items) {
   const e = etat();
   if (e.lastDone === dayKey()) {
     $('doneScore').textContent = (typeof e.score === 'number' ? e.score : '—') + '/' + ordre.length;
-    $('doneMsg').textContent = "Tu as déjà fait la question du jour aujourd'hui. Reviens demain à 7h — tes IA préparent la suite 🔥";
+    $('doneMsg').textContent = "Tu as déjà fait la question du jour aujourd'hui. Reviens demain à 7h — la suite est déjà prête pour toi 🔥";
     $('doneSub').textContent = 'Chaque jour, de nouvelles questions tirées uniquement de tes leçons du Résumé.';
     const st = window.ARVEXA_STREAK ? window.ARVEXA_STREAK.get() : { count: 0, best: 0, freeze: 0 };
     $('doneStreak').textContent = '🔥 Série actuelle : ' + (st.count || 0) + (st.count === 1 ? ' jour' : ' jours');

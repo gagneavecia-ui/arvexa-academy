@@ -1,56 +1,56 @@
 /* ================================================================
-   ARVEXA MODAL v1.3 — v8.82
-   Ouverture « du bas vers le haut » + fermeture en glissée fluide
-   DEPUIS LA POIGNÉE uniquement.
+   ARVEXA MODAL v2.0 — v8.83
+   Feuilles du bas : le DEMI SUPÉRIEUR de la feuille ferme au glisser.
 
-   Demandes du propriétaire :
-   (v8.54a) « sur chaque modale tu supprimes la croix à droite, à la
-   place tu mets le trait du milieu, et quand on appuie et glisse vers
-   le bas ça ferme la modale — tu le rends uniforme à toutes les autres ».
-   (v8.63a) ligne entière cliquable + fermeture animée (non brutale).
-   (v8.65a) « l'ouverture doit être comme une ouverture du bas vers le
-   haut pas juste une apparition comme une pop-up » + « la fermeture
-   doit être bien propre, sans coupures ni bugs, et lisse ».
-   (v8.82) « on va le rendre comme les autres sites : lorsque tu prends
-   la poignée et tu tires, ça peut fermer ; si tu prends le contenu —
-   ce qui reste en dessous — et tu tires, ça ne ferme PAS » :
-     · la POIGNÉE (barre du milieu en haut) suit le doigt et ferme ;
-     · la LIGNE du haut (38 px) reste cliquable (tap = fermer) mais un
-       GLISSEMENT dedans ne ferme plus et ne bouge plus la feuille ;
-     · le CONTENU en dessous n'a jamais fermé la modale — confirmé :
-       aucun geste de fermeture n'y est attaché, le défilement reste
-       naturel (scroll tactile intact).
+   Historique des demandes du propriétaire :
+   (v8.54a) trait du milieu qui ferme au glisser, uniforme partout.
+   (v8.63a) ligne entière cliquable + fermeture animée.
+   (v8.65a) ouverture « du bas vers le haut », fermeture lisse.
+   (v8.75)  pop-ups CENTRÉS (premium, déconnexion, confirmations) :
+            pas de poignée, croix réaffichée.
+   (v8.82)  glisser-fermer réséqué à la poignée (4 px) — TROP strict :
+            l'élève n'y arrive pas, la prise est trop petite.
+   (v8.83)  « c'est uniquement la ligne qui ferme ; ce que je veux,
+            c'est le demi de la page : en prenant celui du haut ça
+            peut fermer » — comportement des feuilles des autres
+            sites (Material Design 3 : la partie HAUTE de la feuille
+            est la zone de geste, pas seulement le trait) :
+              · la POIGNÉE ferme (comme avant) ;
+              · l'EN-TÊTE (titre + sous-titre, .modal-head) ferme au
+                glisser vers le bas ;
+              · TOUT POINT de la MOITIÉ SUPÉRIEURE de la feuille qui
+                n'est ni un bouton, ni un champ, ni une zone
+                défilable ferme aussi au glisser ;
+              · le TAP sur la ligne du haut (44 px) ferme toujours ;
+              · le contenu défilable garde son défilement naturel :
+                là où ça peut défiler, le doigt fait défiler (jamais
+                de fermeture accidentelle).
 
-   Fonctionnement v1.3 :
-   1. OUVERTURE ANIMÉE : chaque modale MONTE DU BAS VERS LE HAUT
-      (translateY(100%) → 0, 360 ms, courbe douce). Animation 100 % CSS :
-      elle se rejoue automatiquement à CHAQUE réaffichage (display none →
-      flex/grid), y compris pour les modales injectées plus tard —
-      plus aucune « apparition pop-up ».
-   2. Les croix (.modal-close / .arvexa-confirm-close / .picker-close)
-      sont MASQUÉES (display:none) mais restent dans le DOM : un clic
-      programmatique conserve TOUTE la logique de fermeture propre à
-      chaque page (nettoyage, libération de garde, reset de formulaire…).
-   3. Une poignée 44×4 (glissable → ferme) + une ZONE pleine largeur
-      (38 px, TAP = ferme, glisser = NE ferme PAS — v8.82) en tête de
-      CHAQUE feuille du bas. Le contenu en dessous n'est JAMAIS
-      glissable-fermant : le scroll tactile reste intact.
-   4. FERMETURE ANIMÉE « la page descend et disparaît » : glissement
-      libéré au-delà du seuil de distance ou d'un coup de vitesse ;
-      sinon retour en douceur. Toute fermeture (tap, glisser, ArvexaModal.close)
-      joue d'abord une DESCENTE COMPLÈTE (translateY(100%) + fondu,
-      280 ms, ease-in) AVANT d'appeler la logique de la page — plus
-      aucune disparition brutale.
-   5. Détection automatique : modales présentes au chargement ET celles
-      injectées plus tard (MutationObserver), sur toutes les pages qui
-      chargent ce fichier.
+   Fonctionnement v2.0 :
+   1. OUVERTURE animée du bas vers le haut (CSS pur, rejouée à chaque
+      affichage — identique v1.3).
+   2. Croix masquées mais cliquables programmatiquement (identique).
+   3. Poignée 44×4 + ZONE DE GESTE MOITIÉ HAUTE (nouveau) :
+      décision au pointerdown —
+        · refusé sur bouton/champ/liens/label/[role=button] ;
+        · refusé à l'intérieur d'une zone défilable qui peut
+          réellement défiler (scrollHeight > clientHeight) ;
+        · accepté si y ≤ 55 % de la hauteur de la feuille ;
+      sinon le doigt suit et la feuille descend — seuil de distance
+      OU de vitesse → fermeture animée, sinon retour en douceur.
+   4. FERMETURE animée « la feuille descend et disparaît » (280 ms)
+      AVANT d'appeler la logique de la page (identique v1.3).
+   5. ✅ NOUVEAU : touche Échap ferme la feuille visible la plus haute
+      (si aucune autre logique n'a déjà traité l'événement).
+   6. Détection automatique : modales présentes ET injectées plus tard
+      (MutationObserver), sur toutes les pages qui chargent ce fichier.
    ================================================================ */
 (function () {
   'use strict';
 
   if (window.__arvexaModalInit) return;
   window.__arvexaModalInit = true;
-  window.ARVEXA_MODAL_VERSION = '1.3';
+  window.ARVEXA_MODAL_VERSION = '2.0';
 
   var REDUCED = false;
   try { REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -65,15 +65,9 @@
     '.picker-sheet'
   ].join(',');
 
-  /* ✅ v8.75 — DEMANDE DU PROPRIÉTAIRE : « la barre du milieu qui permet de
-     glisser vers le bas pour fermer doit rester UNIQUEMENT dans les pages
-     du type Résumé → Ajouter (feuilles du bas). Sur les pop-ups premium
-     et de déconnexion tu supprimes cette barre. »
-     → pop-ups CENTRÉS (dialogues) : aucune poignée, aucune zone de
-     prise, aucune fermeture par glissement ; la croix de fermeture est
-     réaffichée pour garder une sortie claire. Les feuilles du bas
-     (Résumé → Ajouter, formules, notifications, calculatrice, choix de
-     pays…) conservent la poignée comme avant. */
+  /* ✅ v8.75 — pop-ups CENTRÉS (dialogues) : aucune poignée, aucune zone
+     de prise, aucune fermeture par glissement ; la croix de fermeture est
+     réaffichée pour garder une sortie claire. */
   var EXCLUDE_SELECTOR = [
     '.arvexa-confirm-modal',   /* déconnexion + toutes confirmations */
     '.arvexa-popup',           /* pop-up premium universelle */
@@ -86,19 +80,18 @@
     '#paymentModal .modal'     /* confirmation de paiement (abonnement) */
   ].join(',');
 
-  /* Croix supprimées (visuellement) — restent fonctionnelles au clic */
   var CLOSE_BTN_SELECTOR = '.modal-close, .arvexa-confirm-close, .picker-close';
 
+  /* ✅ v2.0 — zone de geste REFUSÉE sur les éléments interactifs :
+     boutons, champs, liens, labels, sélecteurs, rôles bouton. */
+  var INTERACTIVE_SELECTOR = 'a, button, input, textarea, select, label, [role="button"], [data-acq-del]';
+
   var CSS = [
-    '/* ARVEXA MODAL v1.2 — montée du bas + ligne entière + descente fluide (v8.65a) */',
+    '/* ARVEXA MODAL v2.0 — montée du bas + demi supérieur glissable (v8.83) */',
     '.modal-close, .arvexa-confirm-close, .picker-close { display: none !important; }',
     '',
-    '/* ✅ v8.65a — OUVERTURE « du bas vers le haut » (demande du propriétaire :',
-    '   plus aucune apparition pop-up) : la modale MONTE depuis le bas de',
-    '   l\'écran (100 % → 0) avec une courbe douce. Animation CSS pure : elle se',
-    '   rejoue automatiquement à CHAQUE affichage (display none → visible), y',
-    '   compris pour les modales injectées dynamiquement. fill-mode backwards :',
-    '   une fois terminée, l\'animation se retire — le glisser reste libre. */',
+    '/* OUVERTURE « du bas vers le haut » : la modale MONTE depuis le bas',
+    '   de l\'écran (100 % → 0), rejouée à CHAQUE affichage. */',
     '@keyframes arvexaModalRise {',
     '  from { transform: translateY(100%); opacity: 0.25; }',
     '  55%  { opacity: 1; }',
@@ -110,6 +103,7 @@
     '@media (prefers-reduced-motion: reduce) {',
     '  .modal, .modal-sheet, .modal-confirm, .arvexa-confirm-modal, .arvexa-popup, .picker-sheet { animation: none !important; }',
     '}',
+    '/* poignée 44×4 — reste le repère visuel et une prise fiable */',
     '.arvexa-modal-handle {',
     '  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);',
     '  width: 44px; height: 4px; border-radius: 8px;',
@@ -119,20 +113,21 @@
     '}',
     '.arvexa-modal-handle.arvexa-flow { position: static; transform: none; margin: 12px auto 2px; }',
     '.arvexa-modal-handle:active { cursor: grabbing; }',
-    '/* ✅ v8.63a — zone de prise pleine largeur : TOUTE la ligne du haut',
-    '   ferme la modale (tap) et accepte le glisser vers le bas. */',
+    '/* ✅ v2.0 — l\'en-tête devient une prise de glissement (curseur) */',
+    '.arvexa-modal-dragtop { cursor: grab; }',
+    '.arvexa-modal-dragtop:active { cursor: grabbing; }',
+    '/* zone pleine largeur du haut (44 px) : TAP = ferme, glisser = ferme */',
     '.arvexa-modal-tapzone {',
-    '  position: absolute; top: 0; left: 0; right: 0; height: 38px;',
-    '  cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;',
+    '  position: absolute; top: 0; left: 0; right: 0; height: 44px;',
+    '  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;',
     '  z-index: 5; background: transparent; border: none; padding: 0; margin: 0;',
     '}',
     '.arvexa-modal-tapzone:active { cursor: grabbing; }',
     '.arvexa-modal-pos { position: relative !important; }',
     '.arvexa-modal-dragging { transition: none !important; }',
     '.arvexa-modal-releasing { transition: transform 0.28s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.28s ease !important; }',
-    '/* ✅ v8.63a — animation de SORTIE douce, identique sur tout le site :',
-    '   la modale descend légèrement et s\u2019estompe AVANT que la page ne la',
-    '   referme — plus aucune disparition brutale. */',
+    '/* fermeture douce : la feuille descend et s\'estompe AVANT que la page',
+    '   ne la referme — plus aucune disparition brutale. */',
     '.arvexa-modal-closing {',
     '  transition: transform 0.28s cubic-bezier(0.55, 0, 0.85, 0.45), opacity 0.28s ease !important;',
     '  transform: translateY(100%) !important;',
@@ -143,8 +138,7 @@
     '@media (prefers-reduced-motion: reduce) {',
     '  .arvexa-modal-releasing, .arvexa-modal-closing { transition: none !important; }',
     '}',
-    '/* ✅ v8.75 — pop-ups centrés : la croix de fermeture est réaffichée',
-    '   (la poignée de glissement n\'existe plus sur ces pop-ups) */',
+    '/* pop-ups centrés : la croix de fermeture est réaffichée */',
     '.arvexa-modal-nosheet .modal-close, .arvexa-modal-nosheet .arvexa-confirm-close {',
     '  display: flex !important;',
     '}'
@@ -197,100 +191,144 @@
     }, 60);
   }
 
-  /* ── Glisser depuis la POIGNÉE = fermer · Tap sur la ligne = fermer ──
-     ✅ v8.82 (demande propriétaire : « comme les autres sites ») :
-       · la POIGNÉE suit le doigt et ferme au relâchement (seuil distance
-         ou vitesse) — comportement standard des feuilles du bas ;
-       · la zone pleine largeur (ligne du haut) NE ferme qu'au SIMPLE
-         TAP — un glissement dedans ne ferme PAS et ne déplace plus la
-         feuille (dragEnabled:false) ;
-       · le contenu en dessous n'a AUCUN geste de fermeture : il défile
-         naturellement.
-     ✅ v1.1 — la garde se fait PAR ÉLÉMENT (grip.__arvexaDragAttached). */
-  function attachDrag(root, grip, opts) {
-    if (!grip || grip.__arvexaDragAttached) return;
-    grip.__arvexaDragAttached = true;
-    var dragEnabled = !opts || opts.dragEnabled !== false;
+  /* ── ✅ v2.0 — une seule mécanique de glisser, attachée à UN élément,
+        avec filtre de prise :
+        · grip = la poignée → toujours draggable ;
+        · zone (root) = la feuille entière → on décide au pointerdown
+          (moitié haute, pas interactif, pas défilable). ──
+     La garde se fait PAR ÉLÉMENT (el.__arvexaDragAttached). */
+  function attachDrag(root, el, opts) {
+    if (!el || el.__arvexaDragAttached) return;
+    el.__arvexaDragAttached = true;
+    var mode = (opts && opts.mode) || 'handle'; /* 'handle' | 'zone' */
+    var sheet = root;
 
     var dragging = false, startY = 0, dy = 0, lastY = 0, lastT = 0, startT = 0, vel = 0;
+    var activePointer = null;
+
+    /* ✅ v2.0 — un défilement entre la cible et la feuille (SHEET INCLUS)
+       qui n'est PAS en haut → le doigt doit défiler, pas fermer
+       (pattern « overscroll-dismiss » : on ne ferme qu'en tirant depuis
+       le haut du contenu). Reviens à scrollTop ≤ 2 → la fermeture
+       redevient possible. */
+    function insideScrollable(target) {
+      var n = target;
+      while (n && n.nodeType === 1) {
+        try {
+          var st = getComputedStyle(n);
+          var oy = st.overflowY || '';
+          if ((oy.indexOf('auto') !== -1 || oy.indexOf('scroll') !== -1 || oy === 'overlay')
+              && n.scrollHeight > n.clientHeight + 4) {
+            if (n.scrollTop > 2) return true; /* déjà défilé → laisser défiler */
+          }
+        } catch (e) {}
+        if (n === sheet) break;
+        n = n.parentElement;
+      }
+      return false;
+    }
+
+    function accept(e) {
+      if (mode === 'handle') return true;
+      var t = e.target;
+      if (!t || t.nodeType !== 1) return false;
+      if (t.closest(INTERACTIVE_SELECTOR)) return false;
+      if (t.closest('.arvexa-modal-handle, .picker-handle')) return false; /* déjà géré */
+      if (insideScrollable(t)) return false;
+      var rect = sheet.getBoundingClientRect();
+      if (!rect || !rect.height) return false;
+      return (e.clientY - rect.top) <= rect.height * 0.55;
+    }
 
     function onDown(e) {
       if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      if (!accept(e)) return;
       var t = e.target;
       if (t && t.closest && t.closest('a, button, input, textarea, select, label')) return;
       dragging = true; dy = 0;
+      activePointer = e.pointerId;
       startY = lastY = e.clientY;
       lastT = startT = e.timeStamp || performance.now();
       vel = 0;
-      if (!REDUCED && dragEnabled) {
-        root.classList.add('arvexa-modal-dragging');
-      }
-      try { if (grip.setPointerCapture && e.pointerId !== undefined) grip.setPointerCapture(e.pointerId); } catch (err) {}
-      if (e.cancelable && dragEnabled) e.preventDefault();
+      if (!REDUCED) sheet.classList.add('arvexa-modal-dragging');
+      try { if (el.setPointerCapture && e.pointerId !== undefined) el.setPointerCapture(e.pointerId); } catch (err) {}
+      if (e.cancelable && mode === 'handle') e.preventDefault();
     }
 
     function onMove(e) {
       if (!dragging) return;
-      /* ✅ v8.82 — ligne du haut : on mesure pour le TAP mais on ne
-         déplace JAMAIS la feuille depuis autre chose que la poignée. */
+      /* ✅ v2.0 — le doigt remonte (intention de DÉFILER) → on rend la main
+         au navigateur : geste abandonné, capture relâchée, défilement naturel. */
+      if (mode === 'zone' && e.clientY < startY) {
+        dragging = false; activePointer = null;
+        sheet.classList.remove('arvexa-modal-dragging');
+        try { if (el.hasPointerCapture && el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId); } catch (er) {}
+        return;
+      }
       dy = e.clientY - startY;
-      if (dy < 0) dy = 0; /* on ne tire QUE vers le bas */
-      if (!dragEnabled) return;
+      if (dy < 0) dy = 0; /* on ne ferme QUE vers le bas */
       var dt = (e.timeStamp || performance.now()) - lastT;
       if (dt > 0) vel = (e.clientY - lastY) / dt;
       lastY = e.clientY; lastT = e.timeStamp || performance.now();
       if (!REDUCED) {
-        root.style.transform = dy ? 'translateY(' + dy + 'px)' : '';
-        root.style.opacity = dy ? String(Math.max(0.72, 1 - dy / 700)) : '';
+        sheet.style.transform = dy ? 'translateY(' + dy + 'px)' : '';
+        sheet.style.opacity = dy ? String(Math.max(0.72, 1 - dy / 700)) : '';
       }
       if (e.cancelable && dy > 6) e.preventDefault();
     }
 
     function onUp(e, cancelled) {
       if (!dragging) return;
-      dragging = false;
+      dragging = false; activePointer = null;
       var dt = (e && e.timeStamp ? e.timeStamp : performance.now()) - startT;
-      /* ✅ v8.63a — SIMPLE TAP sur la ligne du haut = fermer (sans
-         déplacement, geste court). ✅ v8.82 — le TAP ferme depuis la
-         ligne ET la poignée ; le GLISSEMENT ne ferme que la poignée. */
+      /* TAP sur la zone du haut (44 px) = fermer ; glisser loin ou vite = fermer. */
+      var inTopStrip = false;
+      try {
+        var rect = sheet.getBoundingClientRect();
+        inTopStrip = (startY - rect.top) <= 44;
+      } catch (er) {}
       var isTap = !cancelled && dy < 8 && dt < 500;
-      var shouldClose = isTap || (dragEnabled && (dy > 90 || (dy > 24 && vel > 0.5) || (REDUCED && dy > 40)));
+      var shouldClose = (isTap && (mode === 'handle' || inTopStrip))
+        || (dy > 90 || (dy > 24 && vel > 0.5) || (REDUCED && dy > 40));
       if (REDUCED) {
-        if (shouldClose) { closeModal(root); return; }
+        if (shouldClose) { closeModal(sheet); return; }
       } else {
-        root.classList.remove('arvexa-modal-dragging');
+        sheet.classList.remove('arvexa-modal-dragging');
         if (shouldClose) {
-          closeModal(root);
+          closeModal(sheet);
           return;
         }
-        if (dragEnabled) {
-          root.classList.add('arvexa-modal-releasing');
-          root.style.transform = '';
-          root.style.opacity = '';
-          setTimeout(function () {
-            root.classList.remove('arvexa-modal-releasing');
-          }, 300);
-        }
+        sheet.classList.add('arvexa-modal-releasing');
+        sheet.style.transform = '';
+        sheet.style.opacity = '';
+        setTimeout(function () {
+          sheet.classList.remove('arvexa-modal-releasing');
+        }, 300);
       }
       dy = 0;
     }
 
-    grip.addEventListener('pointerdown', onDown);
-    grip.addEventListener('pointermove', onMove);
-    grip.addEventListener('pointerup', function (e) { onUp(e, false); });
-    grip.addEventListener('pointercancel', function (e) { onUp(e, true); });
-    grip.addEventListener('lostpointercapture', function (e) { onUp(e, true); });
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', function (e) { onUp(e, false); });
+    el.addEventListener('pointercancel', function (e) { onUp(e, true); });
+    el.addEventListener('lostpointercapture', function (e) { onUp(e, true); });
+    /* ✅ tactile : pendant NOTRE glisser vers le bas, aucun défilement natif
+       (passive:false → preventDefault réel). Une montée du doigt ne bloque
+       rien — le contenu défile naturellement. */
+    el.addEventListener('touchmove', function (e) {
+      if (dragging && dy > 6 && e.cancelable) e.preventDefault();
+    }, { passive: false });
   }
 
-  /* ── Préparation d'une modale : poignée + zone pleine largeur + croix
+  /* ── Préparation d'une modale : poignée + zone de geste + croix
         masquée + gestes ── */
   function ensure(root) {
     if (!root || !document.contains(root)) return;
     if (root.__arvexaModalDone) return;
     root.__arvexaModalDone = true;
 
-    /* ✅ v8.75 — pop-ups centrés (premium, déconnexion, confirmations,
-       dialogues) : PAS de poignée ni de glissement. Croix réaffichée. */
+    /* ✅ v8.75 — pop-ups centrés : PAS de poignée ni de glissement. */
     try {
       if (root.matches && root.matches(EXCLUDE_SELECTOR)) {
         root.classList.add('arvexa-modal-nosheet');
@@ -318,19 +356,16 @@
     }
     if (getComputedStyle(root).position === 'static') root.classList.add('arvexa-modal-pos');
 
-    /* ✅ v8.63a + v8.82 — zone pleine largeur : TAP = fermer, mais le
-       GLISSEMENT depuis la ligne du haut NE ferme PAS et ne déplace pas
-       la feuille (dragEnabled:false) — seul le glissement depuis la
-       POIGNÉE ferme, comme les feuilles du bas des autres sites. */
+    /* ✅ v2.0 — zone de geste : la feuille ENTIÈRE écoute, mais on n'accepte
+       la prise que sur la MOITIÉ SUPÉRIEURE (hors boutons, champs et zones
+       défilables). La poignée garde son traitement dédié. */
+    attachDrag(root, grip, { mode: 'handle' });
+    attachDrag(root, root, { mode: 'zone' });
     if (!isFlow) {
-      var tap = document.createElement('div');
-      tap.className = 'arvexa-modal-tapzone';
-      tap.setAttribute('aria-hidden', 'true');
-      root.insertBefore(tap, root.firstChild);
-      attachDrag(root, tap, { dragEnabled: false });
+      /* marqueur cursor pour l'en-tête (affinité de prise visible) */
+      var head = root.querySelector('.modal-head, .picker-head, .arvexa-popup-head');
+      if (head) head.classList.add('arvexa-modal-dragtop');
     }
-
-    attachDrag(root, grip, { dragEnabled: true });
   }
 
   function scanAll() {
@@ -368,10 +403,34 @@
     obs.observe(document.body, { childList: true, subtree: true });
   }
 
+  /* ── ✅ v2.0 — Échap ferme la feuille visible la plus haute ── */
+  function onEscape(e) {
+    if (!e || e.key !== 'Escape') return;
+    if (e.defaultPrevented) return; /* une page a déjà traité */
+    var roots = document.querySelectorAll(ROOT_SELECTOR);
+    var target = null;
+    for (var i = roots.length - 1; i >= 0; i--) {
+      var r = roots[i];
+      if (r.__arvexaClosing) continue;
+      try {
+        var st = getComputedStyle(r);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        if (!r.offsetParent && st.position !== 'fixed') continue;
+      } catch (er) { continue; }
+      target = r;
+      break;
+    }
+    if (target) {
+      e.preventDefault();
+      closeModal(target);
+    }
+  }
+
   function init() {
     injectCss();
     scanAll();
     initObserver();
+    document.addEventListener('keydown', onEscape, true);
     /* filet : contenu injecté pendant les premières secondes */
     setTimeout(scanAll, 400);
     setTimeout(scanAll, 1500);
