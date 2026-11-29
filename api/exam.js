@@ -3317,8 +3317,19 @@ module.exports = async function handler(request, response) {
       } catch (_) { /* pool indisponible → cheminement IA normal */ }
     }
 
-    const reservation = await reserveFreeGeneration(verifiedUser.uid).catch(() => null);
-    if (!reservation) return jsonError(response, 503, 'Vérification du quota indisponible.');
+    /* ✅ v8.82 — plus d'échec muet : le vrai motif est journalisé et un
+       code clair est renvoyé (profil absent → 404 explicite au lieu d'un
+       503 générique « Vérification du quota indisponible. »). */
+    const reservation = await reserveFreeGeneration(verifiedUser.uid).catch((e) => {
+      console.error('[EXAM] Réservation quota échouée:', e && e.message);
+      return { __error: (e && e.message) || 'quota_txn' };
+    });
+    if (reservation && reservation.__error) {
+      const missing = reservation.__error === 'profile_missing';
+      return jsonError(response, missing ? 404 : 503,
+        missing ? 'Profil introuvable — reconnecte-toi puis relance.' : 'Vérification du quota indisponible.',
+        missing ? 'PROFILE_MISSING' : 'QUOTA_CHECK_FAILED');
+    }
 
     if (reservation.limitReached) {
       // ⚡ v1.1 — QUOTA DU JOUR ÉPUISÉ (2/jour) → tentative de 5 crédits Marketplace

@@ -1817,7 +1817,7 @@
           <div class="ps-wrap" id="psWrap">
             <div class="ps-head">
               <span class="ps-title"><i class="fas fa-route"></i> Ton parcours</span>
-              <span class="ps-exam" id="psExam" style="display:none"><i class="fas fa-flag-checkered"></i> <span id="psExamTxt">…</span></span>
+              <span class="ps-exam" id="psExam" style="display:none"><i class="fas fa-graduation-cap"></i> <span id="psExamTxt">…</span></span>
             </div>
             <div class="ps-phrase" id="psPhrase">Ton parcours se prépare…</div>
             <div class="ps-stats">
@@ -2124,12 +2124,14 @@
       var CLs = window.ARVEXA_CLASSES;
       var profS = window.ARVEXA_USER_PROFILE || {};
       var cidS = profS.classId || 'terminale_d';
-      var edS = (typeof window.ARVEXA_getExamDate === 'function') ? window.ARVEXA_getExamDate() : null;
+      /* ✅ v8.82 — titre FIGÉ « Réussir ton année » + la classe juste en
+         dessous (demande propriétaire : plus d'objectif variable). */
       var ctS = document.getElementById('countdownTitle');
-      if (ctS && CLs && CLs.goal) ctS.textContent = CLs.goal(cidS, edS ? edS.getFullYear() : null);
-      var exS = (CLs ? CLs.exam(cidS) : null); var estBacS = !!exS; /* classe à examen national */
+      if (ctS) ctS.textContent = 'Réussir ton année';
       var nnS = document.getElementById('heroNote');
-      if (nnS) nnS.textContent = estBacS ? ' — chaque jour compte vers ton examen.' : ' — chaque jour compte vers ton objectif.';
+      if (nnS) nnS.textContent = ' — chaque jour compte.';
+      var cdS = document.getElementById('countdownDate');
+      if (cdS && CLs && CLs.full) cdS.textContent = 'Classe : ' + CLs.full(cidS, profS.customClass || '', profS.series || '');
     } catch (eH) {}
   })();
 
@@ -2343,28 +2345,54 @@
       }
 
       var QUOTES = [
-
         { t: "L'éducation est l'arme la plus puissante pour changer le monde.", a: "Nelson Mandela" },
-
+        { t: "Cela paraît toujours impossible jusqu'à ce que ce soit fait.", a: "Nelson Mandela" },
         { t: "La discipline est le pont entre les objectifs et les accomplissements.", a: "Jim Rohn" },
-
-        { t: "Petit à petit, l'oiseau fait son nid.", a: "Proverbe" },
-
-        { t: "Seul on va plus vite, ensemble on va plus loin.", a: "Proverbe africain" },
-
         { t: "Le succès, c'est d'aller d'échec en échec sans perdre son enthousiasme.", a: "Winston Churchill" },
-
-        { t: "La connaissance est un trésor, mais la pratique en est la clé.", a: "Proverbe" },
-
         { t: "Le génie est fait de 1 % d'inspiration et de 99 % de transpiration.", a: "Thomas Edison" },
-
         { t: "Patience et longueur de temps font plus que force ni que rage.", a: "Jean de La Fontaine" },
-
-        { t: "Ce n'est pas parce que les choses sont difficiles que nous n'osons pas.", a: "Sénèque" },
-
-        { t: "Chaque chapitre maîtrisé aujourd'hui est une question gagnée demain.", a: "ARVEXA School" }
-
-      ];
+        { t: "Ce n'est pas parce que les choses sont difficiles que nous n'osons pas ; c'est parce que nous n'osons pas qu'elles sont difficiles.", a: "Sénèque" },
+        { t: "Il n'y a pas de vent favorable pour celui qui ne sait pas où il va.", a: "Sénèque" },
+        { t: "Ce n'est pas ce qui t'arrive qui te trouble, mais ta manière de voir ce qui t'arrive.", a: "Épictète" },
+        { t: "Tu as pouvoir sur ton esprit, jamais sur les événements extérieurs.", a: "Marc Aurèle" },
+        { t: "Je sais que je ne sais rien.", a: "Socrate" },
+        { t: "Le commencement est la partie la plus importante du travail.", a: "Platon" },
+        { t: "Nous sommes ce que nous faisons de manière répétée : l'excellence n'est pas un acte, c'est une habitude.", a: "Aristote" },
+        { t: "Peu importe que tu avances lentement, l'essentiel est de ne jamais t'arrêter.", a: "Confucius" },
+        { t: "Celui qui apprend sans réfléchir se perd ; celui qui réfléchit sans apprendre est en danger.", a: "Confucius" },
+        { t: "Celui qui déplace une montagne commence par déplacer de petites pierres.", a: "Confucius" },
+        { t: "Un voyage de mille lieues commence toujours par un premier pas.", a: "Lao Tzu" },
+        { t: "La lecture de tous les bons livres est une conversation avec les honnêtes gens des siècles passés.", a: "René Descartes" },
+        { t: "Rien en cette vie n'est à craindre, tout est à comprendre.", a: "Marie Curie" },
+        { t: "La vie n'est facile pour personne ; qu'importe, il faut persévérer et se défier de sa propre faiblesse.", a: "Marie Curie" },
+        { t: "Le hasard ne favorise que les esprits préparés.", a: "Louis Pasteur" },
+        { t: "Si j'ai vu plus loin, c'est en me tenant sur les épaules de géants.", a: "Isaac Newton" },
+        { t: "Rien ne se perd, rien ne se crée : tout se transforme.", a: "Antoine Lavoisier" },
+        { t: "L'avenir a plusieurs noms : aux faibles, l'impossible ; aux timides, l'inconnu ; aux vaillants, l'idéal.", a: "Victor Hugo" },
+        { t: "Fais de ta vie un rêve, et d'un rêve, une réalité.", a: "Antoine de Saint-Exupéry" },
+        { t: "L'apprentissage est la seule chose dont l'esprit ne se lasse jamais.", a: "Léonard de Vinci" },
+        { t: "Vis comme si tu devais mourir demain ; apprends comme si tu devais vivre toujours.", a: "Mahatma Gandhi" },
+        { t: "Sois le changement que tu veux voir dans le monde.", a: "Mahatma Gandhi" },
+        { t: "Le meilleur moyen de commencer, c'est d'arrêter de parler et de faire.", a: "Martin Luther King" },
+        { t: "Je me prépare, et un jour viendra ma chance.", a: "Abraham Lincoln" },
+        { t: "Ne remets pas à demain ce que tu peux faire aujourd'hui.", a: "Benjamin Franklin" },
+        { t: "L'investissement en connaissance rapporte le meilleur intérêt.", a: "Benjamin Franklin" },
+        { t: "Rien de grand ne s'est accompli sans passion.", a: "Ralph Waldo Emerson" },
+        { t: "Le travail surmonte tout.", a: "Virgile" },
+        { t: "Qui veut voyager loin ménage sa monture.", a: "Jean de La Fontaine" },
+        { t: "Le meilleur moment pour planter un arbre, c'était il y a vingt ans ; le deuxième meilleur moment, c'est maintenant.", a: "Proverbe chinois" },
+        { t: "Seul on va plus vite, ensemble on va plus loin.", a: "Proverbe africain" },
+        { t: "Petit à petit, l'oiseau fait son nid.", a: "Proverbe" },
+        { t: "Peu à peu, on va loin.", a: "Proverbe swahili" },
+        { t: "La patience est amère, mais son fruit est doux.", a: "Proverbe" },
+        { t: "Chaque grand rêve commence par un rêveur.", a: "Harriet Tubman" },
+        { t: "Il faut oser inventer l'avenir.", a: "Thomas Sankara" },
+        { t: "Tous tes rêves peuvent devenir réalité si tu as le courage de les poursuivre.", a: "Walt Disney" },
+        { t: "La vie est comme une bicyclette : pour garder l'équilibre, tu dois avancer.", a: "Albert Einstein" },
+        { t: "L'imagination est plus importante que le savoir.", a: "Albert Einstein" },
+        { t: "Chaque chapitre maîtrisé aujourd'hui est une question gagnée demain.", a: "ARVEXA School" },
+        { t: "Ton année se gagne page par page, pas la veille de l'échéance.", a: "ARVEXA School" }
+  ];
 
       var qt = $('heroQuoteText'), qa = $('heroQuoteAuthor');
 
@@ -2892,17 +2920,11 @@
       const classId = prof.classId || 'terminale_d';
       const exam = CL ? CL.exam(classId) : null;
       const examDt = (typeof window.ARVEXA_getExamDate === 'function') ? window.ARVEXA_getExamDate() : null;
+      /* ✅ v8.82 — titre FIGÉ « Réussir ton année » + la classe juste en dessous. */
       const ct = document.getElementById('countdownTitle');
-      if (ct && CL) ct.textContent = CL.goal(classId, examDt ? examDt.getFullYear() : null);
+      if (ct) ct.textContent = 'Réussir ton année';
       const cd = document.getElementById('countdownDate');
-      if (cd) {
-        if (exam && examDt) {
-          try { cd.textContent = 'Échéance : ' + examDt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); }
-          catch (e) { cd.textContent = 'Date indicative'; }
-        } else {
-          cd.textContent = 'Classe : ' + (CL ? CL.full(classId, prof.customClass || '', prof.series || '') : 'Terminale D');
-        }
-      }
+      if (cd && CL) cd.textContent = 'Classe : ' + CL.full(classId, prof.customClass || '', prof.series || '');
       const cs = document.getElementById('countdownStatus');
       const track = document.querySelector('.progress-track');
       if (!exam) {
@@ -2923,11 +2945,10 @@
       // avec les trois points de chargement initiaux, l'ancienne garde
       // le test ne matchait plus rien (textContent vide) et la note
       // serait restée sur les points pour les classes à examen.
-      const estBac = classId === 'terminale' || classId === 'terminale_d';
       const note = document.querySelector('.cd-hero-note');
-      if (note) note.textContent = estBac ? ' — chaque jour compte vers ton examen.' : ' — chaque jour compte vers ton objectif.';
+      if (note) note.textContent = ' — chaque jour compte.';
       const q = document.getElementById('heroQuoteText');
-      if (q && /ton examen|ton BAC/i.test(q.textContent)) q.textContent = '« Chaque jour compte vers ton objectif. »';
+      if (q && /ton examen|ton objectif|ton BAC/i.test(q.textContent)) q.textContent = '« Chaque jour compte. »';
     } catch (e) { /* silencieux : le héros doit toujours s'afficher */ }
   }
 
@@ -2941,15 +2962,52 @@
   // ================================================================
   const QUOTES = [
     { t: "L'éducation est l'arme la plus puissante pour changer le monde.", a: "Nelson Mandela" },
+    { t: "Cela paraît toujours impossible jusqu'à ce que ce soit fait.", a: "Nelson Mandela" },
     { t: "La discipline est le pont entre les objectifs et les accomplissements.", a: "Jim Rohn" },
-    { t: "Petit à petit, l'oiseau fait son nid.", a: "Proverbe" },
-    { t: "Seul on va plus vite, ensemble on va plus loin.", a: "Proverbe africain" },
     { t: "Le succès, c'est d'aller d'échec en échec sans perdre son enthousiasme.", a: "Winston Churchill" },
-    { t: "La connaissance est un trésor, mais la pratique en est la clé.", a: "Proverbe" },
     { t: "Le génie est fait de 1 % d'inspiration et de 99 % de transpiration.", a: "Thomas Edison" },
     { t: "Patience et longueur de temps font plus que force ni que rage.", a: "Jean de La Fontaine" },
-    { t: "Ce n'est pas parce que les choses sont difficiles que nous n'osons pas.", a: "Sénèque" },
-    { t: "Chaque chapitre maîtrisé aujourd'hui est une question gagnée demain.", a: "ARVEXA School" }
+    { t: "Ce n'est pas parce que les choses sont difficiles que nous n'osons pas ; c'est parce que nous n'osons pas qu'elles sont difficiles.", a: "Sénèque" },
+    { t: "Il n'y a pas de vent favorable pour celui qui ne sait pas où il va.", a: "Sénèque" },
+    { t: "Ce n'est pas ce qui t'arrive qui te trouble, mais ta manière de voir ce qui t'arrive.", a: "Épictète" },
+    { t: "Tu as pouvoir sur ton esprit, jamais sur les événements extérieurs.", a: "Marc Aurèle" },
+    { t: "Je sais que je ne sais rien.", a: "Socrate" },
+    { t: "Le commencement est la partie la plus importante du travail.", a: "Platon" },
+    { t: "Nous sommes ce que nous faisons de manière répétée : l'excellence n'est pas un acte, c'est une habitude.", a: "Aristote" },
+    { t: "Peu importe que tu avances lentement, l'essentiel est de ne jamais t'arrêter.", a: "Confucius" },
+    { t: "Celui qui apprend sans réfléchir se perd ; celui qui réfléchit sans apprendre est en danger.", a: "Confucius" },
+    { t: "Celui qui déplace une montagne commence par déplacer de petites pierres.", a: "Confucius" },
+    { t: "Un voyage de mille lieues commence toujours par un premier pas.", a: "Lao Tzu" },
+    { t: "La lecture de tous les bons livres est une conversation avec les honnêtes gens des siècles passés.", a: "René Descartes" },
+    { t: "Rien en cette vie n'est à craindre, tout est à comprendre.", a: "Marie Curie" },
+    { t: "La vie n'est facile pour personne ; qu'importe, il faut persévérer et se défier de sa propre faiblesse.", a: "Marie Curie" },
+    { t: "Le hasard ne favorise que les esprits préparés.", a: "Louis Pasteur" },
+    { t: "Si j'ai vu plus loin, c'est en me tenant sur les épaules de géants.", a: "Isaac Newton" },
+    { t: "Rien ne se perd, rien ne se crée : tout se transforme.", a: "Antoine Lavoisier" },
+    { t: "L'avenir a plusieurs noms : aux faibles, l'impossible ; aux timides, l'inconnu ; aux vaillants, l'idéal.", a: "Victor Hugo" },
+    { t: "Fais de ta vie un rêve, et d'un rêve, une réalité.", a: "Antoine de Saint-Exupéry" },
+    { t: "L'apprentissage est la seule chose dont l'esprit ne se lasse jamais.", a: "Léonard de Vinci" },
+    { t: "Vis comme si tu devais mourir demain ; apprends comme si tu devais vivre toujours.", a: "Mahatma Gandhi" },
+    { t: "Sois le changement que tu veux voir dans le monde.", a: "Mahatma Gandhi" },
+    { t: "Le meilleur moyen de commencer, c'est d'arrêter de parler et de faire.", a: "Martin Luther King" },
+    { t: "Je me prépare, et un jour viendra ma chance.", a: "Abraham Lincoln" },
+    { t: "Ne remets pas à demain ce que tu peux faire aujourd'hui.", a: "Benjamin Franklin" },
+    { t: "L'investissement en connaissance rapporte le meilleur intérêt.", a: "Benjamin Franklin" },
+    { t: "Rien de grand ne s'est accompli sans passion.", a: "Ralph Waldo Emerson" },
+    { t: "Le travail surmonte tout.", a: "Virgile" },
+    { t: "Qui veut voyager loin ménage sa monture.", a: "Jean de La Fontaine" },
+    { t: "Le meilleur moment pour planter un arbre, c'était il y a vingt ans ; le deuxième meilleur moment, c'est maintenant.", a: "Proverbe chinois" },
+    { t: "Seul on va plus vite, ensemble on va plus loin.", a: "Proverbe africain" },
+    { t: "Petit à petit, l'oiseau fait son nid.", a: "Proverbe" },
+    { t: "Peu à peu, on va loin.", a: "Proverbe swahili" },
+    { t: "La patience est amère, mais son fruit est doux.", a: "Proverbe" },
+    { t: "Chaque grand rêve commence par un rêveur.", a: "Harriet Tubman" },
+    { t: "Il faut oser inventer l'avenir.", a: "Thomas Sankara" },
+    { t: "Tous tes rêves peuvent devenir réalité si tu as le courage de les poursuivre.", a: "Walt Disney" },
+    { t: "La vie est comme une bicyclette : pour garder l'équilibre, tu dois avancer.", a: "Albert Einstein" },
+    { t: "L'imagination est plus importante que le savoir.", a: "Albert Einstein" },
+    { t: "Chaque chapitre maîtrisé aujourd'hui est une question gagnée demain.", a: "ARVEXA School" },
+    { t: "Ton année se gagne page par page, pas la veille de l'échéance.", a: "ARVEXA School" }
   ];
 
   const heroDateText = document.getElementById('heroDateText');

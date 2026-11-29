@@ -878,7 +878,7 @@
     }
 
     .field-input-wrap .icon {
-      padding: 0 4px 0 16px;
+      padding: 0 10px 0 16px;
       color: var(--text-muted);
       font-size: 14px;
       flex-shrink: 0;
@@ -894,7 +894,7 @@
     .field-input-wrap input {
       flex: 1;
       min-width: 0;
-      padding: 14px 14px 14px 10px;
+      padding: 14px 14px 14px 14px;
       background: transparent;
       border: none;
       outline: none;
@@ -1271,7 +1271,7 @@
       .hero-badge { font-size: 11px; padding: 6px 14px; }
       .form-card { padding: 26px 20px; }
       .name-row { gap: 10px; }
-      .field-input-wrap input { padding: 13px 12px 13px 8px; font-size: 16px; }
+      .field-input-wrap input { padding: 13px 12px 13px 12px; font-size: 16px; }
       .btn-submit { padding: 14px 18px; min-height: 52px; font-size: 15px; }
     }
 
@@ -1287,7 +1287,7 @@
       .form-card { padding: 22px 16px; border-radius: 16px; }
       .name-row { grid-template-columns: 1fr; gap: 16px; }
       .field { margin-bottom: 14px; }
-      .field-input-wrap input { font-size: 16px; padding: 12px 10px 12px 8px; }
+      .field-input-wrap input { font-size: 16px; padding: 12px 10px 12px 12px; }
       .header-link span { display: none; }
       .header-link { padding: 8px 12px; min-width: 40px; justify-content: center; }
       .terms-box { padding: 13px; gap: 12px; }
@@ -1947,21 +1947,11 @@
      jamais rester sur un placeholder. Cette fonction donne une valeur
      instantanée (récap de l'étape 5) et sert de filet de sécurité si l'IA
      ne répond pas : le champ n'est JAMAIS vide ni « Ton objectif ». */
+  /* ✅ v8.84 — objectif FIGÉ pour tous (demande propriétaire : « on demande
+     juste la classe ») : la fonction garde son nom pour ne pas casser les
+     appels existants, mais renvoie désormais une seule valeur. */
   function deriveObjectifLocal(cid, customText) {
-    if (cid === 'custom') {
-      const t = String(customText || '').trim();
-      if (!t) return 'Progresser dans tes études';
-      if (/\bbac( ?\+?[0-9]*)?\b|baccalaur[eé]at|examen national/i.test(t)) return 'Décrocher ton examen';
-      if (/\bbepc\b/i.test(t)) return 'Réussir le BEPC';
-      if (/concours/i.test(t)) return 'Réussir ton concours';
-      if (/master|m1|m2/i.test(t)) return 'Réussir ton master';
-      if (/licence|l1|l2|l3|universit/i.test(t)) return 'Réussir ta licence';
-      if (/\bcap\b|formation|certificat|dipl[oô]me/i.test(t)) return 'Réussir ta formation';
-      if (/professionnel|apprenti|stage/i.test(t)) return 'Monter en compétence';
-      return 'Réussir ton année de ' + t.slice(0, 30);
-    }
-    const info = CLASS_INFO[cid];
-    return info ? info.examLabel : 'Progresser dans tes études';
+    return 'Réussir ton année';
   }
 
   // ================================================================
@@ -3077,44 +3067,11 @@
         throw new Error('PROFILE_CREATION_FAILED');
       }
 
-      /* ⚡ v8.79 — AFFINAGE IA DE L'OBJECTIF (NON BLOQUANT, APRÈS le profil).
-         Le profil Firestore existe maintenant : l'API peut compter les
-         requêtes sans pré-créer le document. Si l'IA renvoie un objectif,
-         on met à jour goal/goalSource — champs non verrouillés, autorisés.
-         Course de 3,5 s max : au-delà, l'objectif local est gardé et
-         l'inscription se poursuit immédiatement (aucune attente ressentie). */
-      try {
-        const objectifPromise = (async () => {
-          const niveauLabel = classIdValue === 'custom'
-            ? (customClassValue || classInfo.long)
-            : (classInfo.long + (classInfo.exam ? ' — examen ' + classInfo.exam.toUpperCase() : ''));
-          const idTokenObj = await user.getIdToken();
-          const ctlObj = new AbortController();
-          const timerObj = setTimeout(() => ctlObj.abort(), 9000);
-          const respObj = await fetch('/api/arv', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idTokenObj },
-            body: JSON.stringify({ task: 'objectif', niveau: niveauLabel })
-          });
-          clearTimeout(timerObj);
-          if (!respObj.ok) return;
-          const dObj = await respObj.json();
-          if (dObj && dObj.success && typeof dObj.objectif === 'string' && dObj.objectif.trim()) {
-            const objectifIA = dObj.objectif.trim().slice(0, 90);
-            if (objectifIA && objectifIA !== objectifValue) {
-              try {
-                await updateDoc(doc(db, 'users', user.uid), {
-                  goal: objectifIA,
-                  goalSource: 'ai',
-                  updatedAt: serverTimestamp()
-                });
-                console.log('Objectif IA appliqué :', objectifIA);
-              } catch (uErr) { console.warn('Objectif IA : mise à jour profil refusée (objectif local gardé) :', uErr.code || uErr.message); }
-            }
-          }
-        })();
-        await Promise.race([objectifPromise.catch(() => {}), new Promise((r) => setTimeout(r, 3500))]);
-      } catch (objErr) { console.warn('Objectif IA indisponible, objectif local gardé :', objErr.message); }
+      /* ✅ v8.84 — FIN DE L'AFFINAGE IA DE L'OBJECTIF : l'objectif est figé
+         (« Réussir ton année ») et écrit tel quel dans le profil — plus
+         d'appel /api/arv à l'inscription : compte créé plus vite, zéro
+         requête gaspillée, aucune attente. */
+
 
     // ⚡ Notifier les admins (push FCM)
 try {
