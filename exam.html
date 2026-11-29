@@ -523,7 +523,7 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
 <script type="module">
 import { initializeApp } from "firebase/app";
 import { getAuth, getIdToken } from "firebase/auth";
-import { doc } from "firebase/firestore";
+import { doc, getFirestore } from "firebase/firestore";
 import { docSWR } from './arvexa-cache.js';
 import { requireAuth } from './auth-guard.js';
 
