@@ -274,7 +274,7 @@ export default async function handler(req, res) {
         for (const v of variants) {
           const updRes = await fetch(v.url, { method: 'PATCH', headers: H, body: JSON.stringify(v.body) });
           const updJson = await updRes.json().catch(() => ({}));
-          attempts.push({ label: v.label, status: updRes.status });
+          attempts.push({ label: v.label, status: updRes.status, err: String((updJson && updJson.error && (updJson.error.message || JSON.stringify(updJson.error))) || JSON.stringify(updJson)).slice(0, 180) });
           if (updRes.ok) { releaseName = (updJson && updJson.name) || 'cloud.firestore'; break; }
         }
         if (!releaseName) throw new Error('releases.update: ' + JSON.stringify(attempts));
