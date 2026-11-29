@@ -14,7 +14,7 @@
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
 <script src="theme.js"></script>
   <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-sidebar.js" defer></script><script src="arvexa-soon.js" defer></script><script src="arvexa-contact.js"></script><script src="arvexa-i18n.js" defer></script>
-  <meta name="description" content="ARVEXA School - Mes Flash Cards : tes cartes de révision extraites directement de TES cours">
+  <meta name="description" content="ARVEXA School - Mes Flash Cards : choisis ta matière et ton chapitre, tes cartes sont extraites de TES cours">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
@@ -39,6 +39,7 @@
       --text-dim: #8A8A7A;
       --border: rgba(184, 134, 11, 0.18);
       --success: #2E7D32;
+      --success-light: #3AB67E;
       --danger: #C0392B;
     }
 
@@ -53,43 +54,67 @@
 
     .container { max-width: 640px; margin: 0 auto; padding: 18px 16px 0; }
 
+/* ═══ v8.87 — BARRE DU HAUT UNIFORME (réplique exacte de la page Résumé) ═══
+   Structure : menu ☰ + retour (caché) + séparateur + titre (emoji Playfair)
+   à gauche ; badge Premium XOR compteur + ↻ rond à droite. Mêmes mesures :
+   boutons 36px, titre 15px, pastille 7×12px, flou 12px. */
     .header {
-      position: sticky; top: 0; z-index: 100;
+      position: sticky; top: 0; flex-shrink: 0; z-index: 50;
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
-      background: rgba(10, 10, 10, 0.92); backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(224,184,74,.10); min-height: 60px;
+      padding: calc(10px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px 10px;
+      background: rgba(10, 10, 10, 0.92);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(184, 134, 11, 0.06);
+      min-height: 64px;
     }
-    html[data-theme="light"] .header { background: rgba(255,255,255,.94); border-bottom: 1px solid rgba(184,134,11,.24); }
-    .header .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-    .header .menu-toggle {
-      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+    html[data-theme="light"] .header { background: rgba(255,255,255,.94); border-bottom: 1px solid rgba(184,134,11,.14); }
+    .header .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .header .menu-toggle, .header .back-btn {
       display: flex; align-items: center; justify-content: center;
-      background: transparent; color: var(--text-dim); border: 1px solid rgba(255,255,255,0.06);
-      font-size: 15px; transition: all .18s ease;
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.05); background: transparent;
+      color: var(--text-dim); transition: all .18s ease; font-size: 14px; cursor: pointer;
     }
-    .header .menu-toggle:hover { border-color: rgba(224,184,74,.30); color: var(--accent-bright); background: rgba(224,184,74,.05); }
+    .header .menu-toggle:hover, .header .back-btn:hover { border-color: rgba(184, 134, 11, 0.14); color: var(--text-light); }
+    .header .back-btn.hidden { display: none; }
+    .header .header-divider { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.08); flex-shrink: 0; }
     .header .page-title {
-      font-family: 'Playfair Display', serif; font-size: clamp(14px, 1.8vw, 16px); font-weight: 700;
-      color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      min-width: 0; margin: 0;
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'Playfair Display', serif; font-size: 15px; font-weight: 700;
+      color: var(--text-light); letter-spacing: -0.01em;
+      min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0;
     }
-    .header .page-title i { color: var(--accent-bright); margin-right: 6px; font-size: 13px; }
-    .header .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .header .header-actions button {
-      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+    .header .page-title .emoji { font-size: 16px; }
+    .header .page-title i { color: var(--accent-bright); font-size: 14px; }
+    .header .header-right, .header .header-actions {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 1; min-width: 0;
+    }
+    .header .premium-badge {
+      display: none; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(224, 184, 74, 0.15), rgba(184, 134, 11, 0.08));
+      border: 1px solid rgba(224, 184, 74, 0.3);
+      color: var(--accent-bright); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .header .premium-badge.show, .header .premium-badge.visible { display: flex; }
+    .header .credits-chip {
+      display: none; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; flex-shrink: 0;
+      border: 1px solid rgba(224, 184, 74, 0.32);
+      background: linear-gradient(135deg, rgba(184, 134, 11, 0.16), rgba(184, 134, 11, 0.05));
+      color: var(--accent-bright); font-size: 12px; font-weight: 800; text-decoration: none;
+      transition: all .18s ease; cursor: pointer;
+    }
+    .header .credits-chip.show { display: flex; }
+    .header .credits-chip:hover { border-color: rgba(224, 184, 74, 0.55); background: rgba(184, 134, 11, 0.14); }
+    .header .credits-chip.zero { border-color: rgba(192, 57, 43, 0.45); background: rgba(192, 57, 43, 0.10); color: #E8A09A; }
+    .header .icon-btn {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; cursor: pointer;
+      border: none; background: rgba(255, 255, 255, 0.04);
+      color: var(--text-dim); transition: all .18s ease; font-size: 15px;
       display: flex; align-items: center; justify-content: center;
-      background: transparent; color: var(--text-dim); border: 1px solid rgba(255,255,255,0.06);
-      font-size: 14px; transition: all .18s ease;
     }
-    .header .header-actions button:hover { border-color: rgba(224,184,74,.30); color: var(--accent-bright); background: rgba(224,184,74,.05); }
-    .credits-chip {
-      display: flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; flex-shrink: 0;
-      background: linear-gradient(135deg, rgba(184,134,11,.18), rgba(184,134,11,.06));
-      border: 1px solid rgba(224,184,74,.35); font-size: 13px; font-weight: 800; color: var(--accent-bright);
-    }
-    html[data-theme="light"] .header .menu-toggle, html[data-theme="light"] .header .header-actions button { background: transparent; border: 1px solid rgba(184,134,11,.30); color: #5A4A10; }
-    html[data-theme="light"] .credits-chip { background: rgba(184,134,11,.10); border: 1px solid rgba(184,134,11,.32); color: #5A4A10; }
+    .header .icon-btn:hover { color: var(--text-light); background: rgba(255, 255, 255, 0.07); }
+    html[data-theme="light"] .header .menu-toggle, html[data-theme="light"] .header .back-btn, html[data-theme="light"] .header .icon-btn { border: 1px solid rgba(184,134,11,.30); color: #5A4A10; background: transparent; }
+    html[data-theme="light"] .header .credits-chip { background: rgba(184,134,11,.10); border: 1px solid rgba(184,134,11,.32); color: #5A4A10; }
 
     /* ── Carte d'intro ── */
     .balance-card {
@@ -106,33 +131,65 @@
     /* ── Titres de section ── */
     .section-title {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      font-size: 16px; font-weight: 800; margin: 26px 0 14px; color: var(--text-light);
+      font-size: 16px; font-weight: 800; margin: 24px 0 12px; color: var(--text-light);
     }
     .section-title span { font-size: 11.5px; font-weight: 600; color: var(--text-dim); letter-spacing: .3px; }
 
-    /* ── Liste des cours ── */
-    .course-list { display: grid; gap: 10px; }
-    .course-card {
-      display: flex; align-items: center; gap: 12px;
+    /* ── ✅ v8.85 — FLUX EN 2 ÉTAPES (comme l'inscription) : matière → chapitre ── */
+    .step-block {
       background: var(--bg-card); border: 1px solid rgba(224,184,74,.14);
-      border-radius: 16px; padding: 14px;
+      border-radius: 18px; padding: 16px 15px 15px; margin-bottom: 14px;
     }
-    .course-ico {
-      width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center; font-size: 16px;
-      background: rgba(184,134,11,.12); border: 1px solid rgba(184,134,11,.2); color: var(--accent-bright);
+    .step-label { display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 800; margin-bottom: 4px; }
+    .step-label i { color: var(--accent-bright); font-size: 13px; }
+    .step-num { width: 22px; height: 22px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 900; color: #0A0A0A; background: linear-gradient(135deg, var(--accent-bright), var(--accent)); flex-shrink: 0; }
+    .step-desc { font-size: 11.5px; color: var(--text-dim); margin: 0 0 12px 31px; line-height: 1.5; }
+    .step-block.done .step-num { background: rgba(58,182,126,.18); color: var(--success-light); }
+    .chip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .subj-chip {
+      display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 12px 4px 10px;
+      border-radius: 14px; background: var(--bg-surface); border: 1.5px solid rgba(255,255,255,0.08);
+      font-size: 10.8px; font-weight: 700; color: var(--text-dim); cursor: pointer; transition: all .18s ease;
+      font-family: inherit;
     }
-    .course-mid { flex: 1; min-width: 0; }
-    .course-name { font-size: 14px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .course-sub { font-size: 11.5px; color: var(--text-dim); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .course-gen {
-      flex-shrink: 0; border: none; cursor: pointer; border-radius: 12px;
-      padding: 10px 13px; font-family: inherit; font-size: 12px; font-weight: 800;
-      color: #0A0A0A; background: linear-gradient(135deg, var(--accent-bright), var(--accent));
-      display: inline-flex; align-items: center; gap: 6px; transition: transform .15s ease, filter .15s ease;
+    .subj-chip .emoji { font-size: 17px; line-height: 1; }
+    .subj-chip:hover { border-color: rgba(224,184,74,.30); }
+    .subj-chip.active { border-color: var(--accent-bright); background: rgba(184,134,11,0.12); color: var(--text-light); }
+    .chap-list { display: grid; gap: 8px; }
+    .chap-chip {
+      display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
+      padding: 13px 14px; border-radius: 14px; background: var(--bg-surface);
+      border: 1.5px solid rgba(255,255,255,0.08); cursor: pointer; transition: all .18s ease;
+      font-family: inherit; color: var(--text-light);
     }
-    .course-gen:active { transform: scale(.97); }
-    .course-gen[disabled] { opacity: .55; cursor: wait; }
+    .chap-chip:hover { border-color: rgba(224,184,74,.30); }
+    .chap-chip.active { border-color: var(--accent-bright); background: rgba(184,134,11,0.12); }
+    .chap-ico { width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+      background: rgba(184,134,11,.12); border: 1px solid rgba(184,134,11,.2); color: var(--accent-bright); }
+    .chap-mid { flex: 1; min-width: 0; }
+    .chap-name { font-size: 13.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chap-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+    .chap-check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 9px; color: transparent; transition: all .18s ease; }
+    .chap-chip.active .chap-check { border-color: var(--accent-bright); background: var(--accent-bright); color: #0A0A0A; }
+    .step-wait { font-size: 12px; color: var(--text-muted); text-align: center; padding: 14px 10px; }
+
+    /* ── CTA ── */
+    .gen-cta {
+      width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 16px 22px; border-radius: 16px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--accent-bright), var(--accent)); color: #0A0A0A;
+      font-size: 15.5px; font-weight: 800; font-family: inherit;
+      box-shadow: 0 8px 24px rgba(184,134,11,0.28); transition: transform .15s ease, opacity .15s ease;
+      margin-top: 4px;
+    }
+    .gen-cta:hover { transform: translateY(-1px); }
+    .gen-cta:active { transform: scale(.98); }
+    .gen-cta[disabled] { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; }
+    .cta-hint { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 9px; }
+    .cta-hint b { color: var(--accent-bright); }
 
     /* ── État vide ── */
     .empty-state {
@@ -150,70 +207,44 @@
       color: #0A0A0A; background: linear-gradient(135deg, var(--accent-bright), var(--accent));
     }
 
-    /* ── Le paquet : deck de cartes recto/verso ── */
-    .deck-wrap { display: none; margin-top: 8px; }
-    .deck-wrap.show { display: block; }
-    .deck-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-    .deck-count { font-size: 12px; font-weight: 800; color: var(--accent-bright); letter-spacing: .4px; }
-    .deck-title-course { font-size: 12px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-    .deck-stage { perspective: 1200px; }
-    .deck-card {
-      position: relative; min-height: 220px; cursor: pointer;
-      transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2,.8,.25,1);
-    }
-    .deck-card.flipped { transform: rotateY(180deg); }
-    .deck-face {
-      position: absolute; inset: 0; border-radius: 20px; padding: 26px 22px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-      border: 1px solid rgba(224,184,74,.3); overflow-y: auto;
-    }
-    .deck-face.front {
-      background: linear-gradient(150deg, rgba(184,134,11,.16), rgba(20,20,20,.9) 55%);
-      color: var(--text-light);
-    }
-    html[data-theme="light"] .deck-face.front { background: linear-gradient(150deg, rgba(184,134,11,.14), rgba(255,255,255,.95) 55%); color: #262019; }
-    .deck-face.back {
-      background: linear-gradient(150deg, rgba(26,58,42,.5), rgba(20,20,20,.92) 55%);
-      transform: rotateY(180deg); color: var(--text-light);
-    }
-    html[data-theme="light"] .deck-face.back { background: linear-gradient(150deg, rgba(26,58,42,.14), rgba(255,255,255,.96) 55%); color: #262019; }
-    .deck-tag { font-size: 10px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: var(--accent-bright); margin-bottom: 12px; }
-    .deck-text { font-size: 16px; font-weight: 700; line-height: 1.55; white-space: pre-wrap; }
-    .deck-face.back .deck-text { font-size: 14.5px; font-weight: 500; color: var(--text-light); }
-    html[data-theme="light"] .deck-face.back .deck-text { color: #262019; }
-    .deck-hint { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font-size: 10.5px; color: var(--text-dim); }
-    .deck-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; }
-    .deck-nav button {
-      width: 46px; height: 46px; border-radius: 14px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; font-size: 15px;
-      background: var(--bg-card); color: var(--text-light); border: 1px solid rgba(224,184,74,.2);
-      transition: transform .15s ease;
-    }
-    .deck-nav button:active { transform: scale(.94); }
-    .deck-nav button[disabled] { opacity: .35; }
-    .deck-pos { font-size: 13px; font-weight: 800; color: var(--text-dim); min-width: 56px; text-align: center; }
-    .deck-dots { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-top: 14px; }
-    .deck-dot { width: 7px; height: 7px; border-radius: 99px; background: rgba(224,184,74,.22); transition: background .2s ease, transform .2s ease; }
-    .deck-dot.cur { background: var(--accent-bright); transform: scale(1.35); }
-    .deck-dot.done { background: rgba(224,184,74,.6); }
-    .deck-again {
-      display: block; width: 100%; margin-top: 16px; padding: 13px; border-radius: 14px;
-      border: 1px solid rgba(224,184,74,.3); background: transparent; cursor: pointer;
-      color: var(--accent-bright); font-family: inherit; font-size: 13px; font-weight: 800;
-    }
-
-    /* ── État de génération ── */
-    .gen-state {
-      display: none; text-align: center; padding: 30px 20px; border-radius: 18px;
-      background: var(--bg-card); border: 1px solid rgba(224,184,74,.18);
-    }
-    .gen-state.show { display: block; }
-    .gen-ring { width: 46px; height: 46px; margin: 0 auto 14px; border-radius: 50%;
-      border: 3px solid rgba(212,175,55,.15); border-top-color: #D4AF37; animation: fcSpin 1s linear infinite; }
+    /* ── ✅ v8.86 — ÉTAPES DE GÉNÉRATION UNIFORMES avec la page Résumé :
+       pastilles rondes à IcôNE, étape en cours dorée qui pulse, étapes finies
+       vertes, mini-spinner + % + barre — le même visuel de progression sur
+       les trois pages (Résumé / Épreuves / Flash Cards). ── */
+    .gen-steps { display: none; background: var(--bg-card); border: 1px solid rgba(224,184,74,.18);
+      border-radius: 18px; padding: 20px 18px 16px; }
+    .gen-steps.show { display: block; }
+    .gen-time { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700;
+      color: var(--accent-bright); background: rgba(184,134,11,0.10); border: 1px solid rgba(184,134,11,0.25);
+      padding: 7px 13px; border-radius: 999px; }
+    .gen-head { text-align: center; margin-bottom: 6px; }
+    .gen-progress { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    .gen-progress .mini-spinner { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(224,184,74,0.25);
+      border-top-color: var(--accent-bright); display: inline-block; animation: fcSpin 0.8s linear infinite; flex-shrink: 0; }
+    .gen-progress .pct-badge { font-size: 12px; font-weight: 800; color: var(--accent-bright); }
+    .gen-progress > span:last-child { font-size: 12.5px; color: var(--text-dim); }
     @keyframes fcSpin { to { transform: rotate(360deg); } }
-    .gen-label { font-size: 13px; font-weight: 700; }
-    .gen-sub { font-size: 11.5px; color: var(--text-dim); margin-top: 5px; line-height: 1.5; }
+    .gen-bar { height: 8px; border-radius: 999px; background: var(--bg-surface); overflow: hidden; margin: 10px 0 6px; }
+    .gen-bar i { display: block; height: 100%; width: 0%; border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-bright)); transition: width .6s ease; }
+    .gen-list { display: flex; flex-direction: column; margin-top: 6px; }
+    .gen-step { display: flex; align-items: center; gap: 11px; padding: 9px 4px; opacity: 0.38; transition: opacity .35s ease; }
+    .gen-step.active, .gen-step.done { opacity: 1; }
+    .gen-step + .gen-step { border-top: 1px solid rgba(224,184,74,.08); }
+    .gen-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; flex-shrink: 0; color: var(--text-muted); background: rgba(224,184,74,0.07);
+      border: 1.5px solid rgba(224,184,74,0.12); transition: all .35s ease; }
+    .gen-dot i { font-size: 12px; }
+    .gen-step.active .gen-dot { color: #0A0A0A; background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+      border-color: transparent; box-shadow: 0 2px 12px rgba(184,134,11,0.35); animation: fcPulse 1.4s ease-in-out infinite; }
+    .gen-step.done .gen-dot { color: var(--success-light); background: rgba(46,207,127,0.12); border-color: rgba(46,207,127,0.35); animation: none; }
+    @keyframes fcPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(224,184,74,0.25); } 50% { box-shadow: 0 0 0 7px rgba(224,184,74,0); } }
+    .gen-step > div { flex: 1; min-width: 0; }
+    .gen-step b { font-size: 13px; color: var(--text-muted); font-weight: 700; transition: color .35s ease; }
+    .gen-step.active b, .gen-step.done b { color: var(--text-light); }
+    /* ✅ v8.87 — cible UNIQUEMENT le sous-titre (l'icône du cercle .gen-dot restait hors centre à cause de ce sélecteur trop large) */
+    .gen-step > div > span { display: block; font-size: 10.5px; color: var(--text-muted); opacity: 0.75; margin-top: 1px; }
+    .gen-note { text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 10px; }
 
     .status-banner { display: none; align-items: center; gap: 10px; padding: 13px 15px; border-radius: 14px; font-size: 13px; font-weight: 600; margin-bottom: 16px; }
     .status-banner.show { display: flex; }
@@ -223,17 +254,12 @@
 
     .footer-note { max-width: 640px; margin: 34px auto 0; padding: 0 16px 28px; font-size: 11.5px; line-height: 1.6; color: var(--text-dim); text-align: center; }
 
-    /* ✅ v8.80 — PLANCHERS DE LISIBILITÉ : aucun bloc ne se replie sous
-       une largeur lisible, même dans un état dégradé. */
-    .course-mid, .deck-title-course { min-width: 130px; }
-
     @media (min-width: 768px) {
       .container { max-width: 760px; padding: 26px 28px 0; }
       .balance-card { padding: 30px 30px 26px; border-radius: 26px; }
       .balance-title { font-size: 27px; }
-      .deck-card { min-height: 260px; }
-      .deck-text { font-size: 18px; }
     }
+    @media (max-width: 420px) { .chip-grid { grid-template-columns: repeat(2, 1fr); } }
 
     /* ── Écran de chargement (même mécanique que la marketplace) ── */
     .arv-boot{position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 120% at 50% 0%, #16130A 0%, #0A0A0A 55%, #050505 100%);transition:opacity .45s ease}
@@ -244,7 +270,7 @@
     html[data-theme="light"] .arv-boot{background:radial-gradient(120% 120% at 50% 0%, #FFFFFF 0%, #F5F1E6 60%, #EFE9D9 100%)}
     html[data-theme="light"] .arvx-label{color:rgba(80,72,52,.8)}
     @keyframes fcBootSpin{to{transform:rotate(360deg)}}
-    @media (prefers-reduced-motion:reduce){.arvx-ring{animation-duration:1.8s}.deck-card{transition:none}}
+    @media (prefers-reduced-motion:reduce){.arvx-ring{animation-duration:1.8s}}
   </style>
 <script src="arvexa-applock.js" defer></script>
 </head>
@@ -287,34 +313,44 @@
     setTimeout(function () { b.classList.add('gone'); setTimeout(function () { try { b.remove(); } catch (e) {} }, 500); }, wait);
   }
   window.__arvexaBootHide = hideBoot;
-  /* ✅ compat SPA : ARVSkel peut venir d'une page précédente (sans onAll) —
-     le cache de chargement est alors levé par la porte « courses » + auth. */
   if (window.ARVSkel && typeof window.ARVSkel.onAll === 'function') window.ARVSkel.onAll(hideBoot);
   setTimeout(function () { try { hideBoot(); } catch (e) {} }, 6000);
   window.addEventListener('pageshow', function (ev) { if (ev && ev.persisted) hideBoot(); });
   window.__arvexaBootReady(function () {
-    var list = document.getElementById('coursesList');
+    var grid = document.getElementById('subjectGrid');
     var empty = document.getElementById('emptyState');
-    return !!((list && list.children.length >= 1) || (empty && empty.style.display !== 'none'));
+    return !!((grid && grid.children.length >= 1) || (empty && empty.style.display === 'block'));
   });
 })();
 </script>
 
   <header class="header">
-    <div class="header-left">
-      <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="arvxSidebar">
-        <i class="fas fa-bars"></i>
-      </button>
-      <span class="header-divider" aria-hidden="true"></span>
-      <h1 class="page-title"><i class="fas fa-layer-group"></i> Mes Flash Cards</h1>
-    </div>
-    <div class="header-actions">
-      <div class="credits-chip" id="creditsChip" title="Tes requêtes Flash Cards">🃏 <span id="creditsChipValue">—</span></div>
-      <button id="refreshBtn" aria-label="Rafraîchir" title="Rafraîchir">
-        <i class="fas fa-sync-alt"></i>
-      </button>
-    </div>
-  </header>
+      <div class="header-left">
+        <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="arvxSidebar">
+          <i class="fas fa-bars"></i>
+        </button>
+        <button class="back-btn hidden" id="backBtn" aria-label="Retour">
+          <i class="fas fa-arrow-left"></i>
+        </button>
+        <span class="header-divider" aria-hidden="true"></span>
+        <h1 class="page-title" id="pageTitle">
+          <span class="emoji">🗂️</span>
+          <span>Mes Flash Cards</span>
+        </h1>
+      </div>
+      <div class="header-right">
+        <div class="premium-badge" id="premiumBadge">
+          <i class="fas fa-crown"></i>
+          <span>Premium</span>
+        </div>
+        <a href="marketplace.html" class="credits-chip" id="creditsChip" title="Tes requêtes Flash Cards — 1 paquet = 1 requête. Recharger dans la Marketplace">
+          <i class="fas fa-bolt"></i> <span id="creditsChipValue">–</span>
+        </a>
+        <button class="icon-btn" id="refreshBtn" title="Rafraîchir" aria-label="Rafraîchir">
+          <i class="fas fa-rotate"></i>
+        </button>
+      </div>
+    </header>
 
   <div class="container">
 
@@ -326,16 +362,43 @@
       <div class="balance-label"><i class="fas fa-layer-group"></i> Tes cours · tes cartes</div>
       <div class="balance-title">Mes Flash Cards</div>
       <div class="balance-sub">
-        Chaque paquet de flash cards est extrait <b>directement de TES cours</b> —
-        ceux que tu as ajoutés dans ta page <b>Résumé</b>. Rien n'est inventé,
-        rien ne vient d'ailleurs : seulement ce que TU as travaillé.
+        Choisis une <b>matière</b> puis un <b>chapitre</b> de ta page Résumé :
+        tes cartes sont extraites <b>directement de TON cours</b>. Rien n'est inventé.
         <b>1 paquet = 1 requête Flash Cards.</b>
       </div>
     </div>
 
-    <!-- ═══ MES COURS ═══ -->
-    <div class="section-title"><i class="fas fa-book"></i> Choisis ton cours <span id="courseCount">1 paquet = 1 requête</span></div>
-    <div class="course-list" id="coursesList"></div>
+    <!-- ═══ ÉTAPE 1 · LA MATIÈRE (seulement TES matières du Résumé) ═══ -->
+    <div class="section-title" id="titleStepSubject"><i class="fas fa-book"></i> Étape 1 · Ta matière <span id="subjectCount"></span></div>
+    <div class="step-block" id="stepSubject">
+      <div class="step-label"><span class="step-num">1</span> Choisis ta matière</div>
+      <div class="step-desc">Seules les matières de ta page Résumé apparaissent ici.</div>
+      <div class="chip-grid" id="subjectGrid"></div>
+    </div>
+
+    <!-- ═══ ÉTAPE 2 · LE CHAPITRE ═══ -->
+    <div class="section-title" id="titleStepChapter"><i class="fas fa-notebook"></i> Étape 2 · Ton chapitre</div>
+    <div class="step-block" id="stepChapter">
+      <div class="step-label"><span class="step-num">2</span> Choisis ton chapitre</div>
+      <div class="step-desc">Ton paquet de cartes couvrira TOUT le contenu de ce chapitre.</div>
+      <div class="chap-list" id="chapterList"><div class="step-wait">Choisis d'abord ta matière.</div></div>
+    </div>
+
+    <!-- ═══ CTA ═══ -->
+    <button class="gen-cta" id="generateBtn" type="button" disabled><i class="fas fa-bolt"></i> Générer mes flash cards</button>
+    <div class="cta-hint" id="ctaHint">1 paquet = 1 requête Flash Cards.</div>
+    <!-- ═══ LES ÉTAPES DE GÉNÉRATION (✅ v8.86 : design uniforme Résumé) ═══ -->
+    <div class="gen-steps" id="genSteps">
+      <div class="gen-head"><span class="gen-time"><i class="fas fa-hourglass-half"></i> <span id="genTimeVal">≈ 20 s</span></span></div>
+      <div class="gen-progress"><span class="mini-spinner"></span><span class="pct-badge" id="genPct">0 %</span><span id="genProgTxt">ARVEXA prépare tes cartes…</span></div>
+      <div class="gen-bar"><i id="genBarFill"></i></div>
+      <div class="gen-list">
+        <div class="gen-step" id="gStep1"><span class="gen-dot"><i class="fas fa-paper-plane"></i></span><div><b>Envoi de ta demande</b><span id="genCourseLine">—</span></div></div>
+        <div class="gen-step" id="gStep2"><span class="gen-dot"><i class="fas fa-magnifying-glass"></i></span><div><b>Lecture de ton cours</b><span id="genSub2">ARVEXA relit le chapitre choisi</span></div></div>
+        <div class="gen-step" id="gStep3"><span class="gen-dot"><i class="fas fa-layer-group"></i></span><div><b>Extraction et assemblage des cartes</b><span id="genSub3">Puis ta page de cartes s'ouvre</span></div></div>
+      </div>
+      <div class="gen-note">Tu peux quitter la page : la requête n'est débitée qu'à la réussite.</div>
+    </div>
 
     <div class="empty-state" id="emptyState" style="display:none">
       <div class="empty-ico"><i class="fas fa-book-open"></i></div>
@@ -345,43 +408,6 @@
         Résumé (photo, PDF, texte ou voix) — reviens ensuite ici, ton cours t'attendra.
       </div>
       <a class="empty-cta" href="arv-progress.html"><i class="fas fa-graduation-cap"></i> Ajouter un cours dans le Résumé</a>
-    </div>
-
-    <!-- ═══ GÉNÉRATION ═══ -->
-    <div class="gen-state" id="genState">
-      <div class="gen-ring"></div>
-      <div class="gen-label" id="genLabel">Extraction de tes flash cards…</div>
-      <div class="gen-sub">ARV lit ton cours et en tire l'essentiel — quelques secondes.</div>
-    </div>
-
-    <!-- ═══ LE PAQUET ═══ -->
-    <div class="deck-wrap" id="deckWrap">
-      <div class="section-title"><i class="fas fa-clone"></i> Ton paquet <span id="deckCourse"></span></div>
-      <div class="deck-head">
-        <span class="deck-count" id="deckCount">— cartes</span>
-        <span class="deck-title-course" id="deckCourseSub"></span>
-      </div>
-      <div class="deck-stage">
-        <div class="deck-card" id="deckCard" role="button" tabindex="0" aria-label="Retourner la carte">
-          <div class="deck-face front">
-            <div class="deck-tag">Question</div>
-            <div class="deck-text" id="faceFront">…</div>
-            <div class="deck-hint">Touche la carte pour retourner</div>
-          </div>
-          <div class="deck-face back">
-            <div class="deck-tag">Réponse</div>
-            <div class="deck-text" id="faceBack">…</div>
-            <div class="deck-hint">Touche pour revenir à la question</div>
-          </div>
-        </div>
-      </div>
-      <div class="deck-nav">
-        <button id="deckPrev" aria-label="Carte précédente"><i class="fas fa-arrow-left"></i></button>
-        <span class="deck-pos" id="deckPos">1 / 1</span>
-        <button id="deckNext" aria-label="Carte suivante"><i class="fas fa-arrow-right"></i></button>
-      </div>
-      <div class="deck-dots" id="deckDots"></div>
-      <button class="deck-again" id="deckAgain"><i class="fas fa-rotate"></i> Générer un nouveau paquet de ce cours</button>
     </div>
 
   </div>
@@ -422,9 +448,25 @@
   const db = getFirestore(app);
 
   /* ── État ── */
-  let deck = [];          // [{front, back}]
-  let deckPos = 0;
+  const DECK_KEY = 'arvexa_flash_deck_v1';
+  const COURSES_CACHE = 'arvexa_flash_courses_v1';
+  const SUBJECT_META = {
+    mathematiques: { label: 'Mathématiques', emoji: '📐' }, physique: { label: 'Physique', emoji: '⚡' },
+    chimie: { label: 'Chimie', emoji: '🧪' }, svt: { label: 'SVT', emoji: '🧬' },
+    philosophie: { label: 'Philosophie', emoji: '🧠' }, histoire: { label: 'Histoire', emoji: '🌍' },
+    geographie: { label: 'Géographie', emoji: '🗺️' }, anglais: { label: 'Anglais', emoji: '🇬🇧' },
+    francais: { label: 'Français', emoji: '📚' }, informatique: { label: 'Informatique', emoji: '💻' },
+    technologie: { label: 'Technologie', emoji: '⚙️' }, economie: { label: 'Économie & Gestion', emoji: '💰' },
+    espagnol: { label: 'Espagnol', emoji: '🇪🇸' }, allemand: { label: 'Allemand', emoji: '🇩🇪' },
+    education_civique: { label: 'Éducation civique', emoji: '⚖️' }, arts: { label: 'Arts & Musique', emoji: '🎨' }
+  };
+  let sections = [];              // [{id, subject, subjectLabel, chapterId, chapterTitle, title, when, text}]
+  let premium = false;
+  let credits = null;             // réserve flash + globale héritée
+  let selSubject = null;
+  let selChapter = null;          // {id, title}
   let generating = false;
+  let genTick = null;
 
   /* ── Utilitaires ── */
   function toast(msg, ok) {
@@ -440,46 +482,28 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
-  const MODE_ICOS = { photos: 'fa-images', pdf: 'fa-file-pdf', texte: 'fa-keyboard', vocal: 'fa-microphone' };
 
-  /* ── ✅ v8.83 — LES VRAIS COURS de l'élève, depuis SA page Résumé ──
-     Historique : avant v8.82 la page lisait la file des ajouts PENDING
-     (arvexa_ac_queue_v1), vidée dès qu'un cours est analysé → l'élève avec
-     des cours voyait « ajoute des cours ». v8.82 lisait Firestore EN CLIENT
-     (users/{uid}/notebooks/…) — mais les règles Firestore refusent ces
-     sous-collections au client (permission-denied silencieux) → TOUJOURS
-     vide même avec des cours (l'élève : « rien ne s'affiche »).
-     ✅ v8.83 : les cours arrivent du SERVEUR (action listFlashCourses,
-     admin SDK — la même source que la page Résumé) en UNE requête, avec
-     le texte de chaque section prêt pour la génération. Le cache local
-     peint instantanément ; la lecture client Firestore reste en filet. */
-  const FLASH_COURSES_CACHE = 'arvexa_flash_courses_v1';
-  const SUBJECT_LABELS = {
-    mathematiques: 'Mathématiques', physique: 'Physique', chimie: 'Chimie', svt: 'SVT',
-    philosophie: 'Philosophie', histoire: 'Histoire', geographie: 'Géographie', anglais: 'Anglais',
-    francais: 'Français', informatique: 'Informatique', technologie: 'Technologie',
-    economie: 'Économie & Gestion', espagnol: 'Espagnol', allemand: 'Allemand',
-    education_civique: 'Éducation civique', arts: 'Arts & Musique'
-  };
+  /* ✅ v8.85 — détection Premium IDENTIQUE au serveur (api/_credits.js) :
+     premium / isUnlocked / hasDeposited + date de fin + statut. */
+  function isPremiumUser(d) {
+    if (!d) return false;
+    const status = String(d.subscriptionStatus || 'none');
+    if (status === 'pending') return false;
+    const hasPremium = d.premium === true || d.isUnlocked === true || d.hasDeposited === true;
+    let end = null;
+    if (d.subscriptionEndDate && typeof d.subscriptionEndDate.toDate === 'function') end = d.subscriptionEndDate.toDate();
+    else if (d.subscriptionEndDate && d.subscriptionEndDate.seconds) end = new Date(d.subscriptionEndDate.seconds * 1000);
+    if (hasPremium && end) return end.getTime() > Date.now();
+    if (status === 'expired') return false;
+    if (hasPremium && !end) return true;
+    return false;
+  }
 
   function readCoursesCache() {
-    try { return JSON.parse(localStorage.getItem(FLASH_COURSES_CACHE) || '[]') || []; } catch (e) { return []; }
+    try { return JSON.parse(localStorage.getItem(COURSES_CACHE) || '[]') || []; } catch (e) { return []; }
   }
   function writeCoursesCache(list) {
-    try { localStorage.setItem(FLASH_COURSES_CACHE, JSON.stringify(list.slice(0, 200))); } catch (e) {}
-  }
-
-  /* file des ajouts récents (textes extraits, pas encore analysés) */
-  function loadQueueCourses() {
-    let list = [];
-    try { list = JSON.parse(localStorage.getItem('arvexa_ac_queue_v1') || '[]') || []; } catch (e) {}
-    return list.filter((it) => it && String(it.text || '').trim().length >= 60)
-               .map((it) => ({
-                 kind: 'queue', id: it.id, title: it.title || 'Mon cours (à analyser)',
-                 where: it.ctx === 'section' ? ('section · ' + (it.ctxLabel || '')) : 'à analyser',
-                 when: it.createdAt || 0, text: String(it.text || ''), mode: it.mode || 'texte'
-               }))
-               .sort((a, b) => (b.when || 0) - (a.when || 0));
+    try { localStorage.setItem(COURSES_CACHE, JSON.stringify(list.slice(0, 200))); } catch (e) {}
   }
 
   /* appel serveur authentifié (même canal que la page Résumé) */
@@ -505,9 +529,8 @@
     if (sectionsLoading) return;
     sectionsLoading = true;
     try {
-      /* 1) SOURCE DE VÉRITÉ : le serveur (admin SDK, mêmes droits que le Résumé) */
       const data = await callProgress('listFlashCourses');
-      const courses = (data.courses || []).map((c) => ({
+      sections = (data.courses || []).map((c) => ({
         kind: 'section',
         id: c.sectionId,
         subject: c.subject,
@@ -516,14 +539,24 @@
         chapterTitle: c.chapterTitle || '',
         title: String(c.title || 'Section'),
         when: c.when || 0,
-        text: String(c.rawInput || '') /* texte prêt pour la génération */
+        text: String(c.rawInput || '')
       }));
-      writeCoursesCache(courses);
-      renderCourses();
+      writeCoursesCache(sections);
+      paintFlow();
     } catch (serverErr) {
       console.warn('Flash Cards — chargement serveur :', serverErr && serverErr.message);
-      /* 2) FILET : lecture client Firestore (fonctionne si les règles
-         autorisent, ex. après un déploiement de règles) */
+      /* ✅ v8.87 — service surchargé (quota Firestore) : un bandeau clair au
+         lieu d'un état vide trompeur (« Aucun cours » alors que le cahier a
+         des cours). Le cache local reste affiché s'il existe. */
+      const msg = String((serverErr && serverErr.message) || '');
+      if (/sollicité|SERVICE_BUSY/i.test(msg)) {
+        const b = $('bannerError');
+        if (b) {
+          $('bannerErrorText').textContent = msg;
+          b.classList.add('show');
+          setTimeout(() => b.classList.remove('show'), 8000);
+        }
+      }
       try { await loadSectionCoursesClient(uid); } catch (e) {}
     } finally {
       sectionsLoading = false;
@@ -533,11 +566,10 @@
   }
 
   async function loadSectionCoursesClient(uid) {
-    const { collection, getDocs, doc: docRef } = await import('firebase/firestore');
+    const { collection, getDocs } = await import('firebase/firestore');
     const found = [];
-    const subjects = Object.keys(SUBJECT_LABELS);
-    const notebooksCol = collection(db, 'users', uid, 'notebooks');
-    const nbSnap = await getDocs(notebooksCol);
+    const subjects = Object.keys(SUBJECT_META);
+    const nbSnap = await getDocs(collection(db, 'users', uid, 'notebooks'));
     const existing = new Set(nbSnap.docs.map((d) => d.id));
     const targets = subjects.filter((s) => existing.has(s));
     const chaptersLists = await Promise.all(targets.map(async (subject) => {
@@ -557,100 +589,186 @@
           return {
             kind: 'section', id: d.id,
             subject: ch.subject,
-            subjectLabel: SUBJECT_LABELS[ch.subject] || ch.subject,
+            subjectLabel: SUBJECT_META[ch.subject]?.label || ch.subject,
             chapterId: ch.chapterId,
             chapterTitle: ch.chapterTitle,
             title: String(data.title || 'Section'),
             when: up ? up.getTime() : 0,
-            text: String(data.rawInput || ''),
-            ref: docRef(db, 'users', uid, 'notebooks', ch.subject, 'chapters', ch.chapterId, 'sections', d.id)
+            text: String(data.rawInput || '')
           };
         });
       } catch (e) { return []; }
     }));
     secSnaps.forEach((list) => list.forEach((s) => found.push(s)));
     found.sort((a, b) => (b.when || 0) - (a.when || 0));
+    sections = found;
     writeCoursesCache(found);
-    renderCourses();
+    paintFlow();
   }
 
-  function renderCourses() {
-    const sections = readCoursesCache();
-    const queue = loadQueueCourses();
-    const courses = queue.concat(sections);
-    const list = $('coursesList');
+  /* ═══ ✅ v8.85 — LE FLUX EN 2 ÉTAPES (matière → chapitre) ═══
+     Au lieu d'exposer toutes les sections en une liste plate, la page
+     fonctionne comme l'inscription : ÉTAPE 1 la matière, ÉTAPE 2 le
+     chapitre — puis les étapes de génération, puis une page DÉDIÉE
+     (flashcards-deck.html) qui ne montre QUE les cartes. */
+  function buildTree() {
+    const map = new Map();
+    sections.forEach((s) => {
+      if (!s.subject) return;
+      if (!map.has(s.subject)) {
+        const meta = SUBJECT_META[s.subject] || { label: s.subjectLabel || s.subject, emoji: '📘' };
+        map.set(s.subject, { key: s.subject, label: meta.label, emoji: meta.emoji, chapters: new Map() });
+      }
+      const sub = map.get(s.subject);
+      const chId = s.chapterId || '_';
+      if (!sub.chapters.has(chId)) {
+        sub.chapters.set(chId, { id: chId, title: s.chapterTitle || s.title || 'Cours', sections: [] });
+      }
+      sub.chapters.get(chId).sections.push(s);
+    });
+    const out = [];
+    map.forEach((v) => out.push(v));
+    return out;
+  }
+
+  function paintFlow() {
+    const tree = buildTree();
+    const grid = $('subjectGrid');
+    const list = $('chapterList');
     const empty = $('emptyState');
-    list.replaceChildren();
-    $('courseCount').textContent = sections.length
-      ? `${sections.length} cours${sections.length > 1 ? 's' : ''} · 1 paquet = 1 requête`
-      : '1 paquet = 1 requête';
-    if (!courses.length) {
+    grid.innerHTML = '';
+    $('subjectCount').textContent = tree.length ? tree.length + ' de tes matières' : '';
+
+    if (!tree.length) {
       empty.style.display = 'block';
+      $('stepSubject').style.display = 'none';
+      $('stepChapter').style.display = 'none';
+      $('generateBtn').style.display = 'none';
+      $('ctaHint').style.display = 'none';
+      $('titleStepSubject').style.display = 'none';
+      $('titleStepChapter').style.display = 'none';
       window.ARVSkel && ARVSkel.settled('courses');
       try { if (window.__arvexaBootHide) window.__arvexaBootHide(); } catch (e) {}
       return;
     }
     empty.style.display = 'none';
-    courses.slice(0, 12).forEach((it) => {
-      const when = it.when ? new Date(it.when).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
-      const where = it.kind === 'section'
-        ? `${it.subjectLabel || ''}${it.chapterTitle ? ' › ' + it.chapterTitle : ''}`
-        : (it.where || 'à analyser');
-      const sizeTxt = it.kind === 'queue' ? `${(it.text || '').length.toLocaleString('fr-FR')} caractères` : 'texte complet du cours';
-      const card = document.createElement('div');
-      card.className = 'course-card';
-      card.innerHTML = `
-        <div class="course-ico"><i class="fas ${it.kind === 'section' ? 'fa-book-open' : (MODE_ICOS[it.mode] || 'fa-file-lines')}"></i></div>
-        <div class="course-mid">
-          <div class="course-name">${esc(it.title || 'Mon cours')}</div>
-          <div class="course-sub">${esc(where)}${when ? ' · ' + esc(when) : ''} · ${esc(sizeTxt)}</div>
-        </div>
-        <button class="course-gen" type="button"><i class="fas fa-bolt"></i> Générer</button>`;
-      const btn = card.querySelector('.course-gen');
-      btn.addEventListener('click', () => generateFor(it, btn));
-      list.appendChild(card);
+    $('stepSubject').style.display = '';
+    $('stepChapter').style.display = '';
+    $('generateBtn').style.display = '';
+    $('ctaHint').style.display = '';
+    $('titleStepSubject').style.display = '';
+    $('titleStepChapter').style.display = '';
+
+    tree.forEach((sub) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'subj-chip' + (selSubject === sub.key ? ' active' : '');
+      b.innerHTML = '<span class="emoji">' + sub.emoji + '</span><span>' + esc(sub.label) + '</span>';
+      b.addEventListener('click', () => {
+        selSubject = sub.key;
+        selChapter = null;
+        $('stepSubject').classList.add('done');
+        paintFlow();
+        try { $('stepChapter').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+      });
+      grid.appendChild(b);
     });
+
+    /* la liste des chapitres suit la matière choisie */
+    list.innerHTML = '';
+    const sub = tree.find((s) => s.key === selSubject);
+    if (!sub) {
+      list.innerHTML = '<div class="step-wait">Choisis d\'abord ta matière.</div>';
+    } else {
+      const chapters = Array.from(sub.chapters.values())
+        .sort((a, b) => Math.max(...b.sections.map((s) => s.when || 0)) - Math.max(...a.sections.map((s) => s.when || 0)));
+      chapters.forEach((ch) => {
+        const n = ch.sections.length;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chap-chip' + (selChapter && selChapter.id === ch.id ? ' active' : '');
+        b.innerHTML =
+          '<div class="chap-ico"><i class="fas fa-file-lines"></i></div>' +
+          '<div class="chap-mid"><div class="chap-name">' + esc(ch.title) + '</div>' +
+          '<div class="chap-sub">' + n + ' section' + (n > 1 ? 's' : '') + ' de cours</div></div>' +
+          '<div class="chap-check"><i class="fas fa-check"></i></div>';
+        b.addEventListener('click', () => {
+          selChapter = { id: ch.id, title: ch.title };
+          paintFlow();
+        });
+        list.appendChild(b);
+      });
+    }
+    updateCta();
     window.ARVSkel && ARVSkel.settled('courses');
     try { if (window.__arvexaBootHide) window.__arvexaBootHide(); } catch (e) {}
   }
 
-  /* ── Génération : le TEXTE du cours part au serveur, les cartes
-     sont extraites de CE cours uniquement ── */
-  async function generateFor(courseItem, btn) {
+  function updateCta() {
+    const btn = $('generateBtn');
+    const hint = $('ctaHint');
+    const ok = !!selSubject && !!selChapter;
+    btn.disabled = !ok || generating;
+    if (hint) {
+      if (premium) hint.innerHTML = '<b>Premium</b> : flash cards illimitées — aucune requête débitée.';
+      else if (credits !== null && credits <= 0) hint.textContent = 'Plus de requêtes Flash Cards : recharge dans la Marketplace.';
+      else hint.innerHTML = '1 paquet = 1 requête Flash Cards.' + (credits !== null ? ' Solde : <b>' + credits + '</b>.' : '');
+    }
+  }
+
+  /* ═══ GÉNÉRATION : étapes visibles, puis PAGE DÉDIÉE aux cartes ═══ */
+  $('generateBtn').addEventListener('click', generateDeck);
+  async function generateDeck() {
     const user = auth.currentUser;
     if (!user) {
       try { sessionStorage.setItem('redirectAfterLogin', 'flashcards.html'); } catch (e) {}
       window.location.href = 'login.html';
       return;
     }
-    if (generating) return;
-    generating = true;
-    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> …'; }
-    $('genState').classList.add('show');
-    $('deckWrap').classList.remove('show');
-    const label = String(courseItem.title || 'ton cours');
-    /* ✅ v8.83 — le TEXTE est déjà dans la liste (serveur listFlashCourses).
-       Filet : si le cache local est ancien et vide, lecture du document. */
-    let text = String(courseItem.text || '').trim().slice(0, 24000);
-    if ((!text || text.length < 60) && courseItem.kind === 'section' && courseItem.ref) {
-      try {
-        const { getDoc } = await import('firebase/firestore');
-        const full = await getDoc(courseItem.ref);
-        const raw = full && full.exists() ? String(full.data()?.rawInput || '') : '';
-        if (raw.trim().length >= 60) text = raw.trim().slice(0, 24000);
-      } catch (e) {
-        console.warn('Flash Cards — lecture du cours :', e);
-      }
-    }
+    if (generating || !selSubject || !selChapter) return;
+    /* ✅ v8.85 — RÈGLE DE REQUÊTES UNIFORME : Premium = illimité ; sinon les
+       5 requêtes offertes puis les packs ; solde nul → pop-up uniforme. */
+    if (!premium && credits !== null && credits <= 0) { window.arvexaPaywall('flash'); return; }
+
+    const sub = buildTree().find((s) => s.key === selSubject);
+    const ch = sub && Array.from(sub.chapters.values()).find((c) => c.id === selChapter.id);
+    const parts = (ch ? ch.sections : []).map((s) => String(s.text || '').trim()).filter(Boolean);
+    let text = parts.join('\n\n').slice(0, 24000);
+    const courseLabel = ch ? ch.title : (selChapter.title || 'ton cours');
     if (!text || text.length < 60) {
-      generating = false;
-      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-bolt"></i> Générer'; }
-      $('genState').classList.remove('show');
       toast('Texte du cours indisponible — rouvre le Résumé puis réessaie.', false);
       return;
     }
+
+    generating = true;
+    updateCta();
+    $('genCourseLine').textContent = (SUBJECT_META[selSubject]?.label || selSubject) + ' · ' + courseLabel;
+    $('genSteps').classList.add('show');
+    $('generateBtn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    /* les étapes défilent (barre + pastilles + % — design uniforme Résumé) */
+    const t0 = Date.now();
+    const estTotal = 22000;
+    clearInterval(genTick);
+    genTick = setInterval(() => {
+      const el = Date.now() - t0;
+      const left = Math.max(0, Math.round((estTotal - el) / 1000));
+      const pct = Math.min(92, Math.round((el / estTotal) * 100));
+      $('genTimeVal').textContent = left > 3 ? '≈ ' + left + ' s' : 'Presque prêt…';
+      $('genBarFill').style.width = pct + '%';
+      const pctEl = $('genPct'); if (pctEl) pctEl.textContent = pct + ' %';
+      const step = el < 2200 ? 1 : el < estTotal * 0.8 ? 2 : 3;
+      for (let i = 1; i <= 3; i++) {
+        const el2 = $('gStep' + i);
+        el2.classList.toggle('done', i < step);
+        el2.classList.toggle('active', i === step);
+      }
+      const prog = $('genProgTxt');
+      if (prog) prog.textContent = ['Envoi de ta demande…', 'Lecture de ton cours…', 'Extraction des cartes…'][step - 1];
+    }, 400);
+
     const prompt =
-      `Voici MON cours (extrait de ma page Résumé) : « ${label} ».\n\n` +
+      `Voici MON cours (extrait de ma page Résumé — chapitre « ${courseLabel} ») :\n\n` +
       `${text}\n\n` +
       `Consigne : génère un paquet de flash cards UNIQUEMENT à partir du contenu de CE cours — ` +
       `n'ajoute aucune notion qui n'y figure pas. Couvre les définitions, formules, mécanismes et ` +
@@ -666,8 +784,10 @@
       const payload = await res.json().catch(() => null);
 
       if (res.status === 429 && payload && payload.code === 'ARV_FLASH_NO_CREDITS') {
-        toast('Plus de requêtes Flash Cards — recharge-les dans la Marketplace ⚡', false);
-        showBannerError('Plus de requêtes Flash Cards. <a href="marketplace.html">Recharger mes packs Flash Cards</a>');
+        clearInterval(genTick);
+        $('genSteps').classList.remove('show');
+        /* ✅ v8.85 — pop-up UNIFORME (design de la modale de déconnexion) */
+        window.arvexaPaywall('flash');
         return;
       }
       if (!res.ok || !payload || !payload.success) {
@@ -677,40 +797,41 @@
       const cards = parsePacket(payload.reply || '');
       if (!cards.length) throw new Error('Paquet illisible — réessaie.');
 
-      deck = cards;
-      deckPos = 0;
-      lastCourseItem = courseItem; /* ✅ v8.83 — retenu pour « nouveau paquet » */
-      openDeck(label);
+      /* étapes terminées → la page DÉDIÉE aux cartes s'ouvre */
+      clearInterval(genTick);
+      $('genBarFill').style.width = '100%';
+      const pctEnd = $('genPct'); if (pctEnd) pctEnd.textContent = '100 %';
+      const progEnd = $('genProgTxt'); if (progEnd) progEnd.textContent = 'Tes cartes sont prêtes !';
+      for (let i = 1; i <= 3; i++) { $('gStep' + i).classList.remove('active'); $('gStep' + i).classList.add('done'); }
+      $('genSub3').textContent = cards.length + ' cartes prêtes — ouverture…';
+      try {
+        localStorage.setItem(DECK_KEY, JSON.stringify({
+          cards: cards,
+          subject: selSubject,
+          subjectLabel: SUBJECT_META[selSubject]?.label || selSubject,
+          chapterTitle: courseLabel,
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
       if (typeof payload.flashRemaining === 'number') {
-        $('creditsChipValue').textContent = String(payload.flashRemaining);
+        credits = payload.flashRemaining;
       } else if (payload.premium) {
-        $('creditsChipValue').textContent = '∞';
+        premium = true;
       }
-      toast(`${cards.length} flash cards prêtes 🃏`, true);
+      setTimeout(() => { window.location.href = 'flashcards-deck.html'; }, 650);
     } catch (err) {
       console.error('Flash cards :', err);
+      clearInterval(genTick);
+      $('genSteps').classList.remove('show');
       toast(err.message || 'Erreur — réessaie.', false);
     } finally {
       generating = false;
-      $('genState').classList.remove('show');
-      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-bolt"></i> Générer'; }
+      updateCta();
     }
   }
 
-  function showBannerError(html) {
-    const b = $('bannerError');
-    const t = $('bannerErrorText');
-    if (!b || !t) return;
-    t.innerHTML = html;
-    b.classList.add('show');
-    clearTimeout(b.__t);
-    b.__t = setTimeout(() => b.classList.remove('show'), 12000);
-  }
-
-  /* ── Analyse du paquet : « 🃏 CARTE n / FRONT: … / BACK: … » ──
-     ✅ v8.83 — parseur tolérant : le modèle écrit parfois FRONT et BACK
-     sur la MÊME ligne séparés par « / » (vu en production), parfois sur
-     deux lignes (format demandé au serveur). Les deux sont acceptés. */
+  /* ── Analyse du paquet : « 🃏 CARTE n / FRONT: … / BACK: … » (v8.83 :
+     format tolérant — FRONT/BACK sur une même ligne ou sur deux lignes) ── */
   function parsePacket(reply) {
     const txt = String(reply || '');
     const cards = [];
@@ -727,70 +848,51 @@
     return cards.slice(0, 20);
   }
 
-  /* ── Le deck ── */
-  function openDeck(courseLabel) {
-    $('deckWrap').classList.add('show');
-    $('deckCourse').textContent = '';
-    $('deckCourseSub').textContent = courseLabel;
-    $('deckCount').textContent = `${deck.length} cartes`;
-    paintDots();
-    paintCard();
-    try { $('deckWrap').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
-  }
-  function paintDots() {
-    const dots = $('deckDots');
-    dots.replaceChildren();
-    deck.forEach((_, i) => {
-      const d = document.createElement('span');
-      d.className = 'deck-dot' + (i === deckPos ? ' cur' : (i < deckPos ? ' done' : ''));
-      dots.appendChild(d);
-    });
-  }
-  function paintCard() {
-    const c = deck[deckPos] || { front: '', back: '' };
-    $('faceFront').textContent = c.front;
-    $('faceBack').textContent = c.back;
-    $('deckPos').textContent = `${deckPos + 1} / ${deck.length}`;
-    $('deckCard').classList.remove('flipped');
-    $('deckPrev').disabled = deckPos <= 0;
-    $('deckNext').disabled = deckPos >= deck.length - 1;
-    paintDots();
-  }
-  $('deckCard').addEventListener('click', () => $('deckCard').classList.toggle('flipped'));
-  $('deckCard').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('deckCard').classList.toggle('flipped'); }
-  });
-  $('deckPrev').addEventListener('click', () => { if (deckPos > 0) { deckPos--; paintCard(); } });
-  $('deckNext').addEventListener('click', () => { if (deckPos < deck.length - 1) { deckPos++; paintCard(); } });
-  /* ✅ v8.83 — « Générer un nouveau paquet de ce cours » : on garde le
-     cours affiché en mémoire (l'ancien code appelait loadCourses() qui
-     n'existe plus → le bouton ne faisait rien). */
-  let lastCourseItem = null;
-  $('deckAgain').addEventListener('click', () => {
-    const again = lastCourseItem || readCoursesCache()[0] || loadQueueCourses()[0] || null;
-    if (again) generateFor(again, null);
-  });
-
-  /* ── Solde Flash Cards (compteur du haut) ── */
+  /* ── ✅ v8.86 — Solde Flash Cards + badge Premium (règle XOR du site) :
+     Premium → SEUL le badge Premium (compteur masqué, il est illimité) ;
+     non-premium → SEUL le compteur de requêtes restantes. ── */
   async function refreshBalance() {
+    const chip = $('creditsChip');
+    let badge = $('premiumBadge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'premiumBadge';
+      badge.className = 'premium-badge';
+      badge.innerHTML = '<i class="fas fa-crown"></i><span>Premium</span>';
+      chip.parentElement.insertBefore(badge, chip);
+    }
     const user = auth.currentUser;
-    if (!user) { $('creditsChipValue').textContent = '—'; return; }
+    if (!user) { chip.classList.remove('show'); badge.classList.remove('visible'); return; }
     try {
       const snap = await getDoc(doc(db, 'users', user.uid));
       const d = snap.exists() ? snap.data() : {};
-      const premium = d.premium === true || d.isUnlocked === true || d.hasDeposited === true;
-      const end = d.subscriptionEndDate?.toDate?.() || (d.subscriptionEndDate?.seconds ? new Date(d.subscriptionEndDate.seconds * 1000) : null);
-      const isPremium = premium && (!end || end.getTime() > Date.now());
-      if (isPremium) { $('creditsChipValue').textContent = '∞'; return; }
-      $('creditsChipValue').textContent = String(Math.max(0, Number(d.aiCreditsFlash || 0)));
+      premium = isPremiumUser(d);
+      if (premium) {
+        credits = null;
+        chip.classList.remove('show', 'zero');
+        badge.classList.add('visible');
+      } else {
+        badge.classList.remove('visible');
+        let expiryMs = 0;
+        if (d.creditsExpiry && typeof d.creditsExpiry.toDate === 'function') expiryMs = d.creditsExpiry.toDate().getTime();
+        else if (d.creditsExpiry && d.creditsExpiry.seconds) expiryMs = d.creditsExpiry.seconds * 1000;
+        const expired = expiryMs && expiryMs <= Date.now();
+        const flash = expired ? 0 : Math.max(0, Number(d.aiCreditsFlash || 0));
+        const glob = expired ? 0 : Math.max(0, Number(d.aiCredits || 0));
+        credits = flash + glob;
+        $('creditsChipValue').textContent = String(credits);
+        chip.classList.add('show');
+        chip.classList.toggle('zero', credits <= 0);
+      }
+      updateCta();
     } catch (e) {
-      $('creditsChipValue').textContent = '—';
+      chip.classList.remove('show');
     }
   }
+
   $('refreshBtn').addEventListener('click', () => {
-    /* ✅ v8.82 — délégué au rafraîchissement universel (spin + hook) */
     if (window.ARVEXA_REFRESH && window.ARVEXA_REFRESH.run) { window.ARVEXA_REFRESH.run(); return; }
-    renderCourses();
+    paintFlow();
     const u = auth.currentUser;
     if (u) loadSectionCourses(u.uid);
     refreshBalance();
@@ -801,40 +903,39 @@
   window.ARVSkel && ARVSkel.gate('courses');
   window.ARVSkel && ARVSkel.gate('balance');
   onAuthStateChanged(auth, (user) => {
-    renderCourses(); /* peinture instantanée depuis le cache local */
+    sections = readCoursesCache();
+    paintFlow();
     try { if (window.__arvexaBootHide) window.__arvexaBootHide(); } catch (e) {}
     if (!user) { $('creditsChipValue').textContent = '—'; window.ARVSkel && ARVSkel.settled('balance'); return; }
-    /* ✅ v8.82 — les VRAIS cours du cahier Firestore (le cache local
-       sert d'abord, puis le réseau rafraîchit et repeint) */
     loadSectionCourses(user.uid);
     refreshBalance().finally(() => { window.ARVSkel && ARVSkel.settled('balance'); });
   });
 
   /* Les cours ajoutés pendant que la page est ouverte (retour du Résumé) */
   window.addEventListener('focus', () => {
-    try { renderCourses(); } catch (e) {}
     const u = auth.currentUser;
     if (u) loadSectionCourses(u.uid);
   });
   document.addEventListener('arvexa:spa:navigated', () => {
-    try { renderCourses(); } catch (e) {}
+    paintFlow();
     const u = auth.currentUser;
     if (u) loadSectionCourses(u.uid);
   });
 
   /* ✅ v8.82 — bouton ↻ universel : la page expose son rafraîchissement */
   window.__arvexaRefresh = async () => {
-    renderCourses();
     const u = auth.currentUser;
     if (u) await loadSectionCourses(u.uid);
     await refreshBalance();
     toast('Cours et solde rafraîchis', true);
   };
 
-  console.log('🃏 ARVEXA — Mes Flash Cards v8.83 : cours servis par le SERVEUR (listFlashCourses) — connexion Résumé fiable');
+  console.log('🃏 ARVEXA — Mes Flash Cards v8.85 : flux 2 étapes (matière → chapitre) + page dédiée aux cartes');
 </script>
 
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script type="module" src="./arvexa-paywall.js"></script><!-- ✅ v8.85 — pop-up requêtes uniforme (design déconnexion) -->
+<script type="module" src="./arvexa-confirm.js"></script>
 <script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
 </body>
 </html>

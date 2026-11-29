@@ -822,6 +822,15 @@
       outline: 2px solid var(--accent-bright);
       outline-offset: 3px;
     }
+    /* ✅ v8.85 — LE TRAIT SUR LE CADENAS (demande propriétaire) : l'anneau
+       or du focus clavier était dessiné AUTOUR du champ — dans une rangée
+       icône + champ (overflow:hidden), seul le segment GAUCHE restait
+       visible : une barre or verticale collée au cadenas. Ces champs
+       annoncent déjà le focus par leur bordure dorée (:focus-within) —
+       l'anneau est retiré pour eux, et UNIQUEMENT pour eux. */
+    .field-input-wrap input:focus-visible {
+      outline: none;
+    }
 
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -957,8 +966,9 @@
         Créer un nouveau compte
       </a>
 
-      <!-- DEMO SANS COMPTE (v8.24 — P1) -->
-      <a href="demo.html" class="demo-link">🎯 Essayer sans compte — 3 questions</a>
+      <!-- ✅ v8.86 — l'essai gratuit QUITTE la page de connexion : il vit
+           maintenant sur la page de choix d'authentification (auth-choice.html),
+           où l'élève le voit dès son arrivée avant même de créer un compte. -->
 
       <!-- SECURITY -->
       <div class="security-note">

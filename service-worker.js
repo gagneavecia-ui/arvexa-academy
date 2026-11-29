@@ -24,9 +24,9 @@
 // chaque visite — l'élève voit vite ET toujours la dernière version.
 // ================================================================
 
-let SW_VERSION = 'arvexa-fast-v8.84';
+let SW_VERSION = 'arvexa-fast-v8.87';
 
-const PRECACHE = 'arvexa-precache-v8.84';
+const PRECACHE = 'arvexa-precache-v8.87';
 
 /* Fichiers essentiels précachés à l'installation (rapide, sans HTML) */
 const CORE_ASSETS = [
@@ -60,7 +60,9 @@ const CORE_ASSETS = [
   'install-banner.js',
   /* ✅ v8.82 — bouton ↻ universel + pop-up globale extraction/analyse */
   'arvexa-refresh.js',
-  'arvexa-extract-tracker.js'
+  'arvexa-extract-tracker.js',
+  /* ✅ v8.85 — pop-up « requêtes » uniforme (design de la déconnexion) */
+  'arvexa-paywall.js'
 ];
 
 /* Pages HTML du site (précachées par arvexa-precache.js côté page,

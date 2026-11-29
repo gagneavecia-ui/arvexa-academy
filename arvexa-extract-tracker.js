@@ -209,6 +209,33 @@
     var j = latestLocal();
     if (j && jobFresh(j)) {
       if (j.status === 'running' || j.status === 'analyse') {
+        /* ✅ v8.87 — JOB FIGÉ : un job local « en cours » qui n'a plus bougé
+           depuis plus de 4 minutes est considéré perdu (le serveur n'a pas
+           répondu — panne réseau, quota, onglet tué). Au lieu d'un spinner
+           éternel, on l'affiche comme interrompu puis on l'efface du miroir :
+           l'élève garde son texte (brouillon) et peut relancer. */
+        var STALE_MS = 4 * 60 * 1000;
+        var lastTouch = j.updatedAt || j.startedAt || 0;
+        if (lastTouch && (Date.now() - lastTouch) > STALE_MS) {
+          var keyS = 'loc-stale:' + (j.id || '') + ':' + lastTouch;
+          if (!wasSeen(keyS)) {
+            markSeen(keyS);
+            showUI({
+              title: 'Analyse interrompue',
+              sub: 'Ton cours est conservé — relance depuis ton Résumé',
+              pct: null, pctText: '↻', state: 'failed', tap: goResume
+            });
+            setTimeout(function () { if (el && el.classList.contains('fail')) hideUI(); }, 12000);
+            /* nettoie le miroir pour ne pas reparler d'un job mort */
+            try {
+              var mj = JSON.parse(localStorage.getItem(MIRROR_KEY) || '{}') || {};
+              delete mj[j.id];
+              localStorage.setItem(MIRROR_KEY, JSON.stringify(mj));
+              localJobs = mj;
+            } catch (e2) {}
+          }
+          return;
+        }
         showUI({
           title: j.status === 'analyse' ? 'Analyse de ton cours en cours' : (j.label || 'Extraction de ton cours…'),
           sub: (j.status === 'analyse' ? 'Analyse en cours — tu peux naviguer' : 'Extraction en arrière-plan — touche pour suivre'),

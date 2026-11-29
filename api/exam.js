@@ -983,7 +983,7 @@ Ton JSON contient EXACTEMENT :
   1) EXERCICE 0 — PARTIE QCM : "title": "QCM", "points": 5, EXACTEMENT 5 questions de type "choice", 1 point chacune, chacune avec "options" (4 objets {id:A/B/C/D, text}) et "correctAnswer" (A/B/C/D).
      (Si la matière N'ADMET PAS de QCM — matières littéraires hors SVT — ces 5 questions deviennent des questions de CONNAISSANCE à réponse courte type "text", toujours 1 point chacune.)
   2) EXERCICES 1..k — EXERCICES CLASSIQUES : k est TON CHOIX de professeur (2 OU 3 exercices). Chacun a "number", "title", "statement", "points", et 2 à 4 questions (type "text" ou "drawing"). La SOMME des "points" de ces exercices = EXACTEMENT 7.
-  3) DERNIER EXERCICE — DISSERTATION / PROBLÈME DE SYNTHÈSE : "title": "Dissertation", "points": 8, "dissertation": true, "propositions": tableau de EXACTEMENT 2 objets {"id": "A" ou "B", "title": "...", "text": "énoncé complet du sujet"} — l'élève en traite UNE au choix — et EXACTEMENT 1 question de type "text" (points 8) dont le "text" demande de traiter l'une des deux propositions.
+  3) DERNIER EXERCICE (8 pts) — __DERNIER_EXERCICE__
 - La somme des points d'un sujet = EXACTEMENT 20 (5 + 7 + 8).
 - C'est TOI qui décides du nombre d'exercices classiques (2 ou 3) et du nombre de questions par exercice (2 à 4) comme un vrai professeur : l'élève traite TOUT ce que tu livres.
 
@@ -995,6 +995,22 @@ CONTRAT DE COMPLÉTION — ABSOLUMENT OBLIGATOIRE :
 - VÉRIFICATION FINALE AVANT DE RÉPONDRE : compte tes points par sujet (QCM 5 + exercices 7 + dissertation 8 = 20). S'il en manque, complète AVANT d'émettre ta réponse.
 - INTERDIT de renvoyer un commentaire, une excuse ou du texte hors JSON.
 `;
+
+// ✅ v8.86 — LE DERNIER EXERCICE (8 pts) DÉPEND DE LA MATIÈRE (demande du
+// propriétaire : « l'entraînement doit savoir quelle est la matière — en
+// philosophie, histoire-géo, littérature il y a la DISSERTATION ; en SVT il
+// n'y en a pas, en mathématiques non plus : ce sont des PROBLÈMES que tu
+// résous avec des calculs »). Trois régimes :
+const LAST_EX_DISSERT = `DISSERTATION : "title": "Dissertation", "points": 8, "dissertation": true, "propositions": tableau de EXACTEMENT 2 objets {"id": "A" ou "B", "title": "...", "text": "énoncé complet du sujet"} — l'élève en traite UNE au choix — et EXACTEMENT 1 question de type "text" (points 8) dont le "text" demande de traiter l'une des deux propositions.`;
+const LAST_EX_PROBLEME_CALC = `PROBLÈME DE SYNTHÈSE À CALCULS (PAS une dissertation — cette matière n'en fait pas) : "title": "Problème de synthèse", "points": 8, EXACTEMENT 1 question de type "text" (points 8) : un problème complet où l'élève résout par des CALCULS en plusieurs étapes (comme au bac : données techniques, expressions à transformer, équations à résoudre). INTERDIT d'écrire "dissertation": true ou des "propositions".`;
+const LAST_EX_PROBLEME_SVT = `PROBLÈME SCIENTIFIQUE (PAS une dissertation — la SVT n'en fait pas) : "title": "Problème scientifique", "points": 8, EXACTEMENT 1 question de type "text" (points 8) : un problème complet type examen SVT — restitution ciblée, exploitation de documents (contenu recopié DANS le statement), déduction en chaîne, conclusion rédigée. INTERDIT d'écrire "dissertation": true ou des "propositions".`;
+
+function lastExerciseRule(subjectName) {
+  const cat = subjectCategory(subjectName);
+  if (cat === 'calcul') return LAST_EX_PROBLEME_CALC;
+  if (cat === 'svt') return LAST_EX_PROBLEME_SVT;
+  return LAST_EX_DISSERT;
+}
 
 // ═════════════════════════════════════════════════════════════
 // ✅ v4.16 — VARIATION TOTALE À CHAQUE RELANCE
@@ -1316,7 +1332,7 @@ FORMAT JSON :
   ]
 }
 
-${STRUCTURE_CONTROL.replace('__NB_SUJETS__', single ? '1 objet' : '2 objets')}
+${STRUCTURE_CONTROL.replace('__NB_SUJETS__', single ? '1 objet' : '2 objets').replace('__DERNIER_EXERCICE__', lastExerciseRule(config.subject))}
 
 ${single ? 'UN SEUL sujet est attendu dans "subjects" (entraînement sur le cours : l\'élève traite ce sujet unique).' : ''}
 Réponds UNIQUEMENT avec le JSON complet et valide.`;
@@ -1392,7 +1408,7 @@ ${single
   ]
 }`}
 
-${STRUCTURE_CONTROL.replace('__NB_SUJETS__', single ? 'UN objet EXACTEMENT' : '2 objets EXACTEMENT')}
+${STRUCTURE_CONTROL.replace('__NB_SUJETS__', single ? 'UN objet EXACTEMENT' : '2 objets EXACTEMENT').replace('__DERNIER_EXERCICE__', lastExerciseRule(config.subject))}
 
 ${single
     ? '⚠️ UN SEUL sujet est attendu dans "subjects" — le tableau "subjects" doit contenir EXACTEMENT 1 objet, jamais 2 (entraînement sur le cours : l\'élève traite ce sujet unique).'
@@ -1407,7 +1423,8 @@ function correctionPrompt(body, notebookContext) {
   const questionsDetail = [];
   subject.exercises.forEach((exercise, exIdx) => {
     exercise.questions.forEach((question, qIdx) => {
-      const key = body.subjectId + ':' + exIdx + ':' + qIdx;
+      // ✅ v8.86 — la clé matérielle « subjectId:e:q » n'est plus utilisée ici :
+      // resolveAnswer cherche la réponse quel que soit son préfixe.
       questionsDetail.push({
         exerciseNumber: exercise.number || (exIdx + 1),
         exerciseTitle: exercise.title || '',
@@ -1425,8 +1442,9 @@ function correctionPrompt(body, notebookContext) {
         // ✅ v5.0 — la réponse vérifiée par la passe de résolution (q.solution)
         // renforce la correction : le correcteur part d'une réponse déjà validée.
         correctAnswer: question.correctAnswer || question.solution || null,
-        studentAnswer: body.answers[key] || null,
-        answered: body.answers[key] !== null && body.answers[key] !== ''
+        // ✅ v8.86 — réponse cherchée quelle que soit sa clé (subject_id OU matière)
+        studentAnswer: resolveAnswer(body.answers, body.subjectId, exIdx, qIdx) || null,
+        answered: String(resolveAnswer(body.answers, body.subjectId, exIdx, qIdx) || '').trim() !== ''
       });
     });
   });
@@ -1637,12 +1655,25 @@ function repairExamStructure(exam, subjectName, expectedSubjects) {
     subject.exercises = subject.exercises.filter((ex) => ex && typeof ex === 'object');
 
     // ── Sépare la dissertation (dernier bloc) si l'IA l'a mise ailleurs ──
+    // ✅ v8.86 — SEULES les matières littéraires ont une vraie DISSERTATION.
+    // En calcul/SVT le dernier bloc est un PROBLÈME de synthèse : on ne le
+    // marque JAMAIS "dissertation", on le renomme, et si l'IA a malgré tout
+    // livré un bloc dissertation on le reconvertit en problème normal.
+    const cat = subjectCategory(subjectName);
+    const wantsDissertation = cat === 'litteraire';
     let dissertation = null;
     subject.exercises = subject.exercises.filter((ex) => {
-      if (ex.dissertation === true) { dissertation = dissertation || ex; return false; }
+      if (ex.dissertation === true) {
+        if (wantsDissertation) { dissertation = dissertation || ex; return false; }
+        // matière sans dissertation : l'IA s'est trompée → reconverti en exercice
+        delete ex.dissertation;
+        delete ex.propositions;
+        ex.title = cat === 'svt' ? 'Problème scientifique' : 'Problème de synthèse';
+        return true;
+      }
       return true;
     });
-    if (!dissertation && subject.exercises.length >= 2) {
+    if (!dissertation && wantsDissertation && subject.exercises.length >= 2) {
       const last = subject.exercises[subject.exercises.length - 1];
       // L'IA a parfois appelé la dissertation « Exercice 3 » : si le DERNIER
       // exercice est déjà long/textuel (aucune question choice), on l'adopte.
@@ -1721,7 +1752,7 @@ function repairExamStructure(exam, subjectName, expectedSubjects) {
         }));
       dissertBlock = {
         number: repairedMiddles.length + 2,
-        title: 'Dissertation / Problème de synthèse',
+        title: 'Dissertation',
         points: 8,
         dissertation: true,
         statement: String(dissertation.statement || ''),
@@ -2591,6 +2622,14 @@ function localFallbackCorrection(deterministicResults) {
 // tronqués. Le QCM est déjà noté côté serveur : l'IA ne voit que les
 // questions rédigées / schémas / dissertation. Elle explique avec les MOTS
 // DU COURS de l'élève (entraînement) et rend des ÉTAPES de correction.
+// ✅ v8.86 — CORRECTION « PROFESSEUR QUI PREND SON TEMPS » (signalement :
+// « il m'a donné 0/20 en disant que je n'avais répondu à aucune question
+// alors que j'avais traité 7 questions sur 9 ») : le correcteur lit la copie
+// ENTIÈREMENT, comprend ce que l'élève a voulu dire (fautes, abréviations,
+// notation libre, calculs posés à sa façon), évalue le FOND et non la forme,
+// refait lui-même les calculs et les formules, s'appuie sur le cahier de
+// cours quand il est fourni — et COMPLÈTE avec ses propres connaissances du
+// programme quand le cours de l'élève ne contient pas la notion attendue.
 function correctionChunkPrompt(items, notebookContext, includeSummary) {
   const courseBlock = (notebookContext && notebookContext.contentText)
     ? `
@@ -2604,10 +2643,31 @@ RÈGLES DE CORRECTION AVEC LE COURS (obligatoires) :
 - Utilise les MOTS EXACTS et les TECHNIQUES du cours ci-dessus dans "explanation", "concept", "betterMethod" et "toReview".
 - Montre à l'élève COMMENT son cours répond à la question (définitions, formules, étapes telles qu'écrites dans sa leçon).
 - Ne contredits JAMAIS le cours de l'élève : s'il est approximatif, corrige en t'appuyant d'abord sur sa formulation.
+- ✅ SI LA NOTION OU LA FORMULE EXIGÉE PAR LA QUESTION N'EST PAS DANS CE COURS : ne pénalise PAS l'élève. Complète toi-même comme un professeur qui connaît le programme officiel — corrige par rapport au savoir exact, puis indique dans "toReview" ce qui manque à son cours.
 `
-    : '';
+    : `
+LE COURS DE CET ÉLÈVE N'EST PAS FOURNI : corrige avec TES CONNAISSANCES du programme officiel, comme un professeur qui prend son temps.`;
 
-  return `Tu es un professeur correcteur expert de l'examen national en Afrique francophone. Corrige avec une PÉDAGOGIE MAXIMALE les questions ci-dessous, chacune avec une NOTE précise et des ÉTAPES DE CORRECTION.${courseBlock}
+  return `Tu es un professeur correcteur expert de l'examen national en Afrique francophone. On t'a confié la copie d'un élève : tu la corriges comme un professeur qui PREND SON TEMPS — tu LIS la réponse de l'élève EN ENTIER, ligne par ligne, tu la COMPRENDS, puis seulement tu notes. Corrige les questions ci-dessous chacune avec une NOTE précise et des ÉTAPES DE CORRECTION.${courseBlock}
+
+COMMENT TU LIS ET COMPRENDS LA COPIE (obligatoire) :
+- Lis la réponse complète de l'élève AVANT de te prononcer. Ne t'arrête pas au premier mot : un élève qui écrit « 3 » peut avoir fait tout le raisonnement juste avant ou après.
+- COMPRENDS ce que l'élève a voulu dire : tolère les fautes d'orthographe, les abréviations, la notation libre (« x=3 », « x égale 3 », « 3 », « √ » écrit « racine », « => » pour « donc ») — c'est le FOND qui compte, jamais la forme ni l'orthographe.
+- Si l'élève reformule avec ses propres mots, évalue si SA formulation est correcte : une bonne idée mal tournée reste une bonne idée.
+- Si sa réponse est ambiguë, tranche avec ton jugement professionnel de professeur, en sa faveur si elle peut se défendre.
+- INTERDIT FORMEL de marquer « unanswered » ou « non répondu » pour une question dont "studentAnswer" n'est PAS null/vide : si le texte existe, il DOIT recevoir un verdict réel (correct / partial / wrong).
+
+SI C'EST UN CALCUL OU UNE FORMULE (maths, physique, chimie, SVT génétique…), C'EST À TOI DE T'EN CHARGER :
+- REFais le calcul toi-même, étape par étape, avant de juger la copie.
+- Vérifie chaque étape de l'élève : bonne formule posée, bonnes valeurs substituées, bonnes unités, résultat final.
+- Une formule exacte mais une erreur plus loin = note PARTIELLE (la démarche compte).
+- Accepte TOUTES les formes équivalentes d'un résultat (fraction vs décimal, degré vs radian, forme factorisée vs développée, unité alternatives correctes).
+- Dans "steps", rends TOUTES les étapes chiffrées de la bonne résolution — comme la correction que le professeur écrit au tableau.
+
+QUESTION PAR QUESTION, DANS LA COPIE :
+- "explanation" : le professeur explique à CET élève, en reprenant CE QU'IL A ÉCRIT (« tu as écrit …, c'est juste pour … mais … »), 3 à 6 phrases claires.
+- "steps" : tableau des ÉTAPES DE CORRECTION — calcul : chaque étape chiffrée ; dissertation : plan de correction (intro/problématique, thèses, arguments du cours, exemples, conclusion) ; restitution : points clés attendus (1-3 items).
+- "whyWrong" : l'erreur PRÉCISE de cet élève, citée de SA copie (pas une erreur générique).
 
 QUESTIONS À CORRIGER (le QCM est déjà noté : ne corrige QUE ces questions) :
 ${JSON.stringify(items, null, 1)}
@@ -2615,11 +2675,11 @@ ${JSON.stringify(items, null, 1)}
 RÈGLES DE NOTATION (strictes) :
 - Réponse complète et juste → points = max (status "correct").
 - Partiellement juste → points PARTIELS entre 0.25 et 0.75 × max (status "partial").
-- Réponse fournie mais fausse → 0 (status "wrong"). Aucune réponse → 0 (status "unanswered").
+- Réponse fournie mais entièrement fausse → 0 (status "wrong"). Réponse vraiment absente (null/vide) → 0 (status "unanswered").
 - INTERDIT de donner 0 à une réponse contenant des éléments justes.
 - SCHÉMA (drawing) : évalue la présence des éléments exigés (repère, vecteurs, labels), pas la beauté.
-- DISSERTATION (isDissertation=true) : l'élève devait traiter UNE des deux propositions. Évalue plan (intro/problématique, arguments, conclusion), respect du sujet choisi, usage des mots du cours. Copie partielle sérieuse = points PARTIELS, jamais 0.
-- CHAQUE question : "steps" = tableau des ÉTAPES (calcul : chaque étape chiffrée ; dissertation : plan de correction ; restitution : points clés attendus, 1-3 items).
+- DISSERTATION (isDissertation=true) : l'élève devait traiter UNE des deux propositions. Identifie celle qu'il a traitée (sinon déduis-la de SA copie). Évalue plan (intro/problématique, arguments, conclusion), respect du sujet choisi, connaissances exactes, usage des mots du cours. Copie partielle sérieuse = points PARTIELS, jamais 0.
+- PROBLÈME DE SYNTHÈSE / calculs : chaque étape juste gagne des points même si le résultat final dérape.
 
 FORMAT JSON (UNIQUEMENT cet objet, sans texte autour) :
 {
@@ -2749,6 +2809,29 @@ async function correctWithFallback(prompt) {
   throw new Error('all_providers_failed: ' + errors.join(' | '));
 }
 
+// ✅ v8.86 — RECHERCHE TOLÉRANTE D'UNE RÉPONSE D'ÉLÈVE : avant, le serveur ne
+// regardait QUE « subjectId:e:q » (ex: subject_1:0:3) alors que la page écrit
+// les réponses sous « matière:e:q » (ex: mathematiques:0:3) → TOUTES les
+// réponses paraissaient « non répondues » et l'élève recevait 0/20 alors
+// qu'il avait traité l'épreuve. Désormais : clé exacte d'abord, puis n'importe
+// quelle clé se terminant par « :e:q » (ancien préfixe matière, futur-proof).
+function resolveAnswer(answers, subjectId, exIdx, qIdx) {
+  if (!answers || typeof answers !== 'object') return undefined;
+  const exact = subjectId + ':' + exIdx + ':' + qIdx;
+  const v0 = answers[exact];
+  if (v0 !== undefined && v0 !== null && String(v0).trim() !== '') return v0;
+  const suffix = ':' + exIdx + ':' + qIdx;
+  const keys = Object.keys(answers);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (k.length > suffix.length && k.endsWith(suffix) && k.indexOf('dissertProp') !== 0) {
+      const v = answers[k];
+      if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+    }
+  }
+  return v0;
+}
+
 function correctQCMDeterministic(subject, subjectId, answers) {
   const exercises = [];
   subject.exercises.forEach((exercise, exIdx) => {
@@ -2767,8 +2850,8 @@ function correctQCMDeterministic(subject, subjectId, answers) {
     const textQuestions = [];
 
     exercise.questions.forEach((question, qIdx) => {
-      const key = subjectId + ':' + exIdx + ':' + qIdx;
-      const studentAnswer = answers[key];
+      // ✅ v8.86 — la réponse est cherchée quelle que soit sa clé (voir resolveAnswer)
+      const studentAnswer = resolveAnswer(answers, subjectId, exIdx, qIdx);
       const points = Number(question.points) || 1.33;
       exRes.maxScore += points;
 
@@ -2987,6 +3070,43 @@ async function correctExamHybrid(exam, subjectId, answers, uid, notebookContext)
     });
   });
 
+  // ✅ v8.86 — GARDE ANTI-0/20 (signalement réel : « j'ai traité 7 questions
+  // sur 9, la correction m'a donné 0/20 en disant que je n'avais répondu à
+  // rien »). Si l'élève a répondu sérieusement à au moins UNE question
+  // rédigée mais que la note totale est restée à 0, le correcteur s'est
+  // trompé → passe locale de rattrapage : chaque réponse sérieuse gagne ses
+  // points partiels, JAMAIS de 0/20 injuste.
+  let substantiveAnswered = 0;
+  finalExercises.forEach((ex) => ex.questions.forEach((q) => {
+    if (String(q.type).toLowerCase() === 'choice') return;
+    const t = String(q.studentAnswer || '').trim();
+    if (t.length >= 20 && t.split(/\s+/).length >= 4) substantiveAnswered++;
+  }));
+  if (rawScore < 0.5 && substantiveAnswered > 0) {
+    console.warn('[CORRECT] garde anti-0/20 déclenchée : ' + substantiveAnswered + ' réponse(s) sérieuse(s) notée(s) 0 → rattrapage local');
+    localFallbackCorrection(deterministicResults);
+    deterministicResults.forEach((r) => {
+      r.exerciseResult.questions.forEach((q) => {
+        if (q.status === 'pending' && !isAnswered(q.studentAnswer)) { q.points = 0; q.status = 'unanswered'; }
+        if (!q.explanation || !String(q.explanation).trim()) {
+          q.explanation = q.correctAnswer
+            ? 'Réponse attendue : ' + q.correctAnswer + '. Compare-la à ta copie pour situer ce qui manque.'
+            : 'Note provisoire attribuée automatiquement (analyse détaillée momentanément indisponible).';
+        }
+      });
+    });
+    rawScore = 0;
+    finalExercises.forEach((ex) => {
+      ex.questions.forEach((q) => {
+        rawScore += Math.max(0, Number(q.points) || 0);
+      });
+    });
+    if (!deterministicResults.globalFeedback) deterministicResults.globalFeedback = {};
+    if (!Array.isArray(deterministicResults.globalFeedback.weaknesses) || deterministicResults.globalFeedback.weaknesses.length === 0) {
+      deterministicResults.globalFeedback.weaknesses = ['Analyse détaillée momentanément indisponible : notes provisoires attribuées automatiquement.'];
+    }
+  }
+
   let finalScore = maxPossibleScore > 0 ? (rawScore / maxPossibleScore) * TOTAL_POINTS : 0;
   finalScore = round2(Math.max(0, Math.min(TOTAL_POINTS, finalScore)));
 
@@ -3175,7 +3295,12 @@ async function loadNotebookContext(uid, subject, chapterId, chapterTitle) {
   };
 }
 
-module.exports = async function handler(request, response) {
+// ✅ v8.87 — le vrai traitement est déplacé dans examHandler ; module.exports
+// devient un ENVELOPPEUR qui arme un garde-fou anti-pendage : quel que soit
+// ce qui se passe (IA, Firestore, quota), le client reçoit TOUJOURS une
+// réponse JSON claire avant le maxDuration de Vercel — plus jamais de
+// spinner éternel sur les boutons de la page Épreuves.
+async function examHandler(request, response) {
   applyCors(request, response);
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (request.method !== 'POST') {
@@ -3494,6 +3619,54 @@ module.exports = async function handler(request, response) {
   return jsonError(response, 400, 'Action inconnue.');
 };
 
+
+// ═══════════════════════════════════════════════════════════════
+// ✅ v8.87 — GARDE-FOU ANTI-PENDAGE (page Épreuves) : répond un 503 JSON
+// propre si le traitement n'a pas fini en 82 s (maxDuration 90).
+// ═══════════════════════════════════════════════════════════════
+function armExamDeadline(response) {
+  let done = false;
+  const t = setTimeout(() => {
+    done = true;
+    try {
+      if (!response.headersSent) {
+        response.status(503).json({
+          success: false,
+          error: "Le service est très sollicité à cette heure. Réessaie dans quelques instants.",
+          code: 'DEADLINE_EXCEEDED',
+          retryAfter: 30
+        });
+      } else {
+        try { response.end(); } catch (e) {}
+      }
+    } catch (e) { /* déjà terminé */ }
+  }, 82000);
+  t.unref && t.unref();
+  return () => { if (!done) { done = true; clearTimeout(t); } };
+}
+
+function isFirestoreQuotaErrorExam(err) {
+  const code = (err && (err.code || err.status || err.errorCode)) || '';
+  const msg = String((err && err.message) || '');
+  return /resource-exhausted|RESOURCE_EXHAUSTED|quota|429/i.test(String(code)) ||
+         /quota exceeded|resource_exhausted/i.test(msg);
+}
+
+module.exports = async function handler(request, response) {
+  const disarm = armExamDeadline(response);
+  try {
+    return await examHandler(request, response);
+  } catch (error) {
+    console.error('[EXAM v8.87] uncaught:', error && error.message);
+    if (isFirestoreQuotaErrorExam(error) && !(error && error.status)) {
+      return jsonError(response, 503, "Service très sollicité à cette heure. Réessaie dans quelques minutes, tout revient dès que le calme revient.", 'SERVICE_BUSY');
+    }
+    if (error && error.status) return jsonError(response, error.status, error.message, error.code);
+    return jsonError(response, 500, (error && error.message) || 'Erreur serveur.');
+  } finally {
+    disarm();
+  }
+};
 
 // ✅ Config assignée APRÈS module.exports — visible par Vercel AU BUILD (pas seulement au runtime).
 module.exports.config = { maxDuration: 90 };

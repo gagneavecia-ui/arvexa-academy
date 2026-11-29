@@ -13,6 +13,7 @@
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
 <script src="theme.js"></script>
 <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="wake-lock.js"></script><script src="arvexa-sidebar.js" defer></script><!-- ✅ v8.62a — menu latéral unifié --><script src="arvexa-i18n.js" defer></script>
+<script src="arvexa-classes.js" defer></script><!-- ✅ v8.85 — libellé de classe de l'élève pour le niveau de l'épreuve -->
 <script src="arvx-ai.js" defer></script><!-- ✅ réponse par photo (transcription) -->
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png" type="image/png">
@@ -82,25 +83,65 @@ html[data-theme="light"] .arv-boot-label{color:rgba(80,72,52,.8)}
 @media (prefers-reduced-motion:reduce){.arv-boot-ring,.arv-boot-ring::after{animation-duration:1.8s}}
 
 /* ── Barre du haut (identique au Résumé) ── */
-.header { position: sticky; top: 0; flex-shrink: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: calc(10px + var(--safe-top)) 16px 10px;
-  background: rgba(10, 10, 10, 0.82); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-html[data-theme="light"] .header { background: rgba(250, 248, 240, 0.85); border-bottom-color: rgba(0,0,0,0.06); }
-.header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.menu-toggle, .icon-btn { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
-  background: var(--bg-surface); border: 1px solid rgba(255,255,255,0.08); color: var(--text-light); font-size: 15px; flex-shrink: 0; transition: var(--transition); }
-.icon-btn:hover, .menu-toggle:hover { border-color: var(--card-border-hover); }
-.header-divider { width: 1px; height: 22px; background: rgba(255,255,255,0.08); flex-shrink: 0; }
-.page-title { font-family: 'Playfair Display', Georgia, serif; font-size: 20px; font-weight: 700; color: var(--text-light); display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.page-title .emoji { font-size: 18px; }
-.header-right { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
-.premium-badge { display: none; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: #0A0A0A;
-  background: linear-gradient(135deg, var(--accent-bright), var(--accent)); padding: 6px 12px; border-radius: 999px; }
-.premium-badge.visible { display: inline-flex; }
-.credits-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--accent-bright);
-  background: rgba(184,134,11,0.10); border: 1px solid rgba(184,134,11,0.30); padding: 7px 12px; border-radius: 999px; transition: var(--transition); }
-.credits-chip.zero { color: var(--danger-light); border-color: rgba(224,122,95,0.4); background: rgba(224,122,95,0.08); }
+/* ═══ v8.87 — BARRE DU HAUT UNIFORME (réplique exacte de la page Résumé) ═══
+   Structure : menu ☰ + retour (caché) + séparateur + titre (emoji Playfair)
+   à gauche ; badge Premium XOR compteur + ↻ rond à droite. Mêmes mesures que
+   le Résumé : boutons 36px, titre 15px, pastille 7×12px, flou 12px. */
+.header {
+  position: sticky; top: 0; flex-shrink: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(10px + var(--safe-top, env(safe-area-inset-top, 0px))) 16px 10px;
+  background: rgba(10, 10, 10, 0.92);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(184, 134, 11, 0.06);
+  min-height: 64px;
+}
+html[data-theme="light"] .header { background: rgba(250, 248, 240, 0.9); border-bottom-color: rgba(0,0,0,0.06); }
+.header .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.header .menu-toggle, .header .back-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.05); background: transparent;
+  color: var(--text-dim); transition: all .18s ease; font-size: 14px; cursor: pointer;
+}
+.header .menu-toggle:hover, .header .back-btn:hover { border-color: rgba(184, 134, 11, 0.14); color: var(--text-light); }
+.header .back-btn.hidden { display: none; }
+.header .header-divider { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.08); flex-shrink: 0; }
+.header .page-title {
+  display: flex; align-items: center; gap: 8px;
+  font-family: 'Playfair Display', serif; font-size: 15px; font-weight: 700;
+  color: var(--text-light); letter-spacing: -0.01em;
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0;
+}
+.header .page-title .emoji { font-size: 16px; }
+.header .page-title i { color: var(--accent-bright); font-size: 14px; }
+.header .header-right, .header .header-actions {
+  display: flex; align-items: center; gap: 6px; flex-shrink: 1; min-width: 0;
+}
+.header .premium-badge {
+  display: none; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(224, 184, 74, 0.15), rgba(184, 134, 11, 0.08));
+  border: 1px solid rgba(224, 184, 74, 0.3);
+  color: var(--accent-bright); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+}
+.header .premium-badge.show, .header .premium-badge.visible { display: flex; }
+.header .credits-chip {
+  display: none; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; flex-shrink: 0;
+  border: 1px solid rgba(224, 184, 74, 0.32);
+  background: linear-gradient(135deg, rgba(184, 134, 11, 0.16), rgba(184, 134, 11, 0.05));
+  color: var(--accent-bright); font-size: 12px; font-weight: 800; text-decoration: none;
+  transition: all .18s ease; cursor: pointer;
+}
+.header .credits-chip.show { display: flex; }
+.header .credits-chip:hover { border-color: rgba(224, 184, 74, 0.55); background: rgba(184, 134, 11, 0.14); }
+.header .credits-chip.zero { border-color: rgba(192, 57, 43, 0.45); background: rgba(192, 57, 43, 0.10); color: #E8A09A; }
+.header .icon-btn {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; cursor: pointer;
+  border: none; background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim); transition: all .18s ease; font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+}
+.header .icon-btn:hover { color: var(--text-light); background: rgba(255, 255, 255, 0.07); }
 
 /* ── Structure ── */
 main.shell { width: 100%; max-width: 780px; margin: 0 auto; padding: 18px 16px calc(90px + var(--safe-bottom)); flex: 1; }
@@ -140,10 +181,26 @@ main.shell { width: 100%; max-width: 780px; margin: 0 auto; padding: 18px 16px c
 .dur-pill { padding: 9px 15px; border-radius: 999px; background: var(--bg-surface); border: 1.5px solid rgba(255,255,255,0.08);
   font-size: 13px; font-weight: 700; color: var(--text-dim); transition: var(--transition); }
 .dur-pill.active { border-color: var(--accent-bright); background: rgba(184,134,11,0.12); color: var(--accent-bright); }
-.chapter-select { width: 100%; padding: 13px 14px; border-radius: 14px; background: var(--input-bg); border: 1.5px solid var(--input-border);
-  color: var(--text-light); font-size: 14px; font-family: inherit; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--accent-bright) 50%), linear-gradient(135deg, var(--accent-bright) 50%, transparent 50%);
-  background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px, 6px 6px; background-repeat: no-repeat; }
-.chapter-select:focus { outline: none; border-color: var(--input-border-focus); }
+/* ── ✅ v8.85 — Dropdown « cours » 100 % aux couleurs du site (fini le
+   select natif du navigateur) : bouton sombre bord or, liste déroulante
+   assortie, item actif doré — uniforme aux puces de matière. ── */
+.dd { position: relative; }
+.dd-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 14px;
+  border-radius: 14px; background: var(--input-bg); border: 1.5px solid var(--input-border); color: var(--text-light); font-size: 14px; transition: var(--transition); text-align: left; }
+.dd-btn:focus, .dd.open .dd-btn { outline: none; border-color: var(--input-border-focus); }
+.dd-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dd-label.is-placeholder { color: var(--text-muted); }
+.dd-chev { font-size: 12px; color: var(--accent-bright); transition: transform .2s ease; flex-shrink: 0; }
+.dd.open .dd-chev { transform: rotate(180deg); }
+.dd-list { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; right: 0; max-height: 240px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: var(--bg-surface); border: 1.5px solid rgba(224,184,74,0.30); border-radius: 14px; box-shadow: var(--shadow);
+  padding: 6px; display: none; }
+.dd.open .dd-list { display: block; animation: arvFadeUp 0.18s ease; }
+.dd-item { display: flex; align-items: center; gap: 9px; width: 100%; padding: 11px 12px; border-radius: 10px; font-size: 13.5px; color: var(--text-dim); text-align: left; transition: background .15s ease; }
+.dd-item:hover { background: rgba(184,134,11,0.10); color: var(--text-light); }
+.dd-item.active { background: rgba(184,134,11,0.14); color: var(--accent-bright); font-weight: 700; }
+.dd-item i { font-size: 11px; color: var(--accent-bright); width: 14px; flex-shrink: 0; }
+.dd-empty { padding: 14px 12px; font-size: 12.5px; color: var(--text-muted); text-align: center; }
 .chapter-hint { font-size: 12px; color: var(--text-muted); margin-top: 7px; }
 .cta { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 22px; border-radius: 16px;
   background: linear-gradient(135deg, var(--accent-bright), var(--accent)); color: #0A0A0A; font-size: 15.5px; font-weight: 800; transition: var(--transition);
@@ -151,16 +208,29 @@ main.shell { width: 100%; max-width: 780px; margin: 0 auto; padding: 18px 16px c
 .cta:hover { transform: translateY(-1px); }
 .cta-hint { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 9px; }
 
-/* ── Génération ── */
-.gen-steps { display: flex; flex-direction: column; gap: 0; }
-.gen-step { display: flex; align-items: center; gap: 12px; padding: 12px 0; opacity: 0.38; transition: var(--transition); }
+/* ── Génération ── ✅ v8.86 : étapes UNIFORMES avec la page Résumé (design
+   « checklist vivante » : pastilles rondes à IcôNE, étape en cours dorée qui
+   pulse, étapes finies vertes, % + barre de progression) — même visuel que
+   le Résumé et les Flash Cards pendant la génération. */
+.gen-steps { display: flex; flex-direction: column; gap: 0; margin: 4px 0 2px; }
+.gen-step { display: flex; align-items: center; gap: 11px; padding: 9px 4px; opacity: 0.38; transition: var(--transition); }
 .gen-step.active, .gen-step.done { opacity: 1; }
-.gen-dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(224,184,74,0.3); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; color: var(--text-dim); }
-.gen-step.active .gen-dot { border-color: var(--accent-bright); animation: arvPulse 1.2s ease-in-out infinite; }
-.gen-step.done .gen-dot { background: rgba(58,182,126,0.15); border-color: var(--success-light); color: var(--success-light); }
+.gen-step + .gen-step { border-top: 1px solid rgba(224,184,74,0.08); }
+.gen-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; color: var(--text-muted); background: rgba(224,184,74,0.07); border: 1.5px solid rgba(224,184,74,0.12); transition: all 0.35s ease; }
+.gen-dot i { font-size: 12px; }
+.gen-step.active .gen-dot { color: #0A0A0A; background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; box-shadow: 0 2px 12px rgba(184,134,11,0.35); animation: arvPulse 1.4s ease-in-out infinite; }
+.gen-step.done .gen-dot { color: var(--success-light); background: rgba(46,207,127,0.12); border-color: rgba(46,207,127,0.35); animation: none; }
 @keyframes arvPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(224,184,74,0.25); } 50% { box-shadow: 0 0 0 7px rgba(224,184,74,0); } }
-.gen-step b { font-size: 14px; color: var(--text-light); font-weight: 600; }
-.gen-step span { display: block; font-size: 11.5px; color: var(--text-muted); }
+.gen-step > div { flex: 1; min-width: 0; }
+.gen-step b { font-size: 13px; color: var(--text-muted); font-weight: 700; line-height: 1.35; transition: color 0.35s ease; }
+.gen-step.active b, .gen-step.done b { color: var(--text-light); }
+/* ✅ v8.87 — cible UNIQUEMENT le sous-titre : l'ancien sélecteur .gen-step span (spécificité 0,1,1) écrasait .gen-dot (0,1,0) → les cercles perdaient display:inline-flex et l'icône (avion en papier, loupe…) se retrouvait hors du centre du cercle. */
+.gen-step > div > span { display: block; font-size: 10.5px; color: var(--text-muted); opacity: 0.75; margin-top: 1px; }
+.gen-progress { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.gen-progress .mini-spinner { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(224,184,74,0.25); border-top-color: var(--accent-bright); display: inline-block; animation: arvSpin 0.8s linear infinite; flex-shrink: 0; }
+.gen-progress .pct-badge { font-size: 12px; font-weight: 800; color: var(--accent-bright); }
+.gen-progress > span:last-child { font-size: 12.5px; color: var(--text-dim); }
+@keyframes arvSpin { to { transform: rotate(360deg); } }
 .gen-time { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--accent-bright); background: rgba(184,134,11,0.10); border: 1px solid rgba(184,134,11,0.25); padding: 7px 13px; border-radius: 999px; }
 .gen-bar { height: 8px; border-radius: 999px; background: var(--bg-surface); overflow: hidden; margin: 16px 0 4px; }
 .gen-bar i { display: block; height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-bright)); transition: width .6s ease; }
@@ -257,21 +327,16 @@ main.shell { width: 100%; max-width: 780px; margin: 0 auto; padding: 18px 16px c
 .resume-band b { font-size: 13px; color: var(--success-light); }
 .resume-band button { font-size: 12.5px; font-weight: 700; color: var(--accent-bright); padding: 8px 14px; border-radius: 999px; background: rgba(184,134,11,0.12); }
 
-/* ── Popup Premium (identique au Résumé) ── */
-.arvexa-popup-overlay { position: fixed; inset: 0; z-index: 21000; display: none; align-items: center; justify-content: center; padding: 20px;
-  background: rgba(0,0,0,0.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.arvexa-popup-overlay.open { display: flex; }
-.arvexa-popup { position: relative; width: 100%; max-width: 380px; background: var(--bg-surface); border: 1px solid rgba(224,184,74,0.3);
-  border-radius: 22px; padding: 30px 24px; text-align: center; box-shadow: var(--shadow-lg); }
-.arvexa-popup-close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 10px; background: var(--bg-card); color: var(--text-dim); }
-.arvexa-popup-icon { font-size: 30px; color: var(--accent-bright); }
-.arvexa-popup-title { font-family: 'Playfair Display', Georgia, serif; font-size: 21px; margin: 10px 0 6px; color: var(--text-light); }
-.arvexa-popup-title em { color: var(--accent-bright); font-style: italic; }
-.arvexa-popup-message { font-size: 13.5px; color: var(--text-dim); line-height: 1.6; }
-.arvexa-popup-actions { margin-top: 18px; display: flex; flex-direction: column; gap: 9px; }
-.arvexa-popup-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 18px; border-radius: 14px; font-size: 14px; font-weight: 800; }
-.arvexa-popup-btn.primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); color: #0A0A0A; }
-.arvexa-popup-btn.ghost { background: var(--bg-card); border: 1px solid rgba(255,255,255,0.12); color: var(--text-light); }
+/* ── ✅ v8.85 — Grille matières vide : la page ne montre QUE les matières
+   réellement présentes dans le Résumé de l'élève. S'il n'en a aucune,
+   on l'invite à ajouter son premier cours. ── */
+.subject-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 22px 16px;
+  border-radius: 14px; background: var(--bg-surface); border: 1.5px dashed rgba(224,184,74,0.30); }
+.subject-empty i { font-size: 22px; color: var(--accent-bright); }
+.subject-empty b { font-size: 13.5px; color: var(--text-light); }
+.subject-empty span { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.subject-empty a { display: inline-flex; align-items: center; gap: 7px; margin-top: 4px; padding: 9px 16px; border-radius: 999px;
+  background: rgba(184,134,11,0.12); border: 1px solid rgba(184,134,11,0.3); color: var(--accent-bright); font-size: 12.5px; font-weight: 700; }
 
 /* ── Toasts ── */
 .toast-container { position: fixed; top: calc(14px + var(--safe-top)); left: 50%; transform: translateX(-50%); z-index: 22000; display: flex; flex-direction: column; gap: 8px; width: min(92vw, 420px); pointer-events: none; }
@@ -315,8 +380,11 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
     <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="arvxSidebar">
       <i class="fas fa-bars"></i>
     </button>
+    <button class="back-btn hidden" id="backBtn" aria-label="Retour">
+      <i class="fas fa-arrow-left"></i>
+    </button>
     <span class="header-divider" aria-hidden="true"></span>
-    <h1 class="page-title"><span class="emoji">📝</span><span>Épreuves</span></h1>
+    <h1 class="page-title" id="pageTitle"><span class="emoji">📝</span><span>Épreuves</span></h1>
   </div>
   <div class="header-right">
     <div class="premium-badge" id="premiumBadge"><i class="fas fa-crown"></i><span>Premium</span></div>
@@ -355,14 +423,28 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
           </button>
         </div>
         <div id="chapterWrap" style="display:none; margin-top:12px">
-          <select class="chapter-select" id="chapterSelect" aria-label="Choisis ton cours"><option value="">Choisis d'abord ta matière…</option></select>
+          <!-- ✅ v8.85 — dropdown custom aux couleurs du site (remplace le select natif) -->
+          <div class="dd" id="chapterDD">
+            <button type="button" class="dd-btn" id="chapterDDBtn" aria-haspopup="listbox" aria-expanded="false">
+              <span class="dd-label is-placeholder" id="chapterDDLabel">Choisis d'abord ta matière…</span>
+              <i class="fas fa-chevron-down dd-chev"></i>
+            </button>
+            <div class="dd-list" id="chapterDDList" role="listbox" aria-label="Choisis ton cours"></div>
+          </div>
           <div class="chapter-hint" id="chapterHint">Ton épreuve reprendra exactement le contenu de ce cours.</div>
         </div>
       </div>
 
       <div class="step-block">
-        <div class="step-label"><i class="fas fa-layer-group"></i> Ta matière</div>
+        <div class="step-label"><i class="fas fa-layer-group"></i> Ta matière <span id="subjectCount" style="font-weight:600;color:var(--text-muted);font-size:11px"></span></div>
+        <!-- ✅ v8.85 — SEULES les matières du Résumé de l'élève apparaissent ici -->
         <div class="subject-grid" id="subjectGrid"></div>
+        <div class="subject-empty" id="subjectEmpty" style="display:none">
+          <i class="fas fa-book-open"></i>
+          <b>Aucune matière résumée pour l'instant</b>
+          <span>Tes épreuves naissent de tes cours : ajoute d'abord une leçon dans ta page Résumé, elle apparaîtra ici.</span>
+          <a href="arv-progress.html"><i class="fas fa-plus"></i> Ajouter un cours dans le Résumé</a>
+        </div>
       </div>
 
       <div class="step-block" id="durBlock">
@@ -386,12 +468,13 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
     </div>
     <div class="card gold-card">
       <div style="display:flex;justify-content:center;margin-bottom:14px"><span class="gen-time" id="genTime"><i class="fas fa-hourglass-half"></i> <span id="genTimeVal">≈ 30 s</span></span></div>
+      <div class="gen-progress"><span class="mini-spinner"></span><span class="pct-badge" id="genPct">0 %</span><span id="genProgTxt">ARVEXA prépare ton épreuve…</span></div>
       <div class="gen-bar"><i id="genBarFill"></i></div>
       <div class="gen-steps" id="genSteps">
-        <div class="gen-step" id="gStep1"><span class="gen-dot">1</span><div><b>Lecture de ton niveau</b><span id="gSub1">Matière, cours, durée</span></div></div>
-        <div class="gen-step" id="gStep2"><span class="gen-dot">2</span><div><b>Rédaction des exercices</b><span id="gSub2">Ton épreuve prend forme</span></div></div>
-        <div class="gen-step" id="gStep3"><span class="gen-dot">3</span><div><b>Vérification des questions</b><span id="gSub3">Chaque question est résolue avant de te l'envoyer</span></div></div>
-        <div class="gen-step" id="gStep4"><span class="gen-dot">4</span><div><b>Mise en page</b><span id="gSub4">Prête à être traitée</span></div></div>
+        <div class="gen-step" id="gStep1"><span class="gen-dot"><i class="fas fa-paper-plane"></i></span><div><b>Envoi de ta demande</b><span id="gSub1">Matière, cours, durée</span></div></div>
+        <div class="gen-step" id="gStep2"><span class="gen-dot"><i class="fas fa-magnifying-glass"></i></span><div><b>Lecture de ton cours</b><span id="gSub2">Ton épreuve prend forme</span></div></div>
+        <div class="gen-step" id="gStep3"><span class="gen-dot"><i class="fas fa-pen-fancy"></i></span><div><b>Rédaction des exercices</b><span id="gSub3">Chaque question est résolue avant de te l'envoyer</span></div></div>
+        <div class="gen-step" id="gStep4"><span class="gen-dot"><i class="fas fa-circle-check"></i></span><div><b>Vérification et mise en page</b><span id="gSub4">Prête à être traitée</span></div></div>
       </div>
     </div>
     <div class="card" style="margin-top:13px"><div class="empty">💡 Tu peux quitter la page : l'épreuve n'est débitée qu'à la fin, et rien ne se perd.</div></div>
@@ -432,19 +515,8 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
   </div>
 </div>
 
-<!-- Popup Premium -->
-<div class="arvexa-popup-overlay" id="premiumOverlay">
-  <div class="arvexa-popup" role="dialog" aria-modal="true" aria-labelledby="premiumTitle">
-    <button class="arvexa-popup-close" id="premiumClose" aria-label="Fermer"><i class="fas fa-times"></i></button>
-    <i class="fas fa-bolt arvexa-popup-icon"></i>
-    <h2 class="arvexa-popup-title" id="premiumTitle">Requêtes <em>épuisées</em></h2>
-    <p class="arvexa-popup-message" id="premiumMsg">Recharge tes requêtes dans la Marketplace ou passe Premium : 1 requête = 1 épreuve complète + correction.</p>
-    <div class="arvexa-popup-actions">
-      <a href="marketplace.html" class="arvexa-popup-btn primary"><i class="fas fa-bolt"></i> Recharger</a>
-      <a href="abonnement.html" class="arvexa-popup-btn ghost"><i class="fas fa-crown"></i> Voir Premium</a>
-    </div>
-  </div>
-</div>
+<!-- ✅ v8.85 — pop-up « requêtes » UNIFORME au site (arvexa-paywall.js,
+     même design que la modale de déconnexion) — injectée par le module -->
 
 <div class="toast-container" id="toastContainer"></div>
 
@@ -506,7 +578,7 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
   /* Une modale ouverte pendant l'amorçage lève l'écran immédiatement */
   try {
     new MutationObserver(function(){
-      var open = document.querySelector('.arvexa-popup-overlay.open');
+      var open = document.querySelector('.arvexa-paywall-overlay.show, .arvexa-confirm-overlay.show');
       if (open) hideBoot();
     }).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['class', 'style'] });
   } catch (e) {}
@@ -566,16 +638,36 @@ const SUBJECTS = {
 };
 const DURATIONS = [30, 60, 90, 120, 180, 240];
 const SESSION_KEY = 'arvexam_session_v2';
+/* ✅ v8.85 — cache local des matières du Résumé (peinture instantanée) */
+const SUBJECTS_CACHE = 'arv_exam_subjects_v1';
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const state = {
-  user: null, credits: null, premium: false,
+  user: null, credits: null, premium: false, classe: '',
   prepMode: 'blanc', subject: null, chapter: null, duration: 180,
-  chaptersCache: {}, chaptersLoading: false,
+  chaptersCache: {}, chaptersLoading: false, mySubjects: [],
   exam: null, answers: {}, startedAt: 0, timedMode: true,
   timerId: null, remaining: 0, submitting: false, genAbort: null
 };
+
+/* ✅ v8.85 — détection Premium IDENTIQUE au serveur (api/_credits.js) :
+   premium / isUnlocked / hasDeposited + date de fin + statut d'abonnement.
+   C'était la cause « j'ai le Premium et la page me demande d'acheter » :
+   la page n'écoutait que d.premium et bloquait ensuite sur le solde. */
+function isPremiumUser(d) {
+  if (!d) return false;
+  const status = String(d.subscriptionStatus || 'none');
+  if (status === 'pending') return false;
+  const hasPremium = d.premium === true || d.isUnlocked === true || d.hasDeposited === true;
+  let end = null;
+  if (d.subscriptionEndDate && typeof d.subscriptionEndDate.toDate === 'function') end = d.subscriptionEndDate.toDate();
+  else if (d.subscriptionEndDate && d.subscriptionEndDate.seconds) end = new Date(d.subscriptionEndDate.seconds * 1000);
+  if (hasPremium && end) return end.getTime() > Date.now();
+  if (status === 'expired') return false;
+  if (hasPremium && !end) return true;
+  return false;
+}
 
 /* ── outils ── */
 function escapeHtml(value) {
@@ -619,6 +711,7 @@ requireAuth({
     state.user = user;
     paintProfileInstant();
     checkSavedSession();
+    loadMySubjects(true);
     updateCta();
     ARVSkel.gate('profile');
     ARVSkel.settled('profile');
@@ -643,42 +736,54 @@ function paintProfileInstant() {
     docSWR(doc(db, 'users', state.user.uid), (snap) => {
       const d = (snap && typeof snap.data === 'function') ? (snap.data() || {}) : (snap || {});
       try { localStorage.setItem('arv_user_cache_' + state.user.uid, JSON.stringify({ aiCreditsExam: d.aiCreditsExam || 0, aiCredits: d.aiCredits || 0, premium: d.premium === true })); } catch (e) {}
+      /* ✅ v8.85 — la classe de l'élève remplace le niveau figé (Terminale) */
+      state.classe = String(d.customClass || (window.ARVEXA_CLASSES ? ARVEXA_CLASSES.long(d.classId) : (d.classId || '')) || '').trim();
       paintCredits(d);
     });
   } catch (e) {}
 }
+function creditsExpiryMs(d) {
+  try {
+    if (d.creditsExpiry && typeof d.creditsExpiry.toDate === 'function') return d.creditsExpiry.toDate().getTime();
+    if (d.creditsExpiry && d.creditsExpiry.seconds) return d.creditsExpiry.seconds * 1000;
+  } catch (e) {}
+  return 0;
+}
 function paintCredits(d) {
-  const total = Math.max(0, Number(d.aiCreditsExam || 0)) + Math.max(0, Number(d.aiCredits || 0));
+  state.premium = isPremiumUser(d);
+  const expired = (() => { const ms = creditsExpiryMs(d); return ms && ms <= Date.now(); })();
+  const total = expired ? 0 : Math.max(0, Number(d.aiCreditsExam || 0)) + Math.max(0, Number(d.aiCredits || 0));
   const chip = $('creditsChip'), val = $('creditsChipValue');
-  if (val) val.textContent = String(total);
-  if (chip) chip.classList.toggle('zero', total <= 0);
-  state.credits = total;
-  state.premium = d.premium === true || d.isUnlocked === true;
   const pb = $('premiumBadge');
-  if (pb) pb.classList.toggle('visible', state.premium);
+  /* ✅ v8.86 — RÈGLE D'AFFICHAGE UNIQUE SUR TOUT LE SITE : Premium → SEUL le
+     badge Premium (pas de compteur : il est illimité, rien à surveiller) ;
+     non-premium → SEUL le compteur de requêtes restantes. Jamais les deux. */
+  if (state.premium) {
+    if (chip) chip.classList.remove('show');
+    if (pb) pb.classList.add('visible');
+    state.credits = Infinity;
+  } else {
+    if (val) val.textContent = String(total);
+    if (chip) { chip.classList.add('show'); chip.classList.toggle('zero', total <= 0); }
+    if (pb) pb.classList.remove('visible');
+    state.credits = total;
+  }
   const hint = $('ctaHint');
-  if (hint) hint.textContent = total <= 0
-    ? 'Plus de requêtes : recharge dans la Marketplace (1 requête = épreuve + correction).'
-    : '1 requête = épreuve complète + correction détaillée.';
+  if (hint) {
+    if (state.premium) hint.textContent = 'Premium : épreuves illimitées — aucune requête débitée.';
+    else hint.textContent = total <= 0
+      ? 'Plus de requêtes : recharge dans la Marketplace (1 requête = épreuve + correction).'
+      : '1 requête = épreuve complète + correction détaillée.';
+  }
   loadHistory();
 }
 
 /* ═══ PRÉPARATION ═══ */
 (function buildConfig() {
-  const grid = $('subjectGrid');
-  Object.keys(SUBJECTS).forEach((key) => {
-    const info = SUBJECTS[key];
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'subject-chip'; b.dataset.key = key;
-    b.innerHTML = '<span class="emoji">' + info.emoji + '</span><span>' + escapeHtml(info.label) + '</span>';
-    b.addEventListener('click', () => {
-      state.subject = key;
-      grid.querySelectorAll('.subject-chip').forEach((c) => c.classList.toggle('active', c === b));
-      if (state.prepMode === 'cahier') loadChapters(key);
-      updateCta();
-    });
-    grid.appendChild(b);
-  });
+  /* ✅ v8.85 — PLUS de grille de matières codée en dur : SEULES les matières
+     présentes dans le Résumé de l'élève s'affichent (serveur getDashboard,
+     cache local pour la peinture instantanée). */
+  paintSubjects(readSubjectsCache());
   const row = $('durRow');
   DURATIONS.forEach((d) => {
     const p = document.createElement('button');
@@ -694,6 +799,75 @@ function paintCredits(d) {
   });
 })();
 
+function readSubjectsCache() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SUBJECTS_CACHE) || 'null');
+    if (v && v.uid === (state.user && state.user.uid) && Array.isArray(v.subjects)) return v.subjects;
+  } catch (e) {}
+  return [];
+}
+function writeSubjectsCache(list) {
+  try { localStorage.setItem(SUBJECTS_CACHE, JSON.stringify({ uid: state.user && state.user.uid, subjects: list })); } catch (e) {}
+}
+/* ✅ v8.85 — les VRAIES matières de l'élève (celles de SA page Résumé).
+   Si l'élève n'a pas résumé d'informatique, l'informatique n'apparaît PAS. */
+async function loadMySubjects(force) {
+  if (!state.user) return;
+  const cached = readSubjectsCache();
+  if (force || !cached.length) paintSubjects(cached);
+  try {
+    const token = await getIdToken(state.user);
+    const res = await fetch('/api/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ action: 'getDashboard' })
+    });
+    const pl = await res.json().catch(() => null);
+    const subjects = (pl && pl.success && Array.isArray(pl.subjects)) ? pl.subjects : null;
+    if (subjects) {
+      const mine = subjects.filter((s) => (s.sectionsCount || 0) > 0)
+        .map((s) => ({ key: s.key, label: s.label || (SUBJECTS[s.key] ? SUBJECTS[s.key].label : s.key), sectionsCount: s.sectionsCount || 0 }));
+      writeSubjectsCache(mine);
+      paintSubjects(mine);
+    } else if (pl && pl.error && !readSubjectsCache().length) {
+      /* ✅ v8.87 — service surchargé : un message honnête au lieu de
+         « Aucune matière résumée » (trompeur quand le cahier a des cours). */
+      const hint = $('ctaHint');
+      if (hint) hint.textContent = String(pl.error).slice(0, 120);
+    }
+  } catch (e) { /* le cache reste affiché */ }
+}
+function paintSubjects(list) {
+  state.mySubjects = list || [];
+  const grid = $('subjectGrid'), empty = $('subjectEmpty'), count = $('subjectCount');
+  grid.innerHTML = '';
+  const mine = state.mySubjects;
+  if (count) count.textContent = mine.length ? '· ' + mine.length + ' de tes matières' : '';
+  if (!mine.length) {
+    if (empty) empty.style.display = 'flex';
+    grid.style.display = 'none';
+    if (state.subject) { state.subject = null; state.chapter = null; }
+  } else {
+    if (empty) empty.style.display = 'none';
+    grid.style.display = '';
+    mine.forEach((info) => {
+      const meta = SUBJECTS[info.key] || { label: info.label || info.key, emoji: '📘' };
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'subject-chip' + (state.subject === info.key ? ' active' : '');
+      b.dataset.key = info.key;
+      b.innerHTML = '<span class="emoji">' + meta.emoji + '</span><span>' + escapeHtml(meta.label) + '</span>';
+      b.addEventListener('click', () => {
+        state.subject = info.key;
+        grid.querySelectorAll('.subject-chip').forEach((c) => c.classList.toggle('active', c === b));
+        if (state.prepMode === 'cahier') loadChapters(info.key);
+        updateCta();
+      });
+      grid.appendChild(b);
+    });
+  }
+  updateCta();
+}
+
 $('srcBlanc').addEventListener('click', () => setMode('blanc'));
 $('srcCahier').addEventListener('click', () => setMode('cahier'));
 function setMode(mode) {
@@ -708,10 +882,10 @@ function setMode(mode) {
   } else updateCta();
 }
 async function loadChapters(subject) {
-  const sel = $('chapterSelect'), hint = $('chapterHint');
+  const hint = $('chapterHint');
   if (!state.user) return;
-  if (state.chaptersCache[subject]) { fillChapters(sel, hint, subject); return; }
-  sel.innerHTML = '<option value="">Chargement de tes cours…</option>';
+  if (state.chaptersCache[subject]) { fillChapters(subject); return; }
+  setDropdown([], 'Chargement de tes cours…', true);
   hint.textContent = 'Lecture de ton cahier Résumé…';
   try {
     const token = await getIdToken(state.user);
@@ -723,41 +897,90 @@ async function loadChapters(subject) {
     const pl = await res.json().catch(() => null);
     if (!res.ok || !pl || !pl.success) throw new Error((pl && pl.error) || 'listChapters');
     state.chaptersCache[subject] = pl.chapters || [];
-    fillChapters(sel, hint, subject);
+    fillChapters(subject);
   } catch (e) {
-    sel.innerHTML = '<option value="">Impossible de lire ton cahier</option>';
+    setDropdown([], 'Impossible de lire ton cahier', true);
     hint.textContent = 'Réessaie dans un instant, ou résume un cours dans la page Résumé.';
   }
 }
-function fillChapters(sel, hint, subject) {
-  const list = state.chaptersCache[subject] || [];
+
+/* ── ✅ v8.85 — dropdown custom (couleurs du site) : ouverture, choix,
+   fermeture au clic dehors / Échap — plus aucun <select> natif. ── */
+function setDropdown(list, placeholder, loading) {
+  const dd = $('chapterDD'), label = $('chapterDDLabel'), listBox = $('chapterDDList');
+  listBox.innerHTML = '';
   if (!list.length) {
-    sel.innerHTML = '<option value="">Aucun cours résumé dans cette matière</option>';
+    listBox.innerHTML = '<div class="dd-empty">' + escapeHtml(placeholder || 'Aucun cours résumé dans cette matière') + '</div>';
+    label.textContent = placeholder || 'Aucun cours résumé dans cette matière';
+    label.classList.add('is-placeholder');
+    state.chapter = null;
+    updateCta();
+    return;
+  }
+  label.textContent = placeholder || 'Choisis ton cours…';
+  label.classList.add('is-placeholder');
+  list.forEach((c) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'dd-item' + (state.chapter && state.chapter.id === c.id ? ' active' : '');
+    b.setAttribute('role', 'option');
+    b.innerHTML = '<i class="fas fa-' + (loading ? 'spinner fa-spin' : 'file-lines') + '"></i><span>' + escapeHtml(c.title || 'Cours') + '</span>';
+    b.addEventListener('click', () => {
+      state.chapter = { id: c.id, title: c.title };
+      label.textContent = c.title || 'Cours';
+      label.classList.remove('is-placeholder');
+      listBox.querySelectorAll('.dd-item').forEach((x) => x.classList.toggle('active', x === b));
+      dd.classList.remove('open');
+      $('chapterDDBtn').setAttribute('aria-expanded', 'false');
+      $('chapterHint').textContent = 'Ton épreuve reprendra exactement le contenu de ce cours.';
+      updateCta();
+    });
+    listBox.appendChild(b);
+  });
+}
+function fillChapters(subject) {
+  const list = state.chaptersCache[subject] || [];
+  const hint = $('chapterHint');
+  if (!list.length) {
+    setDropdown([], 'Aucun cours résumé dans cette matière');
     hint.textContent = 'Va résumer un cours dans la page Résumé, puis reviens ici.';
     return;
   }
-  sel.innerHTML = '<option value="">Choisis ton cours…</option>' + list.map((c) =>
-    '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.title || 'Cours') + '</option>').join('');
+  setDropdown(list, 'Choisis ton cours…');
   hint.textContent = 'Ton épreuve reprendra exactement le contenu de ce cours.';
-  sel.onchange = () => {
-    const c = list.find((x) => x.id === sel.value);
-    state.chapter = c ? { id: c.id, title: c.title } : null;
-    updateCta();
-  };
 }
+(function wireDropdown() {
+  const dd = $('chapterDD'), btn = $('chapterDDBtn');
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = dd.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  document.addEventListener('click', (e) => {
+    if (!dd.contains(e.target)) { dd.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { dd.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+  });
+})();
 function updateCta() {
   const btn = $('generateBtn');
-  let ok = !!state.subject;
+  let ok = !!state.subject && state.mySubjects.length > 0;
   if (state.prepMode === 'cahier') ok = ok && !!state.chapter;
   btn.disabled = !ok;
   const hint = $('ctaHint');
-  if (state.prepMode === 'cahier' && state.subject && !state.chapter) {
-    const n = (state.chaptersCache[state.subject] || []).length;
-    hint.textContent = n ? 'Choisis ton cours ci-dessus.' : 'Aucun cours résumé dans cette matière pour le moment.';
-  } else if (state.credits !== null && state.credits <= 0) {
-    hint.textContent = 'Plus de requêtes : recharge dans la Marketplace (1 requête = épreuve + correction).';
-  } else {
-    hint.textContent = '1 requête = épreuve complète + correction détaillée.';
+  if (hint) {
+    if (!state.mySubjects.length) {
+      hint.textContent = "Ajoute d’abord un cours dans ta page Résumé.";
+    } else if (state.premium) {
+      hint.textContent = 'Premium : épreuves illimitées — aucune requête débitée.';
+    } else if (state.prepMode === 'cahier' && state.subject && !state.chapter) {
+      const n = (state.chaptersCache[state.subject] || []).length;
+      hint.textContent = n ? 'Choisis ton cours ci-dessus.' : 'Aucun cours résumé dans cette matière pour le moment.';
+    } else if (state.credits !== null && state.credits <= 0) {
+      hint.textContent = 'Plus de requêtes : recharge dans la Marketplace (1 requête = épreuve + correction).';
+    } else {
+      hint.textContent = '1 requête = épreuve complète + correction détaillée.';
+    }
   }
 }
 
@@ -801,8 +1024,12 @@ function checkSavedSession() {
 $('generateBtn').addEventListener('click', generateExam);
 async function generateExam() {
   if (!state.user || !state.subject) return;
+  if (!state.mySubjects.length) return;
   if (state.prepMode === 'cahier' && !state.chapter) return;
-  if (state.credits !== null && state.credits <= 0) { openPremium(); return; }
+  /* ✅ v8.85 — RÈGLE DE REQUÊTES UNIFORME : Premium = illimité (on va
+     jusqu'au serveur, qui ne débite rien) ; sinon 5 requêtes offertes puis
+     les requêtes achetées ; solde nul → pop-up uniforme Marketplace. */
+  if (!state.premium && state.credits !== null && state.credits <= 0) { window.arvexaPaywall('exam'); return; }
 
   $('genSubjectLine').textContent = SUBJECTS[state.subject].label + (state.chapter ? ' · ' + state.chapter.title : '') + ' · ' + (state.prepMode === 'cahier' ? 'ton cours' : (state.duration >= 60 ? (state.duration / 60) + ' h' : state.duration + ' min'));
   showView('view-gen');
@@ -813,14 +1040,18 @@ async function generateExam() {
   const tick = setInterval(() => {
     const el = Date.now() - t0;
     const left = Math.max(0, Math.round((estTotal - el) / 1000));
+    const pct = Math.min(92, Math.round((el / estTotal) * 100));
     $('genTimeVal').textContent = left > 3 ? '≈ ' + (left >= 60 ? Math.ceil(left / 60) + ' min' : left + ' s') : 'Presque prêt…';
-    $('genBarFill').style.width = Math.min(92, Math.round((el / estTotal) * 100)) + '%';
+    $('genBarFill').style.width = pct + '%';
+    const pctEl = $('genPct'); if (pctEl) pctEl.textContent = pct + ' %';
     const step = el < 2500 ? 1 : el < estTotal * 0.55 ? 2 : el < estTotal * 0.85 ? 3 : 4;
     for (let i = 1; i <= 4; i++) {
       const el2 = $('gStep' + i);
       el2.classList.toggle('done', i < step);
       el2.classList.toggle('active', i === step);
     }
+    const prog = $('genProgTxt');
+    if (prog) prog.textContent = ['Envoi de ta demande…', 'Lecture de ton cours…', 'Rédaction des exercices…', 'Vérification finale…'][step - 1];
   }, 500);
   const stepTimer = setTimeout(() => { $('gSub2').textContent = 'Ton épreuve prend forme…'; }, 4000);
 
@@ -830,7 +1061,7 @@ async function generateExam() {
       action: 'generate',
       subject: state.subject,
       subjectLabel: SUBJECTS[state.subject].label,
-      level: 'Terminale',
+      level: state.classe || 'Lycée',
       chapter: state.prepMode === 'cahier' ? state.chapter.title : 'Tous les chapitres',
       duration: state.duration,
       avoidStatements: seenStatements(state.subject)
@@ -843,7 +1074,18 @@ async function generateExam() {
       body: JSON.stringify(body)
     });
     const pl = await res.json().catch(() => null);
-    if (res.status === 429 && pl && pl.code === 'FREE_EXAM_LIMIT') { clearInterval(tick); clearTimeout(stepTimer); openPremium(); return; }
+    if (res.status === 429 && pl && pl.code === 'FREE_EXAM_LIMIT') {
+      clearInterval(tick); clearTimeout(stepTimer);
+      /* ✅ v8.85 — Premium n'est JAMAIS bloqué par la règle de requêtes : le
+         serveur ne renvoie FREE_EXAM_LIMIT qu'aux comptes sans réserve. */
+      if (state.premium) {
+        toast('Service saturé — réessaie dans un instant.', 'error');
+        showView('view-prep');
+      } else {
+        window.arvexaPaywall('exam');
+      }
+      return;
+    }
     if (res.status === 429 && pl && pl.retryAfter) {
       $('gSub2').textContent = 'Beaucoup d\'élèves en ce moment — nouvel essai automatique…';
       const wait = Math.min(65, Math.max(2, Number(pl.retryAfter) || 45)) * 1000;
@@ -859,6 +1101,8 @@ async function generateExam() {
     }
     clearInterval(tick); clearTimeout(stepTimer);
     $('genBarFill').style.width = '100%';
+    const pctEnd = $('genPct'); if (pctEnd) pctEnd.textContent = '100 %';
+    const progEnd = $('genProgTxt'); if (progEnd) progEnd.textContent = 'Ton épreuve est prête !';
     for (let i = 1; i <= 4; i++) { $('gStep' + i).classList.remove('active'); $('gStep' + i).classList.add('done'); }
     await sleep(500);
 
@@ -867,7 +1111,7 @@ async function generateExam() {
     state.startedAt = Date.now();
     state.timedMode = state.prepMode === 'blanc';
     state.remaining = state.duration * 60;
-    if (pl.creditMode && typeof pl.creditsRemaining === 'number') {
+    if (pl.creditMode && typeof pl.creditsRemaining === 'number' && !state.premium) {
       state.credits = pl.creditsRemaining;
       const val = $('creditsChipValue');
       if (val) val.textContent = String(pl.creditsRemaining);
@@ -888,6 +1132,8 @@ function resetGen() {
   $('genBarFill').style.width = '0%';
   $('genTimeVal').textContent = '≈ 30 s';
   $('gSub2').textContent = 'Ton épreuve prend forme';
+  const pctEl = $('genPct'); if (pctEl) pctEl.textContent = '0 %';
+  const prog = $('genProgTxt'); if (prog) prog.textContent = 'ARVEXA prépare ton épreuve…';
 }
 function seenStatements(subject) {
   try { return JSON.parse(localStorage.getItem('arvexam_seen_' + subject) || '[]').slice(-80); } catch (e) { return []; }
@@ -1109,14 +1355,31 @@ $('finishBtn').addEventListener('click', () => {
     total += 1; if (String(state.answers[answerKey(eIdx, qIdx)] || '').trim()) answered += 1;
   }));
   if (answered < total && !state.submitting) {
-    if (!confirmFinish(answered, total)) return;
+    confirmFinish(answered, total);
+    return;
   }
   submitExam(false);
 });
+/* ✅ v8.86 — récapitulatif « Terminer » UNIFORME au site (design de la modale
+   de déconnexion / arvexa-confirm.js) : fini le window.confirm gris du
+   navigateur. Boutons « Continuer l'épreuve » / « Terminer et corriger ». */
 function confirmFinish(answered, total) {
-  // message COURT : l'élève décide
-  const txt = answered + ' question' + (answered > 1 ? 's' : '') + ' sur ' + total + ' traitée' + (answered > 1 ? 's' : '') + '.\nEnvoyer quand même pour la correction ?';
-  return window.confirm(txt);
+  if (typeof window.arvexaConfirm !== 'function') {
+    // repli sécurité si le module n'est pas chargé
+    if (window.confirm(answered + ' question' + (answered > 1 ? 's' : '') + ' sur ' + total + ' traitée' + (answered > 1 ? 's' : '') + '.\nEnvoyer quand même pour la correction ?')) submitExam(false);
+    return;
+  }
+  window.arvexaConfirm({
+    title: 'Terminer l\'épreuve ?',
+    message: answered === 0
+      ? 'Tu n\'as encore rien répondu. En envoyer la correction quand même ?'
+      : 'Tu as traité <strong>' + answered + ' question' + (answered > 1 ? 's' : '') + '</strong> sur ' + total + '. Tes autres réponses resteront sans réponse.',
+    icon: '📤',
+    confirmText: 'Terminer et corriger',
+    cancelText: 'Continuer l\'épreuve',
+    variant: 'primary',
+    onConfirm: () => submitExam(false)
+  });
 }
 async function submitExam(auto) {
   if (state.submitting) return;
@@ -1127,6 +1390,22 @@ async function submitExam(auto) {
     const token = await getIdToken(state.user);
     const subject = state.exam.subjects[0];
     $('examModeTxt').textContent = 'Correction en cours…';
+    /* ✅ v8.86 — NORMALISATION DES CLÉS : la page stocke les réponses sous
+       « matière:e:q » (ex: mathematiques:0:3) alors que le correcteur lit
+       « subject.id:e:q » (ex: subject_1:0:3) — sans remappage TOUTES les
+       réponses paraissaient « non répondues » → 0/20 injuste. Les deux
+       schémas partent au serveur, qui sait lire les deux (resolveAnswer). */
+    const answersPayload = {};
+    const oldPrefix = String(state.subject || '') + ':';
+    Object.keys(state.answers || {}).forEach((k) => {
+      const v = state.answers[k];
+      if (v === undefined || v === null) return;
+      if (String(k).indexOf('dissertProp:') === 0) { answersPayload[k] = v; return; }
+      if (oldPrefix !== ':' && String(k).indexOf(oldPrefix) === 0) {
+        answersPayload[subject.id + ':' + String(k).slice(oldPrefix.length)] = v;
+      }
+      answersPayload[k] = v;
+    });
     const res = await fetch('/api/exam', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
@@ -1134,7 +1413,7 @@ async function submitExam(auto) {
         action: 'correct',
         subjectId: subject.id,
         exam: state.exam,
-        answers: state.answers,
+        answers: answersPayload,
         notebookContext: state.prepMode === 'cahier' && state.chapter ? { chapterId: state.chapter.id, chapterTitle: state.chapter.title, useNotebook: true } : null
       })
     });
@@ -1228,11 +1507,13 @@ async function loadHistory() {
 }
 
 /* ═══ DIVERS ═══ */
-function openPremium() { $('premiumOverlay').classList.add('open'); }
-$('premiumClose').addEventListener('click', () => $('premiumOverlay').classList.remove('open'));
-$('premiumOverlay').addEventListener('click', (e) => { if (e.target === $('premiumOverlay')) $('premiumOverlay').classList.remove('open'); });
+/* ✅ v8.85 — pop-up requêtes : module UNIFORME arvexa-paywall.js (design de
+   la modale de déconnexion). L'ancienne pop-up « premiumOverlay » est
+   retirée de la page. */
+function openPremium() { window.arvexaPaywall('exam'); }
 window.__arvexaRefresh = async () => {
   try { paintProfileInstant(); } catch (e) {}
+  try { await loadMySubjects(true); } catch (e) {}
   try { loadHistory(); } catch (e) {}
   try { toast('Page actualisée.', 'success'); } catch (e) {}
 };
@@ -1249,6 +1530,8 @@ window.__arvexaBootReady(() => {
 });
 </script>
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script type="module" src="./arvexa-paywall.js"></script><!-- ✅ v8.85 — pop-up requêtes uniforme (design déconnexion) -->
+<script type="module" src="./arvexa-confirm.js"></script>
 <script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
 </body>
 </html>

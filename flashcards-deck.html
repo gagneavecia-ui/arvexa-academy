@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+    <title>ARVEXA — Tes Flash Cards</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0A0A0A">
+<script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
+<script src="theme.js"></script>
+  <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-sidebar.js" defer></script><script src="arvexa-contact.js"></script><script src="arvexa-i18n.js" defer></script>
+  <meta name="description" content="ARVEXA School — Tes flash cards : uniquement tes cartes, rien d'autre.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="icon" href="icon.png" type="image/png">
+  <link rel="stylesheet" href="perf.css">
+
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="arvexa-ui.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --accent: #B8860B;
+      --accent-bright: #E0B84A;
+      --bg-dark: #0A0A0A;
+      --bg-surface: #141414;
+      --bg-card: rgba(20, 20, 20, 0.7);
+      --text-light: #F5F0E8;
+      --text-dim: #8A8A7A;
+    }
+    body {
+      font-family: 'Inter', sans-serif; background: var(--bg-dark); color: var(--text-light);
+      min-height: 100vh; margin: 0; -webkit-font-smoothing: antialiased;
+      background-image: radial-gradient(ellipse 900px 500px at 50% -8%, rgba(184, 134, 11, 0.07), transparent 65%);
+      background-attachment: fixed;
+    }
+    html[data-theme="light"] body { background: radial-gradient(ellipse at top, #FFFFFF 0%, #F5F1E8 58%); color: #262019; }
+
+    .container { max-width: 640px; margin: 0 auto; padding: 20px 16px 0; }
+
+    .header {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+      background: rgba(10, 10, 10, 0.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(224,184,74,.10); min-height: 60px;
+    }
+    html[data-theme="light"] .header { background: rgba(255,255,255,.94); border-bottom: 1px solid rgba(184,134,11,.24); }
+    .header .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .header .menu-toggle {
+      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: transparent; color: var(--text-dim); border: 1px solid rgba(255,255,255,0.06);
+      font-size: 15px; transition: all .18s ease;
+    }
+    .header .menu-toggle:hover { border-color: rgba(224,184,74,.30); color: var(--accent-bright); background: rgba(224,184,74,.05); }
+    .header .page-title {
+      font-family: 'Playfair Display', serif; font-size: clamp(14px, 1.8vw, 16px); font-weight: 700;
+      color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      min-width: 0; margin: 0;
+    }
+    .header .page-title i { color: var(--accent-bright); margin-right: 6px; font-size: 13px; }
+
+    /* ── ✅ v8.85 — CETTE PAGE NE CONTIENT QUE LES CARTES ──
+       (demande du propriétaire : « les flashcards générées auront leur page
+       à part — uniquement les cartes, seulement, il n'y a pas d'autres
+       éléments »). Un bandeau discret rappelle le cours d'origine. */
+    .deck-line { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--text-dim); margin-bottom: 14px; text-align: center; }
+    .deck-line b { color: var(--text-light); }
+    .deck-line .sep { opacity: .45; }
+
+    .deck-count { text-align: center; font-size: 12px; font-weight: 800; color: var(--accent-bright); letter-spacing: .4px; margin-bottom: 10px; }
+    .deck-stage { perspective: 1200px; }
+    .deck-card {
+      position: relative; min-height: 240px; cursor: pointer;
+      transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2,.8,.25,1);
+    }
+    .deck-card.flipped { transform: rotateY(180deg); }
+    .deck-face {
+      position: absolute; inset: 0; border-radius: 20px; padding: 26px 22px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border: 1px solid rgba(224,184,74,.3); overflow-y: auto;
+    }
+    .deck-face.front {
+      background: linear-gradient(150deg, rgba(184,134,11,.16), rgba(20,20,20,.9) 55%);
+      color: var(--text-light);
+    }
+    html[data-theme="light"] .deck-face.front { background: linear-gradient(150deg, rgba(184,134,11,.14), rgba(255,255,255,.95) 55%); color: #262019; }
+    .deck-face.back {
+      background: linear-gradient(150deg, rgba(26,58,42,.5), rgba(20,20,20,.92) 55%);
+      transform: rotateY(180deg); color: var(--text-light);
+    }
+    html[data-theme="light"] .deck-face.back { background: linear-gradient(150deg, rgba(26,58,42,.14), rgba(255,255,255,.96) 55%); color: #262019; }
+    .deck-tag { font-size: 10px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: var(--accent-bright); margin-bottom: 12px; }
+    .deck-text { font-size: 16px; font-weight: 700; line-height: 1.55; white-space: pre-wrap; }
+    .deck-face.back .deck-text { font-size: 14.5px; font-weight: 500; color: var(--text-light); }
+    html[data-theme="light"] .deck-face.back .deck-text { color: #262019; }
+    .deck-hint { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font-size: 10.5px; color: var(--text-dim); }
+    .deck-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; }
+    .deck-nav button {
+      width: 46px; height: 46px; border-radius: 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+      background: var(--bg-card); color: var(--text-light); border: 1px solid rgba(224,184,74,.2);
+      transition: transform .15s ease;
+    }
+    .deck-nav button:active { transform: scale(.94); }
+    .deck-nav button[disabled] { opacity: .35; }
+    .deck-pos { font-size: 13px; font-weight: 800; color: var(--text-dim); min-width: 56px; text-align: center; }
+    .deck-dots { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-top: 14px; }
+    .deck-dot { width: 7px; height: 7px; border-radius: 99px; background: rgba(224,184,74,.22); transition: background .2s ease, transform .2s ease; }
+    .deck-dot.cur { background: var(--accent-bright); transform: scale(1.35); }
+    .deck-dot.done { background: rgba(224,184,74,.6); }
+    .deck-again {
+      display: block; width: 100%; margin-top: 18px; padding: 13px; border-radius: 14px;
+      border: 1px solid rgba(224,184,74,.3); background: transparent; cursor: pointer;
+      color: var(--accent-bright); font-family: inherit; font-size: 13px; font-weight: 800;
+    }
+
+    /* état vide (page ouverte sans paquet) */
+    .empty-state { text-align: center; padding: 38px 22px; border-radius: 20px;
+      background: var(--bg-card); border: 1px dashed rgba(224,184,74,.3); }
+    .empty-ico { width: 58px; height: 58px; margin: 0 auto 14px; border-radius: 18px;
+      display: flex; align-items: center; justify-content: center; font-size: 23px;
+      background: rgba(184,134,11,.12); border: 1px solid rgba(184,134,11,.24); color: var(--accent-bright); }
+    .empty-title { font-size: 16.5px; font-weight: 800; }
+    .empty-text { font-size: 13px; color: var(--text-dim); line-height: 1.65; margin: 8px 0 18px; }
+    .empty-cta { display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+      padding: 12px 18px; border-radius: 14px; font-size: 13px; font-weight: 800;
+      color: #0A0A0A; background: linear-gradient(135deg, var(--accent-bright), var(--accent)); }
+
+    @media (min-width: 768px) {
+      .container { max-width: 760px; padding: 26px 28px 0; }
+      .deck-card { min-height: 280px; }
+      .deck-text { font-size: 18px; }
+    }
+
+    /* ── Écran de chargement (même mécanique que la marketplace) ── */
+    .arv-boot{position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 120% at 50% 0%, #16130A 0%, #0A0A0A 55%, #050505 100%);transition:opacity .45s ease}
+    .arv-boot.gone{opacity:0;pointer-events:none}
+    .arvx-boot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%}
+    .arvx-ring{width:46px;height:46px;border-radius:50%;border:3.5px solid rgba(212,175,55,.15);border-top-color:#D4AF37;animation:fcBootSpin 1s linear infinite}
+    .arvx-label{font-size:12.5px;font-weight:600;color:rgba(236,231,220,.85)}
+    html[data-theme="light"] .arv-boot{background:radial-gradient(120% 120% at 50% 0%, #FFFFFF 0%, #F5F1E6 60%, #EFE9D9 100%)}
+    html[data-theme="light"] .arvx-label{color:rgba(80,72,52,.8)}
+    @keyframes fcBootSpin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){.arvx-ring{animation-duration:1.8s}.deck-card{transition:none}}
+  </style>
+<script src="arvexa-applock.js" defer></script>
+</head>
+<body>
+
+<style>
+  .arv-boot{align-items:center;justify-content:center}
+</style>
+<div class="arv-boot" id="bootLoader" role="status" aria-label="Chargement de la page">
+  <div class="arvx-boot" role="status" aria-label="Chargement de la page">
+  <div class="arvx-ring"></div>
+  <div class="arvx-label">Chargement…</div>
+</div>
+</div>
+<script>
+(function(){
+  var t0 = Date.now();
+  var MIN_MS = 300;
+  var readyFn = null;
+  window.__arvexaBootReady = function (fn) { readyFn = typeof fn === 'function' ? fn : null; };
+  function hideBoot() {
+    var b = document.getElementById('bootLoader');
+    if (!b || b.dataset.gone === '1') return;
+    if (readyFn && !readyFn()) return;
+    b.dataset.gone = '1';
+    var wait = Math.max(0, MIN_MS - (Date.now() - t0));
+    setTimeout(function () { b.classList.add('gone'); setTimeout(function () { try { b.remove(); } catch (e) {} }, 500); }, wait);
+  }
+  window.__arvexaBootHide = hideBoot;
+  setTimeout(function () { try { hideBoot(); } catch (e) {} }, 4000);
+  window.addEventListener('pageshow', function (ev) { if (ev && ev.persisted) hideBoot(); });
+  window.__arvexaBootReady(function () {
+    var stage = document.getElementById('deckStage');
+    var empty = document.getElementById('deckEmpty');
+    return !!((stage && stage.style.display === 'block') || (empty && empty.style.display === 'block'));
+  });
+})();
+</script>
+
+  <header class="header">
+    <div class="header-left">
+      <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="arvxSidebar">
+        <i class="fas fa-bars"></i>
+      </button>
+      <h1 class="page-title"><i class="fas fa-clone"></i> Tes Flash Cards</h1>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- ═══ ✅ v8.85 — UNIQUEMENT LES CARTES (aucun autre élément) ═══ -->
+    <div id="deckZone" style="display:none">
+      <div class="deck-line">
+        <span id="deckSubject"></span> <span class="sep">·</span> <b id="deckCourse"></b>
+      </div>
+      <div class="deck-count" id="deckCount">— cartes</div>
+      <div class="deck-stage" id="deckStage" style="display:block">
+        <div class="deck-card" id="deckCard" role="button" tabindex="0" aria-label="Retourner la carte">
+          <div class="deck-face front">
+            <div class="deck-tag">Question</div>
+            <div class="deck-text" id="faceFront">…</div>
+            <div class="deck-hint">Touche la carte pour retourner</div>
+          </div>
+          <div class="deck-face back">
+            <div class="deck-tag">Réponse</div>
+            <div class="deck-text" id="faceBack">…</div>
+            <div class="deck-hint">Touche pour revenir à la question</div>
+          </div>
+        </div>
+      </div>
+      <div class="deck-nav">
+        <button id="deckPrev" aria-label="Carte précédente"><i class="fas fa-arrow-left"></i></button>
+        <span class="deck-pos" id="deckPos">1 / 1</span>
+        <button id="deckNext" aria-label="Carte suivante"><i class="fas fa-arrow-right"></i></button>
+      </div>
+      <div class="deck-dots" id="deckDots"></div>
+      <button class="deck-again" id="deckAgain"><i class="fas fa-rotate"></i> Nouveau paquet</button>
+    </div>
+
+    <div class="empty-state" id="deckEmpty" style="display:none">
+      <div class="empty-ico"><i class="fas fa-clone"></i></div>
+      <div class="empty-title">Aucun paquet ouvert</div>
+      <div class="empty-text">
+        Choisis ta matière et ton chapitre : tes flash cards s'ouvriront ici, sur cette page.
+      </div>
+      <a class="empty-cta" href="flashcards.html"><i class="fas fa-bolt"></i> Générer un paquet</a>
+    </div>
+
+  </div>
+
+<script>
+  /* ═══ ✅ v8.85 — PAGE DÉDIÉE AUX CARTES ═══
+     Le paquet généré par flashcards.html est déposé en localStorage
+     (arvexa_flash_deck_v1) : cette page n'affiche QUE les cartes —
+     question / réponse, navigation, points de progression. */
+  (function () {
+    const $ = (id) => document.getElementById(id);
+    const DECK_KEY = 'arvexa_flash_deck_v1';
+    let deck = [];
+    let deckPos = 0;
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function paintDots() {
+      const dots = $('deckDots');
+      dots.innerHTML = '';
+      deck.forEach((_, i) => {
+        const d = document.createElement('span');
+        d.className = 'deck-dot' + (i === deckPos ? ' cur' : (i < deckPos ? ' done' : ''));
+        dots.appendChild(d);
+      });
+    }
+    function paintCard() {
+      const c = deck[deckPos] || { front: '', back: '' };
+      $('faceFront').textContent = c.front;
+      $('faceBack').textContent = c.back;
+      $('deckPos').textContent = (deckPos + 1) + ' / ' + deck.length;
+      $('deckCard').classList.remove('flipped');
+      $('deckPrev').disabled = deckPos <= 0;
+      $('deckNext').disabled = deckPos >= deck.length - 1;
+      paintDots();
+    }
+
+    function openDeck() {
+      $('deckZone').style.display = 'block';
+      $('deckEmpty').style.display = 'none';
+      $('deckCount').textContent = deck.length + ' carte' + (deck.length > 1 ? 's' : '');
+      paintCard();
+      try { if (window.__arvexaBootHide) window.__arvexaBootHide(); } catch (e) {}
+    }
+
+    function boot() {
+      let data = null;
+      try { data = JSON.parse(localStorage.getItem(DECK_KEY) || 'null'); } catch (e) {}
+      if (data && Array.isArray(data.cards) && data.cards.length) {
+        deck = data.cards;
+        deckPos = 0;
+        $('deckSubject').textContent = data.subjectLabel || '';
+        $('deckCourse').textContent = data.chapterTitle || '';
+        openDeck();
+      } else {
+        $('deckZone').style.display = 'none';
+        $('deckEmpty').style.display = 'block';
+        try { if (window.__arvexaBootHide) window.__arvexaBootHide(); } catch (e) {}
+      }
+    }
+
+    $('deckCard').addEventListener('click', () => $('deckCard').classList.toggle('flipped'));
+    $('deckCard').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('deckCard').classList.toggle('flipped'); }
+    });
+    $('deckPrev').addEventListener('click', () => { if (deckPos > 0) { deckPos--; paintCard(); } });
+    $('deckNext').addEventListener('click', () => { if (deckPos < deck.length - 1) { deckPos++; paintCard(); } });
+    $('deckAgain').addEventListener('click', () => { window.location.href = 'flashcards.html'; });
+
+    document.addEventListener('DOMContentLoaded', boot);
+    if (document.readyState !== 'loading') boot();
+  })();
+</script>
+
+<script src="arvexa-refresh.js" defer></script>
+<script src="arvexa-extract-tracker.js" defer></script>
+</body>
+</html>

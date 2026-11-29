@@ -58,7 +58,9 @@ const RATE_LIMITS = {
   getMateContact: 20,      // ✅ v8.54a — numéro WhatsApp d'un camarade (À proximité)
   generateSectionExtras: 12, // ✅ v8.44a — IA à la demande (QCM court + carte mentale) — l'élève qui vérifie en basculant d'onglets ne doit pas se bloquer
   getSmartCard: 30,       // ✅ v8.43 — lecture légère (carte intelligente de l'accueil)
-  trackStudyTime: 60      // léger, fréquent
+  trackStudyTime: 60,     // léger, fréquent
+  trialStart: 4,          // ✅ v8.86 — essai sans compte : 4 démarrages/min/IP max
+  trialStatus: 20         // ✅ v8.86 — lecture légère de l'état de l'essai
 };
 
 const DEFAULT_RATE_LIMIT = 30;
@@ -2952,9 +2954,155 @@ async function getDailyActivity(uid, days = 14) {
   return out;
 }
 
-async function getDashboard(uid) {
+// ═══════════════════════════════════════════════════════════════
+// ✅ v8.87 — RESCUE QUOTA DE LECTURES FIRESTORE
+// Symptôme : « l'authentification ne marche pas, mes données n'apparaissent
+// pas, l'extraction ne finit jamais, les boutons sont morts » — cause racine :
+// Firestore renvoyait 429 RESOURCE_EXHAUSTED (quota de lectures), car
+// getDashboard lisait ~480 documents PAR appel (16 requêtes matières +
+// computeStreak 90 j + computeStudyTime 365 j + getDailyActivity 14 j en
+// DOUBLON + 1 requête recentActivity), et 6 pages l'appelaient à chaque
+// visite. Désormais :
+//  - UNE SEULE requête dailyActivity (365 j max) alimente série + temps
+//    d'étude + courbe 14 jours (3 dérivations PURES, zéro lecture ajoutée) ;
+//  - recentActivity réutilise les chapitres DÉJÀ chargés de la 1ʳᵉ matière ;
+//  - cache mémoire 60 s / utilisateur : plusieurs pages visitées à la suite
+//    ne re-lisent rien du tout ;
+//  - détection 429/RESOURCE_EXHAUSTED → erreur 503 PROPRE avec retryAfter
+//    (le client sait quoi dire) au lieu d'un appel qui pend sans fin.
+// ═══════════════════════════════════════════════════════════════
+
+function isFirestoreQuotaError(err) {
+  const code = (err && (err.code || err.status || err.errorCode)) || '';
+  const msg = String((err && err.message) || '');
+  return /resource-exhausted|RESOURCE_EXHAUSTED|quota|429/i.test(String(code)) ||
+         /quota exceeded|resource_exhausted/i.test(msg);
+}
+
+// Dérivations PURES (aucune lecture Firestore) — alimentées par la même capture.
+function deriveDailyList(snap) {
+  const out = [];
+  (snap.docs || []).forEach((d) => {
+    const data = d.data();
+    if (!data || !data.date) return;
+    out.push({
+      date: String(data.date),
+      minutes: Number(data.studyMinutes || 0),
+      sections: Number(data.sectionsCreated || 0),
+      bySubject: (data.bySubject && typeof data.bySubject === 'object') ? data.bySubject : null
+    });
+  });
+  return out; // déjà trié desc par la requête
+}
+
+function streakFromDailyList(list) {
+  const activeDates = new Set(list.map((d) => d.date).filter(Boolean));
+  let current = 0;
+  const today = new Date();
+  for (let i = 0; i < 90; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    if (activeDates.has(key)) current++;
+    else break;
+  }
+  const sorted = Array.from(activeDates).sort();
+  let best = 0, run = 0, prev = null;
+  sorted.forEach((dateStr) => {
+    if (prev) {
+      const diff = Math.round((new Date(dateStr) - new Date(prev)) / 86400000);
+      run = diff === 1 ? run + 1 : 1;
+    } else run = 1;
+    best = Math.max(best, run);
+    prev = dateStr;
+  });
+  return { current, best };
+}
+
+function studyTimeFromDailyList(list) {
+  const today = new Date().toISOString().slice(0, 10);
+  const weekAgo = new Date();
+  weekAgo.setDate(weekAgo.getDate() - 7);
+  const weekAgoKey = weekAgo.toISOString().slice(0, 10);
+
+  let totalMinutes = 0, todayMinutes = 0, weekMinutes = 0;
+  const bySubject = {};
+  list.forEach((d) => {
+    totalMinutes += d.minutes;
+    if (d.date === today) todayMinutes += d.minutes;
+    if (d.date >= weekAgoKey) weekMinutes += d.minutes;
+    if (d.bySubject) {
+      for (const k of Object.keys(d.bySubject)) {
+        bySubject[k] = (bySubject[k] || 0) + Number(d.bySubject[k] || 0);
+      }
+    }
+  });
+  return {
+    totalMinutes,
+    totalHours: Math.round((totalMinutes / 60) * 10) / 10,
+    todayMinutes,
+    weekMinutes,
+    bySubject,
+    formatted: {
+      total: formatMinutes(totalMinutes),
+      week: formatMinutes(weekMinutes),
+      today: formatMinutes(todayMinutes)
+    }
+  };
+}
+
+function activityWindowFromDailyList(list, days) {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - (days - 1));
+  const cutoffKey = cutoff.toISOString().slice(0, 10);
+  const byDate = new Map();
+  list.forEach((d) => {
+    if (d.date < cutoffKey) return;
+    byDate.set(d.date, { sections: d.sections, minutes: d.minutes });
+  });
+  const arr = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    const hit = byDate.get(key) || { sections: 0, minutes: 0 };
+    arr.push({ date: key, sections: hit.sections, minutes: hit.minutes });
+  }
+  return arr;
+}
+
+// ✅ v8.87 — cache mémoire 60 s / uid (instance Vercel Fluid chaude) :
+// naviguer Résumé → Épreuves → Accueil ne relit RIEN pendant 60 s.
+const DASHBOARD_CACHE = new Map();
+const DASHBOARD_CACHE_TTL = 60 * 1000;
+
+function dashboardCacheGet(uid) {
+  const hit = DASHBOARD_CACHE.get(uid);
+  if (hit && (Date.now() - hit.at) < DASHBOARD_CACHE_TTL) return hit.value;
+  if (hit) DASHBOARD_CACHE.delete(uid);
+  return null;
+}
+function dashboardCacheSet(uid, value) {
+  try {
+    if (DASHBOARD_CACHE.size > 500) DASHBOARD_CACHE.clear();
+    DASHBOARD_CACHE.set(uid, { at: Date.now(), value });
+  } catch (e) { /* mémoire indisponible : pas grave */ }
+}
+
+async function getDashboard(uid, opts) {
   const { db } = getAdminServices();
 
+  // ✅ v8.87 — hit de cache : 0 lecture Firestore
+  if (!opts || opts.noCache !== true) {
+    const cached = dashboardCacheGet(uid);
+    if (cached) return cached;
+  }
+
+  /* ✅ v8.87 — les requêtes matières ne masquent PLUS les erreurs de quota :
+     sous rate-limit Firestore, l'ancien .catch(() => ({docs:[]})) renvoyait
+     un cahier VIDE (les données de l'élève « n'apparaissaient pas » et les
+     boutons d'Épreuves semblaient morts). Une erreur quota remonte maintenant
+     en 503 clair via le catch global plus bas. */
   const chaptersPromises = ALLOWED_SUBJECTS_ARRAY.map((subjectKey) =>
     db
       .collection('users').doc(uid)
@@ -2963,19 +3111,43 @@ async function getDashboard(uid) {
       .orderBy('updatedAt', 'desc')
       .limit(50)
       .get()
-      .catch(() => ({ docs: [] }))
+      .catch((e) => {
+        if (isFirestoreQuotaError(e)) throw e;
+        return { docs: [] };
+      })
   );
+  // ✅ v8.87 — UNE SEULE capture dailyActivity pour série + temps + courbe
+  const dailyPromise = db.collection('users').doc(uid).collection('dailyActivity')
+    .orderBy('date', 'desc').limit(365).get()
+    .then((s) => deriveDailyList(s))
+    .catch((e) => {
+      if (isFirestoreQuotaError(e)) throw e;
+      return [];
+    });
 
-  const streakPromise = computeStreak(uid);
-  const studyTimePromise = computeStudyTime(uid);
-  const activityPromise = getDailyActivity(uid, 14);
+  let chaptersResults, dailyList;
+  try {
+    [chaptersResults, dailyList] = await Promise.all([
+      Promise.all(chaptersPromises),
+      dailyPromise
+    ]);
+  } catch (e) {
+    // ✅ v8.87 — quota Firestore : 503 clair + retryAfter (le client affiche
+    // un vrai message au lieu de tourner dans le vide).
+    if (isFirestoreQuotaError(e)) {
+      throw {
+        status: 503,
+        code: 'SERVICE_BUSY',
+        message: "Service très sollicité à cette heure. Réessaie dans quelques minutes, tout revient dès que le calme revient.",
+        retryAfter: 120
+      };
+    }
+    throw e;
+  }
 
-  const [chaptersResults, streak, studyTime, activity] = await Promise.all([
-    Promise.all(chaptersPromises),
-    streakPromise,
-    studyTimePromise,
-    activityPromise
-  ]);
+  const streak = streakFromDailyList(dailyList);
+  const studyTime = studyTimeFromDailyList(dailyList);
+  const activity = activityWindowFromDailyList(dailyList, 14);
 
   const subjects = [];
   let totalChapters = 0;
@@ -3043,35 +3215,26 @@ async function getDashboard(uid) {
     delete lacune.score;
   }
 
+  // ✅ v8.87 — recentActivity SANS requête supplémentaire : on réutilise les
+  // chapitres déjà chargés de la 1ʳᵉ matière (même tri updatedAt desc).
   let recentActivity = [];
   if (subjects.length > 0) {
     const topSubject = subjects[0];
-    try {
-      const lastChaptersSnap = await db
-        .collection('users').doc(uid)
-        .collection('notebooks').doc(topSubject.key)
-        .collection('chapters')
-        .orderBy('updatedAt', 'desc')
-        .limit(3)
-        .get();
-
-      recentActivity = lastChaptersSnap.docs.map((d) => {
-        const data = d.data();
-        return {
-          subject: topSubject.key,
-          subjectLabel: topSubject.label,
-          chapterId: d.id,
-          chapterTitle: data.title || 'Chapitre',
-          sectionsCount: data.sectionsCount || 0,
-          time: formatRelativeDate(data.updatedAt || data.createdAt)
-        };
-      });
-    } catch (e) {
-      recentActivity = [];
-    }
+    const topDocs = (chaptersResults[ALLOWED_SUBJECTS_ARRAY.indexOf(topSubject.key)].docs || []).slice(0, 3);
+    recentActivity = topDocs.map((d) => {
+      const data = d.data();
+      return {
+        subject: topSubject.key,
+        subjectLabel: topSubject.label,
+        chapterId: d.id,
+        chapterTitle: data.title || 'Chapitre',
+        sectionsCount: data.sectionsCount || 0,
+        time: formatRelativeDate(data.updatedAt || data.createdAt)
+      };
+    });
   }
 
-  return {
+  const payload = {
     success: true,
     summary: { subjectsCount: subjects.length, totalChapters, totalSections },
     streak,
@@ -3079,6 +3242,7 @@ async function getDashboard(uid) {
     subjects,
     recentActivity,
     activity, // ✅ v8.38 — 14 derniers jours [{date, sections, minutes}] pour la courbe
+    chapters: allChaptersSmart, // ✅ v8.87 — réutilisé par getSmartCard (0 lecture en plus)
     smart: { // ✅ v8.43 — carte intelligente de l'accueil (temps comparés + lacune)
       study: {
         totalMinutes: studyTime.totalMinutes,
@@ -3090,6 +3254,8 @@ async function getDashboard(uid) {
       lacune
     }
   };
+  dashboardCacheSet(uid, payload);
+  return payload;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -3102,67 +3268,36 @@ async function getDashboard(uid) {
 //  score de lacune d'un chapitre = (sections + 1) / (studyMinutes + 20)
 //  → favorise les chapitres volumineux jamais/pas assez travaillés.
 async function getSmartCard(uid) {
-  const { db } = getAdminServices();
-
-  const chaptersPromises = ALLOWED_SUBJECTS_ARRAY.map((subjectKey) =>
-    db
-      .collection('users').doc(uid)
-      .collection('notebooks').doc(subjectKey)
-      .collection('chapters')
-      .orderBy('updatedAt', 'desc')
-      .limit(50)
-      .get()
-      .catch(() => ({ docs: [] }))
-  );
-  const studyTimePromise = computeStudyTime(uid);
-
-  const [chaptersResults, studyTime] = await Promise.all([
-    Promise.all(chaptersPromises),
-    studyTimePromise
-  ]);
-
-  const subjects = [];
-  const allChapters = [];
-  let totalChapters = 0;
-  let totalSections = 0;
-
-  ALLOWED_SUBJECTS_ARRAY.forEach((subjectKey, index) => {
-    const chaptersSnap = chaptersResults[index];
-    const info = SUBJECT_INFO[subjectKey];
-    if (!chaptersSnap.docs || chaptersSnap.docs.length === 0) return;
-
-    const chapters = chaptersSnap.docs.map((d) => {
-      const data = d.data();
-      return {
-        subject: subjectKey,
-        subjectLabel: info.label,
-        id: d.id,
-        title: data.title || 'Chapitre',
-        sectionsCount: Number(data.sectionsCount || 0),
-        studyMinutes: Number(data.studyMinutes || 0)
+  // ✅ v8.87 — la carte intelligente est DÉRIVÉE du dashboard (cache 60 s) :
+  // zéro requête Firestore en plus, sauf la précision de section (v8.61a)
+  // qui reste bornée et ne s'exécute que si une lacune existe.
+  let dashboard = null;
+  try { dashboard = await getDashboard(uid); } catch (e) {
+    if (isFirestoreQuotaError(e)) {
+      throw {
+        status: 503,
+        code: 'SERVICE_BUSY',
+        message: "Service très sollicité à cette heure. Réessaie dans quelques minutes, tout revient dès que le calme revient.",
+        retryAfter: 120
       };
-    });
+    }
+    throw e;
+  }
+  const { db } = getAdminServices();
+  const studyTime = dashboard.studyTime;
 
-    totalChapters += chapters.length;
-    const subjSections = chapters.reduce((s, c) => s + c.sectionsCount, 0);
-    totalSections += subjSections;
-    const subjMinutes = Number((studyTime.bySubject || {})[subjectKey] ||
-      chapters.reduce((s, c) => s + c.studyMinutes, 0));
-
-    subjects.push({
-      key: subjectKey,
-      label: info.label,
-      minutes: subjMinutes,
-      minutesLabel: formatMinutes(subjMinutes),
-      chaptersCount: chapters.length,
-      sectionsCount: subjSections
-    });
-    allChapters.push(...chapters);
-  });
-
+  const subjects = (dashboard.subjects || []).map((s) => ({
+    key: s.key,
+    label: s.label,
+    minutes: s.minutes,
+    minutesLabel: s.minutesLabel,
+    chaptersCount: s.chaptersCount,
+    sectionsCount: s.sectionsCount
+  }));
   subjects.sort((a, b) => b.minutes - a.minutes);
 
   // Lacune : chapitre le moins travaillé relativement à son volume.
+  const allChapters = dashboard.chapters || [];
   let lacune = null;
   if (allChapters.length > 0) {
     const scored = allChapters
@@ -3205,7 +3340,7 @@ async function getSmartCard(uid) {
       totalLabel: studyTime.formatted.total,
       weekLabel: studyTime.formatted.week
     },
-    summary: { totalChapters, totalSections, subjectsCount: subjects.length },
+    summary: { totalChapters: (dashboard.summary || {}).totalChapters || 0, totalSections: (dashboard.summary || {}).totalSections || 0, subjectsCount: subjects.length },
     subjects,
     lacune
   };
@@ -3292,16 +3427,37 @@ async function listChapters(uid, body) {
 async function listFlashCourses(uid) {
   const { db } = getAdminServices();
 
-  const chaptersPromises = ALLOWED_SUBJECTS_ARRAY.map((subjectKey) =>
+  /* ✅ v8.87 — NE PLUS AVALER LES ERREURS DE QUOTA : sous rate-limit
+     Firestore, les .catch(() => ({docs:[]})) faisaient croire à « aucun
+     cours » (la page Flash Cards semblait déconnectée du Résumé). Désormais
+     une erreur quota remonte en 503 clair (le client affiche un vrai
+     message au lieu d'un état vide trompeur). */
+  const readChaptersOrThrow = (subjectKey) =>
     db.collection('users').doc(uid)
       .collection('notebooks').doc(subjectKey)
       .collection('chapters')
       .orderBy('updatedAt', 'desc')
       .limit(20)
       .get()
-      .catch(() => ({ docs: [] }))
-  );
-  const chaptersResults = await Promise.all(chaptersPromises);
+      .catch((e) => {
+        if (isFirestoreQuotaError(e)) throw e;
+        return { docs: [] };
+      });
+
+  let chaptersResults;
+  try {
+    chaptersResults = await Promise.all(ALLOWED_SUBJECTS_ARRAY.map(readChaptersOrThrow));
+  } catch (e) {
+    if (isFirestoreQuotaError(e)) {
+      throw {
+        status: 503,
+        code: 'SERVICE_BUSY',
+        message: "Service très sollicité à cette heure. Réessaie dans quelques minutes, tout revient dès que le calme revient.",
+        retryAfter: 120
+      };
+    }
+    throw e;
+  }
 
   const jobs = [];
   ALLOWED_SUBJECTS_ARRAY.forEach((subjectKey, index) => {
@@ -4618,6 +4774,149 @@ async function getMateContact(uid, body) {
   return { success: true, hasNumber: Boolean(whatsapp), name, whatsapp };
 }
 
+// ────────────────────────────────────────────────────────────────
+// ✅ v8.86 — ESSAI GRATUIT SANS COMPTE (demande du propriétaire : « l'élève
+// peut résumer UN cours gratuitement avant même de faire son inscription »).
+// Intégré ICI (actions pré-auth du même module) pour rester dans la limite de
+// 12 fonctions serverless du plan Hobby de Vercel — plus de fichier séparé.
+//
+// trialStart(request) → crée un compte Firebase ÉPHÉMÈRE via l'admin SDK
+// (aucun réglage console requis), son profil Firestore marqué trial:true
+// avec aiCreditsResume: 5 (l'OCR des photos/PDF passe par la MÊME réserve
+// « resume » : chaque lot d'images coûte 1, l'analyse complète 1 — la page
+// n'autorise qu'UNE analyse et la limite IP borne l'abus), renvoie un
+// CUSTOM TOKEN que la page échange avec signInWithCustomToken() : l'élève
+// obtient une VRAIE session → tout l'existant fonctionne (OCR, analyse,
+// règles Firestore) sans rien casser à la sécurité.
+// Garde-fous : 3 sessions d'essai par IP et par jour (collection
+// trialSessions, IP JAMAIS stockée en clair — hash salé), expiration 24 h.
+// ────────────────────────────────────────────────────────────────
+const TRIAL_MAX_PER_IP_PER_DAY = 3;
+const TRIAL_RESUME_CREDITS = 5;
+
+function trialIpHash(ip) {
+  const crypto = require('crypto');
+  return crypto.createHash('sha256')
+    .update('arvexa-trial::' + String(ip) + '::' + new Date().toISOString().slice(0, 10))
+    .digest('hex').slice(0, 32);
+}
+
+async function trialStart(request) {
+  const { db, auth } = getAdminServices();
+  const ip = trialIpHash(clientIp(request));
+  const day = new Date().toISOString().slice(0, 10);
+
+  // Limite : 3 sessions d'essai par IP et par jour
+  let createdToday = 0;
+  try {
+    const snap = await db.collection('trialSessions')
+      .where('ipHash', '==', ip)
+      .where('day', '==', day)
+      .count().get();
+    createdToday = snap.data().count || 0;
+  } catch (e) {
+    // la collection peut ne pas encore exister — 0 session alors
+    createdToday = 0;
+  }
+  if (createdToday >= TRIAL_MAX_PER_IP_PER_DAY) {
+    const err = new Error('TRIAL_LIMIT');
+    err.code = 'TRIAL_LIMIT';
+    throw err;
+  }
+
+  // 1) Compte Firebase éphémère : ni email ni mot de passe — aucune adresse
+  //    réelle n'est créée, il n'existe que le temps de l'essai.
+  const user = await auth.createUser({ displayName: 'Essai ARVEXA' });
+
+  // 2) Profil Firestore conforme aux règles, UN résumé offert (OCR inclus)
+  const now = new Date();
+  const expiry = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  await db.collection('users').doc(user.uid).set({
+    uid: user.uid,
+    firstName: 'Essai',
+    lastName: '',
+    fullName: 'Essai ARVEXA',
+    email: '',
+    establishment: '',
+    classId: 'terminale_d',
+    exam: 'national',
+    role: 'student',
+    onboardingCompleted: false,
+    premium: false,
+    isUnlocked: false,
+    hasDeposited: false,
+    subscriptionStatus: 'none',
+    accountStatus: 'active',
+    trial: true,
+    trialStartedAt: now,
+    aiCreditsResume: TRIAL_RESUME_CREDITS,
+    aiCreditsExam: 0,
+    aiCreditsFlash: 0,
+    aiCreditsChat: 0,
+    aiCredits: 0,
+    creditsExpiry: expiry,
+    createdAt: now,
+    updatedAt: now
+  });
+
+  // 3) Traçabilité anti-abus (hash d'IP salé, jamais l'IP brute)
+  await db.collection('trialSessions').add({ uid: user.uid, ipHash: ip, day, createdAt: now });
+
+  // 4) Custom token → la page l'échange contre une vraie session
+  const customToken = await auth.createCustomToken(user.uid, { trial: true });
+  return {
+    success: true,
+    customToken,
+    uid: user.uid,
+    trial: { resumeCredits: TRIAL_RESUME_CREDITS, expiresAt: expiry.toISOString() }
+  };
+}
+
+async function trialStatus(body) {
+  const { db } = getAdminServices();
+  const uid = String(body && body.uid || '');
+  if (!uid) throw { status: 400, message: 'uid requis.' };
+  const snap = await db.collection('users').doc(uid).get();
+  if (!snap.exists) throw { status: 404, message: 'Session introuvable.' };
+  const d = snap.data() || {};
+  if (d.trial !== true) return { success: true, trial: false };
+  const remaining = Math.max(0, Number(d.aiCreditsResume || 0));
+  return {
+    success: true,
+    trial: true,
+    used: remaining <= 0,
+    remaining,
+    expiresAt: d.creditsExpiry && d.creditsExpiry.toDate ? d.creditsExpiry.toDate().toISOString() : null
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ✅ v8.87 — GARDE-FOU ANTI-PENDAGE (correction « l'extraction ne finit
+// jamais ») : quel que soit ce qui se passe côté IA ou Firestore, la fonction
+// répond TOUJOURS au client avant le maxDuration de Vercel. Si le traitement
+// dépasse 55 s, le client reçoit un 503 JSON propre (jamais plus de spinner).
+// ═══════════════════════════════════════════════════════════════
+function armHardDeadline(response, label) {
+  let done = false;
+  const t = setTimeout(() => {
+    done = true;
+    try {
+      if (!response.headersSent) {
+        response.status(503).json({
+          success: false,
+          error: "Le service est très sollicité à cette heure. Réessaie dans quelques instants.",
+          code: 'DEADLINE_EXCEEDED',
+          retryAfter: 30
+        });
+      } else {
+        try { response.end(); } catch (e) {}
+      }
+    } catch (e) { /* déjà terminé */ }
+  }, 55000);
+  t.unref && t.unref();
+  return () => { if (!done) { done = true; clearTimeout(t); } };
+}
+
 module.exports = async function handler(request, response) {
   applyCors(request, response);
 
@@ -4631,19 +4930,45 @@ module.exports = async function handler(request, response) {
   const body = request.body && typeof request.body === 'object' ? request.body : {};
   const action = body.action || '';
 
+  // ✅ v8.87 — le garde-fou est armé DÈS l'entrée (toutes actions confondues)
+  const disarmDeadline = armHardDeadline(response, action);
+
   // ✅ Rate limit adaptatif selon l'action (bucket isolé par action — v4.13)
   if (rateLimited(clientIp(request), action)) {
+    disarmDeadline();
     return jsonError(response, 429, 'Service momentanément saturé. Réessaie dans quelques secondes.');
+  }
+
+  // ✅ v8.86 — ESSAI GRATUIT SANS COMPTE : actions PRÉ-AUTH (l'essai sert
+  // justement à ouvrir une session AVANT toute inscription). Rate-limit par
+  // IP déjà appliqué ci-dessus ; trialStart est borné à 4/min/IP et à
+  // 3 sessions/jour/IP (fonction trialStart, plus bas).
+  if (action === 'trialStart' || action === 'trialStatus') {
+    try {
+      if (action === 'trialStart') return response.status(200).json(await trialStart(request));
+      return response.status(200).json(await trialStatus(body));
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : String(err);
+      console.error('[PROGRESS trial]', msg);
+      if (msg === 'TRIAL_LIMIT') return jsonError(response, 429, "Tu as déjà utilisé ton essai gratuit aujourd'hui. Crée ton compte pour continuer !", 'TRIAL_LIMIT');
+      return jsonError(response, 503, 'Essai momentanément indisponible. Réessaie dans un instant.');
+    } finally {
+      disarmDeadline();
+    }
   }
 
   let user;
   try { user = await verifyFirebaseToken(request); }
   catch (e) {
     console.error('Auth error:', e.message);
+    disarmDeadline();
     return jsonError(response, 503, 'Service temporairement indisponible.');
   }
 
-  if (!user) return jsonError(response, 401, 'Connexion requise.', 'AUTH_REQUIRED');
+  if (!user) {
+    disarmDeadline();
+    return jsonError(response, 401, 'Connexion requise.', 'AUTH_REQUIRED');
+  }
 
   const uid = user.uid;
 
@@ -4675,8 +5000,15 @@ module.exports = async function handler(request, response) {
     }
   } catch (error) {
     console.error(`[PROGRESS v8.10] "${action}" failed:`, error.message);
+    // ✅ v8.87 — quota Firestore saturé : message clair + retryAfter au lieu
+    // d'une 500 générique qui laisse l'élève devant un spinner.
+    if (isFirestoreQuotaError(error) && !error.status) {
+      return jsonError(response, 503, "Service très sollicité à cette heure. Réessaie dans quelques minutes, tout revient dès que le calme revient.", 'SERVICE_BUSY');
+    }
     if (error.status) return jsonError(response, error.status, error.message, error.code);
     return jsonError(response, 500, error.message || 'Erreur serveur.');
+  } finally {
+    disarmDeadline(); // ✅ v8.87 — désarme le garde-fou quand tout s'est fini normalement
   }
 };
 
