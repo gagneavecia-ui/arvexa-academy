@@ -277,7 +277,6 @@ export default async function handler(req, res) {
           attempts.push({ label: v.label, status: updRes.status });
           if (updRes.ok) { releaseName = (updJson && updJson.name) || 'cloud.firestore'; break; }
         }
-        rulesDeploy._attempts = attempts;
         if (!releaseName) throw new Error('releases.update: ' + JSON.stringify(attempts));
       } else {
         const creRes = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID}/releases`, {
@@ -288,7 +287,7 @@ export default async function handler(req, res) {
         if (!creRes.ok) throw new Error('releases.create: ' + JSON.stringify(creJson).slice(0, 300));
         releaseName = creJson.name || 'cloud.firestore';
       }
-      rulesDeploy = { ok: true, ruleset: rulesetName, release: releaseName, rulesBytes: rulesText.length };
+      rulesDeploy = { ok: true, ruleset: rulesetName, release: releaseName, rulesBytes: rulesText.length, attempts };
     } catch (e) {
       rulesDeploy = { ok: false, error: String(e.message || e).slice(0, 300) };
     }
