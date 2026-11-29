@@ -146,10 +146,45 @@ export default async function handler(req, res) {
     };
   }
 
+  // ✅ v8.88 — SONDE FIRESTORE RÉELLE (?fsprobe=1) : une lecture + une
+  // écriture de sonde, pour connaître le CODE D'ERREUR exact (quota
+  // RESOURCE_EXHAUSTED, règle refusée, DB absente…) sans accéder aux logs.
+  // N'expose aucune donnée : uniquement des booléens / codes.
+  let fsProbe = null;
+  if (String(req.query && req.query.fsprobe || '') === '1' && firebaseWorks) {
+    fsProbe = { read: null, write: null };
+    try {
+      const { initializeApp, cert, getApps } = await import('firebase-admin/app');
+      const rawp = (process.env.FIREBASE_ADMIN_CREDENTIALS
+               || process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
+      let sap;
+      try { sap = JSON.parse(rawp); }
+      catch (e) { sap = JSON.parse(rawp.replace(/\\n/g, '\n')); }
+      if (!getApps().length) initializeApp({ credential: cert(sap) });
+      const { getFirestore } = await import('firebase-admin/firestore');
+      const db = getFirestore();
+      try {
+        const snap = await db.collection('_arvexa_probe').doc('health').get();
+        fsProbe.read = { ok: true, exists: snap.exists };
+      } catch (e) {
+        fsProbe.read = { ok: false, code: e.code || null, msg: String(e.message || '').slice(0, 200) };
+      }
+      try {
+        await db.collection('_arvexa_probe').doc('health').set({ t: Date.now() }, { merge: true });
+        fsProbe.write = { ok: true };
+      } catch (e) {
+        fsProbe.write = { ok: false, code: e.code || null, msg: String(e.message || '').slice(0, 200) };
+      }
+    } catch (e) {
+      fsProbe = { error: String(e.message || e).slice(0, 200) };
+    }
+  }
+
   return res.status(200).json({
     ok: allCriticalOk,
     time: new Date().toISOString(),
     firebase: { works: firebaseWorks, error: firebaseError },
+    fsProbe,
     env: checks,
     models: {
       groq: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
