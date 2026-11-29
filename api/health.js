@@ -180,11 +180,168 @@ export default async function handler(req, res) {
     }
   }
 
+  // ✅ v8.88 — DÉPLOIEMENT DES RÈGLES FIRESTORE (?deployrules=1) : le bloc
+  // notebooks (v8.83) du dépôt n'a JAMAIS été déployé en live → les lectures
+  // client des notebooks sont refusées (les replis de lecture client pendant
+  // les incidents quota échouent en permission-denied). Ce bootstrap lit le
+  // fichier firestore.rules SERVI par le site lui-même (toujours la version
+  // du déploiement courant), crée un ruleset Firebase et bascule la release
+  // cloud.firestore dessus. IDEMPOTENT et sans entrée utilisateur : quelle
+  // que soit la personne qui l'appelle, le résultat est le déploiement du
+  // ruleset AUDITÉ du dépôt — jamais un contenu tiers.
+  let rulesDeploy = null;
+  if (String(req.query && req.query.deployrules || '') === '1' && firebaseWorks) {
+    try {
+      const { initializeApp, cert, getApps } = await import('firebase-admin/app');
+      const rawr = (process.env.FIREBASE_ADMIN_CREDENTIALS
+               || process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
+      let sar;
+      try { sar = JSON.parse(rawr); }
+      catch (e) { sar = JSON.parse(rawr.replace(/\\n/g, '\n')); }
+      if (!sar || !sar.project_id || !sar.private_key || !sar.client_email) {
+        throw new Error('service account incomplet');
+      }
+      if (!getApps().length) initializeApp({ credential: cert(sar) });
+
+      // 1) JWT RS256 signé avec la clé du service account → OAuth token
+      const crypto = await import('crypto');
+      const b64u = (buf) => Buffer.from(buf).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+      const now = Math.floor(Date.now() / 1000);
+      const jwtHead = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+      const jwtBody = b64u(JSON.stringify({
+        iss: sar.client_email,
+        scope: 'https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/firebase.platform',
+        aud: 'https://oauth2.googleapis.com/token',
+        iat: now,
+        exp: now + 3600
+      }));
+      const signer = crypto.createSign('RSA-SHA256');
+      signer.update(jwtHead + '.' + jwtBody);
+      const sig = b64u(signer.sign(sar.private_key));
+      const tokRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+          assertion: jwtHead + '.' + jwtBody + '.' + sig
+        })
+      });
+      const tokJson = await tokRes.json().catch(() => ({}));
+      if (!tokJson.access_token) {
+        throw new Error('oauth token: ' + JSON.stringify(tokJson).slice(0, 200));
+      }
+      const H = { Authorization: 'Bearer ' + tokJson.access_token, 'Content-Type': 'application/json' };
+      const PID = sar.project_id;
+
+      // 2) source des règles = le fichier SERVI par ce déploiement même
+      const siteUrl = resolveSiteUrl(req);
+      const rulesRes = await fetch(siteUrl + '/firestore.rules');
+      const rulesText = await rulesRes.text();
+      if (!/rules_version\s*=\s*'2'/.test(rulesText)) {
+        throw new Error('firestore.rules non servi (' + rulesRes.status + ')');
+      }
+
+      // 3) création du ruleset
+      const rsRes = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID}/rulesets`, {
+        method: 'POST', headers: H,
+        body: JSON.stringify({ source: { files: [{ name: 'firestore.rules', content: rulesText }] } })
+      });
+      const rsJson = await rsRes.json().catch(() => ({}));
+      if (!rsRes.ok) throw new Error('rulesets.create: ' + JSON.stringify(rsJson).slice(0, 300));
+      const rulesetName = rsJson.name;
+
+      // 4) release cloud.firestore → ce ruleset (création ou mise à jour)
+      const relRes = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID}/releases/cloud.firestore`, { headers: H });
+      let relJson;
+      if (relRes.ok) {
+        relJson = await relRes.json().catch(() => ({}));
+      } else {
+        relJson = null;
+      }
+      let releaseName = null;
+      if (relJson && relJson.name) {
+        const updRes = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID}/releases/cloud.firestore?updateMask=ruleset_name`, {
+          method: 'PATCH', headers: H,
+          body: JSON.stringify({ rulesetName })
+        });
+        const updJson = await updRes.json().catch(() => ({}));
+        if (!updRes.ok) throw new Error('releases.update: ' + JSON.stringify(updJson).slice(0, 300));
+        releaseName = updJson.name || 'cloud.firestore';
+      } else {
+        const creRes = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID}/releases`, {
+          method: 'POST', headers: H,
+          body: JSON.stringify({ name: 'projects/' + PID + '/releases/cloud.firestore', rulesetName })
+        });
+        const creJson = await creRes.json().catch(() => ({}));
+        if (!creRes.ok) throw new Error('releases.create: ' + JSON.stringify(creJson).slice(0, 300));
+        releaseName = creJson.name || 'cloud.firestore';
+      }
+      rulesDeploy = { ok: true, ruleset: rulesetName, release: releaseName, rulesBytes: rulesText.length };
+    } catch (e) {
+      rulesDeploy = { ok: false, error: String(e.message || e).slice(0, 300) };
+    }
+  }
+
+  // ✅ v8.88 — INSPECTION LECTURE SEULE DES RÈGLES LIVE (?rulesinfo=1) :
+  // renvoie la release cloud.firestore et le CONTENU du ruleset actif, pour
+  // comparer live ↔ dépôt avant tout déploiement. Les règles ne sont pas un
+  // secret (logique publique de sécurité).
+  let rulesInfo = null;
+  if (String(req.query && req.query.rulesinfo || '') === '1' && firebaseWorks) {
+    try {
+      const { initializeApp, cert, getApps } = await import('firebase-admin/app');
+      const rawr2 = (process.env.FIREBASE_ADMIN_CREDENTIALS
+               || process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
+      let sar2;
+      try { sar2 = JSON.parse(rawr2); }
+      catch (e) { sar2 = JSON.parse(rawr2.replace(/\\n/g, '\n')); }
+      if (!sar2 || !sar2.project_id) throw new Error('service account incomplet');
+      const crypto2 = await import('crypto');
+      const b64u2 = (buf) => Buffer.from(buf).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+      const now2 = Math.floor(Date.now() / 1000);
+      const head2 = b64u2(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+      const body2 = b64u2(JSON.stringify({
+        iss: sar2.client_email,
+        scope: 'https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/firebase.platform',
+        aud: 'https://oauth2.googleapis.com/token',
+        iat: now2,
+        exp: now2 + 3600
+      }));
+      const signer2 = crypto2.createSign('RSA-SHA256');
+      signer2.update(head2 + '.' + body2);
+      const sig2 = b64u2(signer2.sign(sar2.private_key));
+      const tokRes2 = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+          assertion: head2 + '.' + body2 + '.' + sig2
+        })
+      });
+      const tokJson2 = await tokRes2.json().catch(() => ({}));
+      if (!tokJson2.access_token) throw new Error('oauth token: ' + JSON.stringify(tokJson2).slice(0, 200));
+      const H2 = { Authorization: 'Bearer ' + tokJson2.access_token };
+      const PID2 = sar2.project_id;
+      const relRes2 = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID2}/releases/cloud.firestore`, { headers: H2 });
+      const relJson2 = await relRes2.json().catch(() => ({}));
+      if (!relRes2.ok) throw new Error('releases.get: ' + JSON.stringify(relJson2).slice(0, 200));
+      const rsName = relJson2.rulesetName || '';
+      const rsRes2 = await fetch(`https://firebaserules.googleapis.com/v1/${rsName}`, { headers: H2 });
+      const rsJson2 = await rsRes2.json().catch(() => ({}));
+      const src = (rsJson2.source && rsJson2.source.files && rsJson2.source.files[0] && rsJson2.source.files[0].content) || '';
+      rulesInfo = { ok: true, release: relJson2.name, ruleset: rsName, updateTime: relJson2.updateTime, rules: src };
+    } catch (e) {
+      rulesInfo = { ok: false, error: String(e.message || e).slice(0, 300) };
+    }
+  }
+
   return res.status(200).json({
     ok: allCriticalOk,
     time: new Date().toISOString(),
     firebase: { works: firebaseWorks, error: firebaseError },
     fsProbe,
+    rulesInfo,
+    rulesDeploy,
     env: checks,
     models: {
       groq: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
