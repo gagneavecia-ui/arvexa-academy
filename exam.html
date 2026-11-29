@@ -12,7 +12,7 @@
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
 <script src="theme.js"></script>
   <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="wake-lock.js"></script><script src="arvexa-sidebar.js" defer></script><!-- ✅ v8.62a — menu latéral unifié --><script src="arvexa-i18n.js" defer></script>
-  <meta name="description" content="ARVEXA School — Épreuves : examens blancs et entraînements tirés de ton cours, notés sur 20 et corrigés par l'IA.">
+  <meta name="description" content="ARVEXA School — Épreuves : examens blancs et entraînements tirés de ton cours, notés sur 20 et corrigés automatiquement.">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.png" type="image/png">
   <link rel="apple-touch-icon" href="icon.png">
@@ -2893,7 +2893,7 @@
           <div class="prep-label"><i class="fas fa-file-lines"></i> Composition de l'épreuve <span class="prep-suffix">— sur 20</span></div>
           <div class="composition-card">
             <div class="comp-row"><span class="comp-ico">✅</span><div class="comp-body"><b>QCM</b><span>5 questions à choix multiples</span></div><span class="comp-pts">5 pts</span></div>
-            <div class="comp-row"><span class="comp-ico">🧮</span><div class="comp-body"><b>Exercices</b><span>nombre décidé par l'IA d'après ton cours</span></div><span class="comp-pts">7 pts</span></div>
+            <div class="comp-row"><span class="comp-ico">🧮</span><div class="comp-body"><b>Exercices</b><span>nombre adapté à ton cours</span></div><span class="comp-pts">7 pts</span></div>
             <div class="comp-row"><span class="comp-ico">📝</span><div class="comp-body"><b>Dissertation</b><span>2 propositions au choix — tu en traites une</span></div><span class="comp-pts">8 pts</span></div>
             <div class="comp-total"><span>Total</span><b>20 pts</b></div>
           </div>
@@ -2916,7 +2916,7 @@
         <button type="button" class="mode-seg" data-mode="entrainement" role="tab" aria-selected="false">
           <span class="ms-ico">📖</span>
           <span class="ms-name">Entraînement</span>
-          <span class="ms-desc">L'IA lit ton cours et te note sur 20</span>
+          <span class="ms-desc">ARVEXA lit ton cours et te note sur 20</span>
         </button>
       </div>
       <small class="mode-hint" id="modeHint" style="display:none;"></small>
@@ -2926,7 +2926,7 @@
     <section class="view" id="loadingView" aria-labelledby="loadingTitle">
       <div class="panel">
         <div class="eyebrow">Génération en cours</div>
-        <h2 id="loadingTitle">L'IA prépare tes deux sujets...</h2>
+        <h2 id="loadingTitle">ARVEXA prépare tes deux sujets...</h2>
         <p class="lead">30 à 60 secondes. Chaque étape indique la progression exacte.</p>
 
         <div class="loading-steps">
@@ -2988,7 +2988,7 @@
     <section class="view" id="loadingCorrectionView" aria-labelledby="loadingCorrTitle">
       <div class="panel">
         <div class="eyebrow">Correction en cours</div>
-        <h2 id="loadingCorrTitle">L'IA corrige ta copie...</h2>
+        <h2 id="loadingCorrTitle">ARVEXA corrige ta copie...</h2>
         <p class="lead">30 à 45 secondes par exercice. Les étapes s'affichent en temps réel.</p>
 
         <div class="loading-steps">
@@ -4241,7 +4241,7 @@ function renderAllQuestions() {
         drawingBox.style.cssText = 'border: 2px dashed #B8860B; padding: 20px; text-align: center; color: var(--text-dim); border-radius: 10px; margin-top: 12px; background: rgba(184, 134, 11, 0.05);';
         drawingBox.innerHTML = '<i class="fas fa-pencil-alt" style="font-size: 24px; margin-bottom: 10px; color: var(--accent-bright);"></i><br>' +
           '<strong style="color: var(--accent-bright);">Fais ce schéma sur ton cahier.</strong><br>' +
-          '<span style="font-size: 13px;">Photographie-le ci-dessous : l\'IA le lira et le corrigera avec ta copie.</span>';
+          '<span style="font-size: 13px;">Photographie-le ci-dessous : ARVEXA le lira et le corrigera avec ta copie.</span>';
         wrapper.appendChild(drawingBox);
         wrapper.appendChild(buildPhotoAnswerRow(key, 'schéma'));
       }
@@ -4331,7 +4331,7 @@ function buildPhotoAnswerRow(key, label) {
   btn.innerHTML = '<i class="fas fa-camera"></i> Répondre par photo';
   var status = document.createElement('span');
   status.className = 'photo-status';
-  status.textContent = 'Photographie ta ' + label + ' manuscrite — l\'IA la transcrira.';
+  status.textContent = 'Photographie ta ' + label + ' manuscrite — ARVEXA la transcrira.';
   var input = document.createElement('input');
   input.type = 'file';
   input.accept = 'image/*';
@@ -4346,9 +4346,9 @@ function buildPhotoAnswerRow(key, label) {
     status.classList.remove('err', 'ok');
     status.textContent = 'Lecture de ta photo...';
     try {
-      if (!window.ARVX_AI) throw { reason: 'Kit IA non chargé — réessaie dans un instant.' };
+      if (!window.ARVX_AI) throw { reason: 'Service non chargé — réessaie dans un instant.' };
       var dataUrl = await ARVX_AI.compressImageFile(file);
-      status.textContent = 'Transcription par l\'IA...';
+      status.textContent = 'Transcription en cours...';
       var r = await ARVX_AI.ask('image', { mode: 'answer', images: [dataUrl] });
       var raw = (r && r.data && r.data.text) || '';
       var parsed = tryParseJsonLoose(raw);

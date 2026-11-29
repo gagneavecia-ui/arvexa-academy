@@ -2,13 +2,13 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-    <title>ARV Assistant — Ton tuteur IA</title>
+    <title>ARV Assistant — Ton tuteur ARVEXA</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
 <script src="theme.js"></script>
   <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="arvexa-soon.js" defer></script><script src="wake-lock.js"></script><script src="arvexa-i18n.js" defer></script>
-  <meta name="description" content="ARV Assistant — Ton tuteur IA personnel">
+  <meta name="description" content="ARV Assistant — Ton tuteur personnel ARVEXA">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.png" type="image/png">
   <link rel="apple-touch-icon" href="icon.png">
@@ -2057,7 +2057,7 @@ function renderWelcome() {
     <div class="welcome">
       <div class="welcome-mark">A</div>
       <h2>Salut ! Je suis <em>ARV Assistant</em></h2>
-      <p>Ton tuteur IA personnel. Je connais ton profil, tes examens et tes révisions. Pose-moi une question — ou demande-moi un paquet de flash cards pour réviser vite.</p>
+      <p>Ton tuteur personnel. Je connais ton profil, tes examens et tes révisions. Pose-moi une question — ou demande-moi un paquet de flash cards pour réviser vite.</p>
       <div class="suggestions">
         <!-- ✅ v8.77a — les 4 cartes du Réviseur deviennent des REQUÊTES FLASH CARDS
              (demande du propriétaire : « pour le réviseur on garde 4 cartes » +
@@ -2381,7 +2381,7 @@ async function sendMessage() {
   updateSendBtn();
   sendBtn.classList.add('loading');
   sendBtn.innerHTML = '<i class="fas fa-circle-notch"></i>';
-  statusText.textContent = images.length ? 'Analyse de l\'image par tes IA...' : (isFlashSend ? 'Préparation de tes flash cards...' : 'Réflexion en cours...');
+  statusText.textContent = images.length ? 'Analyse de l\'image...' : (isFlashSend ? 'Préparation de tes flash cards...' : 'Réflexion en cours...');
 
   showTyping();
 
@@ -2436,7 +2436,7 @@ async function sendMessage() {
         const shopLink = document.createElement('a');
         shopLink.href = 'marketplace.html';
         shopLink.className = 'suggestion';
-        shopLink.innerHTML = '<i class="fas fa-bolt"></i> Recharger mes requêtes IA ⚡ (Marketplace)';
+        shopLink.innerHTML = '<i class="fas fa-bolt"></i> Recharger mes requêtes ⚡ (Marketplace)';
         try {
           const list = document.querySelector('.suggestions, .suggestion-list, [class*=suggestion]');
           if (list && list.parentElement) list.parentElement.insertBefore(shopLink, list);

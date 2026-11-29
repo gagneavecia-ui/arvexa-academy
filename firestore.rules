@@ -383,6 +383,28 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // ─── ⚡ v8.83 — notebooks (cahier de cours de la page Résumé) ───
+      // Les notebooks/chapters/sections sont écrits UNIQUEMENT par le
+      // serveur (SDK admin via /api/progress). Le client ne fait que LIRE
+      // (page Flash Cards, pop-up d'analyse…). Avant v8.83 : aucune règle
+      // dédiée → le bloc « autre sous-collection : accès refusé » plus bas
+      // renvoyait permission-denied à TOUTE lecture client → la page
+      // Flash Cards restait vide même avec des cours (le Résumé, lui,
+      // passait par le serveur). Source du fix + canal serveur :
+      // api/progress.js action « listFlashCourses ».
+      match /notebooks/{subjectId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow write: if false;
+        match /chapters/{chapterId} {
+          allow read: if isOwner(userId) || isAdmin();
+          allow write: if false;
+          match /sections/{sectionId} {
+            allow read: if isOwner(userId) || isAdmin();
+            allow write: if false;
+          }
+        }
+      }
+
       // ─── Toute autre sous-collection users/* : accès refusé par défaut ──
       match /{otherSub=**} {
         allow read, write: if false;

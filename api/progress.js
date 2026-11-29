@@ -3278,6 +3278,77 @@ async function listChapters(uid, body) {
   return { success: true, chapters };
 }
 
+// ✅ v8.83 — FLASH CARDS CONNECTÉES AU RÉSUMÉ (demande du propriétaire :
+// « la page flashcard n'est pas connectée à la page résumé, rien ne
+// s'affiche »). CAUSE RACINE : la page Flash Cards lisait Firestore EN
+// CLIENT (users/{uid}/notebooks/…) alors que les règles Firestore refusent
+// par défaut ces sous-collections au client (bloc final « tout autre
+// sous-collection : accès refusé ») → permission-denied silencieux →
+// page vide même avec des cours. La page Résumé, elle, passe par le
+// SERVEUR (admin SDK) — d'où l'asymétrie que l'élève constatait.
+// SOLUTION : une action serveur unique qui liste les VRAIES sections du
+// cahier (toutes matières) AVEC le texte brut de chaque section — la page
+// Flash Cards n'a plus besoin d'aucune lecture client Firestore.
+async function listFlashCourses(uid) {
+  const { db } = getAdminServices();
+
+  const chaptersPromises = ALLOWED_SUBJECTS_ARRAY.map((subjectKey) =>
+    db.collection('users').doc(uid)
+      .collection('notebooks').doc(subjectKey)
+      .collection('chapters')
+      .orderBy('updatedAt', 'desc')
+      .limit(20)
+      .get()
+      .catch(() => ({ docs: [] }))
+  );
+  const chaptersResults = await Promise.all(chaptersPromises);
+
+  const jobs = [];
+  ALLOWED_SUBJECTS_ARRAY.forEach((subjectKey, index) => {
+    (chaptersResults[index].docs || []).forEach((cd) => {
+      const cdata = cd.data() || {};
+      if (Number(cdata.sectionsCount || 0) <= 0) return;
+      jobs.push({ subjectKey, chapterId: cd.id, chapterTitle: String(cdata.title || 'Chapitre') });
+    });
+  });
+
+  const secSnaps = await Promise.all(jobs.map((j) =>
+    db.collection('users').doc(uid)
+      .collection('notebooks').doc(j.subjectKey)
+      .collection('chapters').doc(j.chapterId)
+      .collection('sections')
+      .orderBy('updatedAt', 'desc')
+      .limit(15)
+      .get()
+      .catch(() => ({ docs: [] }))
+  ));
+
+  const courses = [];
+  secSnaps.forEach((snap, i) => {
+    const j = jobs[i];
+    (snap.docs || []).forEach((sd) => {
+      const sdata = sd.data() || {};
+      const up = sdata.updatedAt || sdata.createdAt;
+      const when = up && up.toMillis ? up.toMillis()
+        : (up && up.seconds ? up.seconds * 1000 : 0);
+      courses.push({
+        subject: j.subjectKey,
+        subjectLabel: (SUBJECT_INFO[j.subjectKey] || {}).label || j.subjectKey,
+        chapterId: j.chapterId,
+        chapterTitle: j.chapterTitle,
+        sectionId: sd.id,
+        title: String(sdata.title || 'Section'),
+        when,
+        rawInput: String(sdata.rawInput || '').slice(0, 24000)
+      });
+    });
+  });
+
+  courses.sort((a, b) => (b.when || 0) - (a.when || 0));
+
+  return { success: true, courses: courses.slice(0, 80) };
+}
+
 async function createChapter(uid, body) {
   const { subject, title } = body;
   if (!ALLOWED_SUBJECTS.has(subject)) throw { status: 400, message: 'Matière invalide.' };
@@ -4583,6 +4654,7 @@ module.exports = async function handler(request, response) {
       case 'getDashboard':     return response.status(200).json(await getDashboard(uid));
       case 'getSmartCard':     return response.status(200).json(await getSmartCard(uid));
       case 'listChapters':     return response.status(200).json(await listChapters(uid, body));
+      case 'listFlashCourses': return response.status(200).json(await listFlashCourses(uid)); /* ✅ v8.83 — Flash Cards ← Résumé */
       case 'createChapter':    return response.status(200).json(await createChapter(uid, body));
       case 'getChapter':       return response.status(200).json(await getChapter(uid, body));
       case 'createSection':    return response.status(200).json(await createSection(uid, body));

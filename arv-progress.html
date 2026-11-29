@@ -5437,8 +5437,8 @@ function extrasGeneratingHtml(kind) {
   return `
     <div class="extras-gen">
       <div class="eg-icon"><span class="mini-spinner" style="width:18px;height:18px;border-width:2px;"></span></div>
-      <h3>L'IA prépare ${label}…</h3>
-      <p>Quelques secondes — la chaîne IA est robuste : si un fournisseur ralentit, un autre prend le relais.</p>
+      <h3>ARVEXA prépare ${label}…</h3>
+      <p>Quelques secondes — le système est robuste : si un serveur ralentit, un autre prend le relais.</p>
     </div>
   `;
 }
@@ -5521,7 +5521,7 @@ async function renderSectionView(params) {
         </div>
         <div class="sub">${escapeHtml(s.time || '')}</div>
         ${state.autoAdded && state.autoAdded.sectionId === sectionId ? `
-          <span class="ai-proposal-badge"><i class="fas fa-wand-magic-sparkles"></i> Classé par l'IA — touche ✏️ pour renommer</span>
+          <span class="ai-proposal-badge"><i class="fas fa-wand-magic-sparkles"></i> Classé automatiquement — touche ✏️ pour renommer</span>
         ` : ''}
       </div>
 
@@ -5598,7 +5598,7 @@ async function renderSectionView(params) {
       if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Terminaison…'; }
       try {
         await callApi('completeSection', { subject, chapterId, sectionId });
-        showToast('Section terminée — résumé complet signé ARVEXA IA', 'success');
+        showToast('Section terminée — résumé complet signé ARVEXA', 'success');
         await renderSectionView(params);
       } catch (e) {
         showToast(e.message || 'Complétion impossible — réessaie dans un instant', 'error', 5000);
@@ -5619,7 +5619,7 @@ async function renderSectionView(params) {
       if (ex.qcm && rendered) {
         // ✅ v8.48a — signature visible : le questionnaire a été écrit en entier
         // (la réponse IA sans signature de complétion est rejetée côté serveur).
-        const qcmSig = `<div class="mini-signature"><i class="fas fa-circle-check"></i> QCM complet — signé ARVEXA IA</div>`;
+        const qcmSig = `<div class="mini-signature"><i class="fas fa-circle-check"></i> QCM complet — signé ARVEXA</div>`;
         panel.innerHTML = qcmSig + rendered + (questions.length > 0 ? `
           <div class="content-section">
             <div class="content-section-title"><i class="fas fa-circle-question"></i>Questionnaires possibles — réponses rédigées <span class="count">${questions.length}</span></div>
@@ -5653,7 +5653,7 @@ async function renderSectionView(params) {
       if (ex.mindmap && mmBuilt) {
         // ✅ v8.48a — signature visible : la carte a été générée ENTIÈREMENT
         // (dernière branche incluse) — preuve de complétion exigée du modèle.
-        panel.innerHTML = `<div class="mini-signature"><i class="fas fa-circle-check"></i> Carte mentale complète — signé ARVEXA IA</div>` + mmBuilt.html;
+        panel.innerHTML = `<div class="mini-signature"><i class="fas fa-circle-check"></i> Carte mentale complète — signé ARVEXA</div>` + mmBuilt.html;
         // ✅ v8.42 — données des cartes + clé de positions pour la modale/sauvegarde
         const wrapEl = panel.querySelector('[data-mmap]');
         if (wrapEl) { wrapEl.__mmNodes = mmBuilt.byId; wrapEl.__mmMeta = { idea: mmBuilt.idea, posKey: mmBuilt.posKey }; }
@@ -5698,7 +5698,7 @@ async function renderSectionView(params) {
         if (rendered) {
           showToast(kind === 'qcm' ? 'QCM prêt — bon entraînement !' : 'Carte mentale prête !', 'success');
         } else {
-          throw new Error('Réponse IA inutilisable — nouveau modèle sollicité');
+          throw new Error('Réponse illisible — nouvelle tentative lancée');
         }
       } catch (e) {
         ex.loading[kind] = false;
@@ -5717,7 +5717,7 @@ async function renderSectionView(params) {
         if (panel) {
           const msg = /auth|connexion requise/i.test(e.message || '')
             ? (e.message || 'Connexion requise.')
-            : 'Les modèles IA sont saturés pour un instant — une relance suffit presque toujours.';
+            : 'Service saturé pour un instant — une relance suffit presque toujours.';
           panel.innerHTML = extrasErrorHtml(kind, msg);
           panel.querySelector(`[data-extras-gen="${kind}"]`)?.addEventListener('click', () => launchExtras(kind));
         }
@@ -5823,7 +5823,7 @@ async function renderSectionView(params) {
     }
     if (err.status === 404) {
       showEmptyState(el, 'fa-file', 'Section pas encore prête',
-        'Cette section arrive encore (analyse IA en cours) ou n\'est plus disponible dans ton cahier.');
+        'Cette section arrive encore (analyse en cours) ou n\'est plus disponible dans ton cahier.');
       const retry = document.createElement('button');
       retry.className = 'cta-card';
       retry.innerHTML = '<i class="fas fa-rotate"></i><span>Réessayer</span>';
@@ -5892,7 +5892,7 @@ function renderCompletionSignature(opts = {}) {
       <span class="ai-signature-seal"><i class="fas fa-check"></i></span>
       <div class="ai-signature-txt">
         <strong>Résumé complet</strong>
-        <span>L'IA a terminé la section entière — signé ARVEXA IA</span>
+        <span>Section complète — signé ARVEXA</span>
       </div>
       <i class="fas fa-award ai-signature-award"></i>
     </div>`;
@@ -6781,7 +6781,7 @@ async function acOcrImages(images, onProgress, onBatchStart) {
   }
   // Rien du tout après tous les secours → erreur CLAIRE (jamais un faux succès)
   if (!parts.join('\n\n').trim()) {
-    throw new Error('Extraction impossible — l\'IA n\'a pas réussi à lire ces images. Réessaie avec des photos plus nettes ou moins à contre-jour.');
+    throw new Error('Extraction impossible — ces images n\'ont pas pu être lues. Réessaie avec des photos plus nettes ou moins à contre-jour.');
   }
   return parts.join('\n\n');
 }
@@ -7037,8 +7037,8 @@ function acWireProgressButtons(showModeChoice, onCancel) {
 // et le Wake Lock est demandé pour que la génération survive à la veille.
 // ══════════════════════════════════════════════════════════════
 const AC_ANALYSE_STEPS = [
-  { icon: 'fa-paper-plane',        name: 'Envoi de ton cours',                    sub: 'Transfert sécurisé vers l’IA' },
-  { icon: 'fa-magnifying-glass',   name: 'Lecture et détection de la matière',    sub: 'L’IA reconnaît la discipline' },
+  { icon: 'fa-paper-plane',        name: 'Envoi de ton cours',                    sub: 'Transfert sécurisé vers ARVEXA' },
+  { icon: 'fa-magnifying-glass',   name: 'Lecture et détection de la matière',    sub: 'Reconnaissance de la discipline' },
   { icon: 'fa-pen-fancy',          name: 'Rédaction du résumé',                   sub: 'Ton cours devient une fiche claire' },
   { icon: 'fa-circle-question',    name: 'Préparation des questions',             sub: 'QCM et réponses rédigées' },
   { icon: 'fa-folder-open',        name: 'Classement dans ton cahier',            sub: 'La section rejoint sa matière' }
@@ -7301,6 +7301,45 @@ function acQueueRowHtml(it) {
 let __isAddCourseModalOpen = false;
 let __acOpenCtx = null; // contexte de la modale en cours : null (cours) | {subject, chapterId} (section)
 
+// ✅ v8.83 — BROUILLON AUTOMATIQUE (demande du propriétaire : « le champ de
+// saisie va enregistrer tout ce que l'utilisateur a écrit — même s'il quitte
+// le site ou fait un rafraîchissement, dès qu'il revient il verra son cours
+// déjà saisi et rien n'est perdu », surtout pour la dictée vocale).
+// Sauvegarde à CHAQUE frappe (débounce 350 ms) + flush synchronisé quand la
+// page se cache/se ferme (refresh, changement d'onglet, fermeture).
+const AC_DRAFT_KEY = 'arvexa_course_draft_v1';
+let acDraftTimer = null;
+function acDraftSave(text, mode, ctx) {
+  try {
+    const t = String(text || '');
+    if (t.trim().length < 1) { localStorage.removeItem(AC_DRAFT_KEY); return; }
+    localStorage.setItem(AC_DRAFT_KEY, JSON.stringify({
+      text: t.slice(0, MAX_CONTENT_LENGTH),
+      mode: mode || null,
+      subject: (ctx && ctx.subject) || null,
+      chapterId: (ctx && ctx.chapterId) || null,
+      updatedAt: Date.now()
+    }));
+  } catch (e) {}
+}
+function acDraftSaveNow(text, mode, ctx) {
+  try { if (acDraftTimer) { clearTimeout(acDraftTimer); acDraftTimer = null; } } catch (e) {}
+  acDraftSave(text, mode, ctx);
+}
+function acDraftQueue(text, mode, ctx) {
+  try {
+    if (acDraftTimer) clearTimeout(acDraftTimer);
+    acDraftTimer = setTimeout(() => { acDraftTimer = null; acDraftSave(text, mode, ctx); }, 350);
+  } catch (e) { acDraftSave(text, mode, ctx); }
+}
+function acDraftLoad() {
+  try { return JSON.parse(localStorage.getItem(AC_DRAFT_KEY) || 'null'); } catch (e) { return null; }
+}
+function acDraftClear() {
+  try { if (acDraftTimer) { clearTimeout(acDraftTimer); acDraftTimer = null; } } catch (e) {}
+  try { localStorage.removeItem(AC_DRAFT_KEY); } catch (e) {}
+}
+
 function openAddCourseModal(context) {
   if (__isAddCourseModalOpen) return;
   __isAddCourseModalOpen = true;
@@ -7326,12 +7365,41 @@ function openAddCourseModal(context) {
     try { resumeText = String(localStorage.getItem(draftKey) || ''); } catch (e) {}
   }
 
+  // ✅ v8.83 — BROUILLON AUTOMATIQUE GLOBAL : texte tapé ou dicté conservé
+  // même après un rafraîchissement de la page ou une fermeture du site.
+  // Compatible contexte : le brouillon d'un cours (sans matière) ne remonte
+  // que pour « Ajouter mon cours » ; celui d'une section ne remonte que pour
+  // la même section.
+  let acDraftRestored = false;
+  if (!resumeText) {
+    const d = acDraftLoad();
+    if (d && String(d.text || '').trim().length > 0) {
+      const sameCtx = (!ctx && !d.subject && !d.chapterId)
+        || (ctx && d.subject === ctx.subject && d.chapterId === ctx.chapterId);
+      if (sameCtx) {
+        resumeText = String(d.text || '');
+        acDraftRestored = true;
+      }
+    }
+  }
+
+  // ✅ v8.83 — flush synchronisé du brouillon quand la page se cache ou se
+  // ferme (refresh, fermeture d'onglet, changement d'app) : les dernières
+  // frappes non encore débauchées sont écrites immédiatement.
+  try {
+    if (window.__acDraftPageHide) window.removeEventListener('pagehide', window.__acDraftPageHide);
+    window.__acDraftPageHide = () => {
+      try { if (__isAddCourseModalOpen && typeof acText === 'string') acDraftSaveNow(acText, acMode, __acOpenCtx); } catch (e) {}
+    };
+    window.addEventListener('pagehide', window.__acDraftPageHide);
+  } catch (e) {}
+
   openModal(`
     <div class="modal dicta-modal" id="addCourseModal">
       <button class="modal-close"><i class="fas fa-times"></i></button>
       <div class="modal-head">
         <h2>${ctx ? 'Ajouter une section' : 'Ajouter mon cours'}</h2>
-        <p id="acSubtitle">${ctx ? `${secInfo.emoji} ${escapeHtml(secInfo.label)} — les 4 moyens pour donner ton contenu` : 'Choisis comment donner ta leçon — l\'IA s\'occupe du reste'}</p>
+        <p id="acSubtitle">${ctx ? `${secInfo.emoji} ${escapeHtml(secInfo.label)} — les 4 moyens pour donner ton contenu` : 'Choisis comment donner ta leçon — ARVEXA s\'occupe du reste'}</p>
       </div>
       <div id="acBody"></div>
     </div>
@@ -7367,6 +7435,9 @@ function openAddCourseModal(context) {
         localStorage.setItem(draftKey, acText.slice(0, MAX_CONTENT_LENGTH));
       }
     } catch (e) {}
+    // ✅ v8.83 — brouillon automatique global : tout texte saisi ou dicté
+    // reste en place même si la page est rafraîchie ou fermée ensuite.
+    try { if (!acBusy) acDraftSaveNow(acText, acMode, __acOpenCtx); } catch (e) {}
     // ✅ v8.40 — si une extraction tourne, la pastille flottante reprend le relais
     try { acPillUpdate(); } catch (e) {}
   };
@@ -7384,7 +7455,7 @@ function openAddCourseModal(context) {
     acMode = null;
     setSubtitle(ctx
       ? `${secInfo.emoji} ${secInfo.label} — choisis ton moyen d'ajout`
-      : 'Choisis comment donner ta leçon — l\'IA s\'occupe du reste');
+      : 'Choisis comment donner ta leçon — ARVEXA s\'occupe du reste');
     const resumeHtml = acText.trim().length > 0 ? `
       <button type="button" class="btn-full secondary" id="acResumeBtn" style="margin-top:2px;">
         <span class="btn-icon"><i class="fas fa-rotate-left"></i></span>
@@ -7412,7 +7483,7 @@ function openAddCourseModal(context) {
         <button type="button" class="mode-card" data-mode="photos">
           <span class="mode-ico"><i class="fas fa-images"></i></span>
           <span class="mode-name">Photos</span>
-          <span class="mode-desc">L'IA lit le texte de tes images (OCR)</span>
+          <span class="mode-desc">ARVEXA lit le texte de tes images (OCR)</span>
         </button>
         <button type="button" class="mode-card" data-mode="vocal">
           <span class="mode-ico"><i class="fas fa-microphone"></i></span>
@@ -7422,7 +7493,7 @@ function openAddCourseModal(context) {
         <button type="button" class="mode-card" data-mode="pdf">
           <span class="mode-ico"><i class="fas fa-file-pdf"></i></span>
           <span class="mode-name">PDF</span>
-          <span class="mode-desc">Envoie ton cours PDF (max 7 Mo), l'IA extrait tout</span>
+          <span class="mode-desc">Envoie ton cours PDF (max 7 Mo), ARVEXA extrait tout</span>
         </button>
       </div>
       ${resumeHtml}
@@ -7491,10 +7562,10 @@ function openAddCourseModal(context) {
           <textarea class="form-textarea" id="acTextArea" placeholder="Ton cours apparaîtra ici…" maxlength="${MAX_CONTENT_LENGTH}"></textarea>
           <div class="char-counter" id="acCounter">0 / ${MAX_CONTENT_LENGTH}</div>
         </div>
-        <div class="extract-note">💡 L'IA lira ce texte, détectera la matière et créera la section toute seule. Tu pourras renommer chaque titre ensuite.</div>
+        <div class="extract-note">💡 ARVEXA lira ce texte, détectera la matière et créera la section toute seule. Tu pourras renommer chaque titre ensuite.</div>
         <button class="btn-full primary" id="acSubmitBtn" disabled>
           <span class="btn-icon"><i class="fas fa-wand-magic-sparkles"></i></span>
-          <span class="btn-text">Analyser avec l'IA</span>
+          <span class="btn-text">Analyser avec ARVEXA</span>
           <span class="spinner"></span>
         </button>
       </div>
@@ -7509,9 +7580,14 @@ function openAddCourseModal(context) {
       $('acSubmitBtn').disabled = len < MIN_CONTENT_LENGTH;
       counter.textContent = `${ta.value.length} / ${MAX_CONTENT_LENGTH}`;
       counter.classList.toggle('limit', ta.value.length >= MAX_CONTENT_LENGTH);
+      // ✅ v8.83 — brouillon automatique : chaque frappe est conservée
+      try { acDraftQueue(acText, acMode, __acOpenCtx); } catch (e) {}
     };
     ta.addEventListener('input', updateReady);
     updateReady();
+    if (acDraftRestored) {
+      try { showToast('Brouillon restauré — rien n\'a été perdu', 'info', 3200); } catch (e) {}
+    }
     const autoGrow = () => {
       ta.style.height = 'auto';
       const cap = Math.round(window.innerHeight * 0.42);
@@ -7545,7 +7621,7 @@ function openAddCourseModal(context) {
       const files = Array.from(input.files || []).slice(0, 8);
       input.remove();
       if (files.length === 0) { showModeChoice(); return; }
-      if (!window.ARVX_AI) { showToast('Kit IA indisponible — réessaie', 'error'); showModeChoice(); return; }
+      if (!window.ARVX_AI) { showToast('Service indisponible — réessaie', 'error'); showModeChoice(); return; }
 
       acBusy = true;
       acBody.innerHTML = acProgressScreenHtml(`Préparation de ${files.length} image${files.length > 1 ? 's' : ''}…`);
@@ -7569,9 +7645,9 @@ function openAddCourseModal(context) {
         const text = await acOcrImages(images, (done, total, partial) => {
           if (acJob.cancelled) throw Object.assign(new Error('Annulé'), { code: 'AC_CANCELLED' });
           acJobText(partial);
-          acJobStep(20 + Math.round((done / Math.max(total, 1)) * 70), `Lecture IA des images… (${done}/${total})`);
+          acJobStep(20 + Math.round((done / Math.max(total, 1)) * 70), `Lecture des images… (${done}/${total})`);
         }, (b, total) => {
-          acJob.label = `Lecture IA du lot ${b + 1}/${total}… — continue en arrière-plan si tu veux`;
+          acJob.label = `Lecture du lot ${b + 1}/${total}… — continue en arrière-plan si tu veux`;
           const txtEl = document.getElementById('acProgTxt');
           if (txtEl) txtEl.textContent = acJob.label;
           acPillUpdate();
@@ -7633,7 +7709,7 @@ function openAddCourseModal(context) {
         });
         if (res.scanned) {
           // PDF scanné : pages rendues en images → OCR (kit IA, 10 pages max — v8.39)
-          if (!window.ARVX_AI) throw new Error('Kit IA indisponible.');
+          if (!window.ARVX_AI) throw new Error('Service indisponible.');
           acJobStep(10, 'PDF scanné — rendu des pages…');
           const pages = await window.ARVX_AI.pdfToImages(file, { maxPages: 10, scale: 1.6, onProgress: (p, n) => {
             if (acJob.cancelled) throw Object.assign(new Error('Annulé'), { code: 'AC_CANCELLED' });
@@ -7642,9 +7718,9 @@ function openAddCourseModal(context) {
           text = await acOcrImages(pages, (done, total, partial) => {
             if (acJob.cancelled) throw Object.assign(new Error('Annulé'), { code: 'AC_CANCELLED' });
             acJobText(partial);
-            acJobStep(30 + Math.round((done / Math.max(total, 1)) * 62), `Lecture IA des pages… (${done}/${total})`);
+            acJobStep(30 + Math.round((done / Math.max(total, 1)) * 62), `Lecture des pages… (${done}/${total})`);
           }, (b, total) => {
-            acJob.label = `Lecture IA des pages… lot ${b + 1}/${total}`;
+            acJob.label = `Lecture des pages… lot ${b + 1}/${total}`;
             const txtEl = document.getElementById('acProgTxt');
             if (txtEl) txtEl.textContent = acJob.label;
             acPillUpdate();
@@ -7683,7 +7759,7 @@ function openAddCourseModal(context) {
         <div class="empty-state" style="padding:24px 16px;">
           <div class="icon"><i class="fas fa-microphone-slash"></i></div>
           <h3>Dictée indisponible</h3>
-          <p>Ce navigateur ne soutient pas la dictée vocale. Utilise Chrome, ou saisis ton texte.</p>
+          <p>Non disponible sur ce navigateur — utilise Chrome, ou saisis ton texte.</p>
         </div>
         <button type="button" class="btn-full secondary" id="acVoiceBack"><span class="btn-icon">←</span><span class="btn-text">Revenir aux modes</span></button>
       `;
@@ -7710,7 +7786,7 @@ function openAddCourseModal(context) {
           <button type="button" class="btn-full secondary" id="acVoiceBack"><span class="btn-icon">←</span><span class="btn-text">Revenir aux modes</span></button>
           <button class="btn-full primary" id="acSubmitBtn2" disabled>
             <span class="btn-icon"><i class="fas fa-wand-magic-sparkles"></i></span>
-            <span class="btn-text">Analyser avec l'IA</span>
+            <span class="btn-text">Analyser avec ARVEXA</span>
             <span class="spinner"></span>
           </button>
         </div>
@@ -7764,7 +7840,11 @@ function openAddCourseModal(context) {
       counterEl.textContent = `${acText.length} / ${MAX_CONTENT_LENGTH}`;
       counterEl.classList.toggle('limit', acText.length >= MAX_CONTENT_LENGTH);
     };
-    const updateSubmit = () => { $('acSubmitBtn2').disabled = acText.trim().length < MIN_CONTENT_LENGTH; };
+    const updateSubmit = () => {
+      $('acSubmitBtn2').disabled = acText.trim().length < MIN_CONTENT_LENGTH;
+      // ✅ v8.83 — brouillon automatique : la dictée vocale n'est jamais perdue
+      try { acDraftQueue(acText, acMode, __acOpenCtx); } catch (e) {}
+    };
 
     stopAcDictation = () => {
       if (!isRecording) return;
@@ -7951,7 +8031,7 @@ function openAddCourseModal(context) {
     acJob.kind = 'analyse';
     acJob.cancelled = false;
     acJob.pct = 1;
-    acJob.label = isSectionCtx ? 'Analyse IA en cours — ta section arrive' : 'Analyse IA en cours — ton résumé se prépare';
+    acJob.label = isSectionCtx ? 'Analyse en cours — ta section arrive' : 'Analyse en cours — ton résumé se prépare';
     acJob.modalToken = ++acJob.seq;
     if (!acJob.qid) {
       acJob.qid = `ac${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -8000,8 +8080,8 @@ function openAddCourseModal(context) {
         const retryable = st === 503 || st === 502 || (!st && firstErr && firstErr.code !== 'NETWORK_ERROR'
           && firstErr.code !== 'FREE_SECTION_LIMIT' && firstErr.code !== 'NOT_COURSE' && firstErr.code !== 'SUBJECT_UNKNOWN');
         if (!retryable) throw firstErr;
-        try { acJobStep(Math.max(acJob.pct || 0, 45), 'Panne passagère de l\'IA — relance automatique…'); } catch (e0) {}
-        try { showToast('Panne passagère de l\'IA — relance automatique en cours…', 'info', 4200); } catch (e0) {}
+        try { acJobStep(Math.max(acJob.pct || 0, 45), 'Panne passagère — relance automatique…'); } catch (e0) {}
+        try { showToast('Panne passagère — relance automatique en cours…', 'info', 4200); } catch (e0) {}
         await new Promise((r) => setTimeout(r, 2800));
         return submitOnce();
       });
@@ -8024,6 +8104,7 @@ function openAddCourseModal(context) {
       /* ✅ v8.82 — miroir : job terminé, retiré de la pop-up globale (la
          vérité « done » vient du serveur via users/{uid}.aiJob). */
       acMirrorRemove(qid || acJob.qid);
+      acDraftClear(); // ✅ v8.83 — le cours est créé : brouillon terminé, on efface
       closeModal();
       __isAddCourseModalOpen = false;
       acPillUpdate();
@@ -8037,7 +8118,7 @@ function openAddCourseModal(context) {
         state.autoAdded = { chapterId: result.chapterId, sectionId: result.sectionId, createdChapter: !!result.createdChapter };
         delete state.cache.chapters[result.subject];
         delete state.cache.chapter[`${result.subject}/${result.chapterId}`];
-        showToast(`IA : ${result.subjectLabel || 'Matière'} › ${result.chapterTitle || 'Chapitre'}${result.createdChapter ? ' (nouveau chapitre)' : ''} — renomme si tu veux`, 'success', 6000);
+        showToast(`ARVEXA : ${result.subjectLabel || 'Matière'} › ${result.chapterTitle || 'Chapitre'}${result.createdChapter ? ' (nouveau chapitre)' : ''} — renomme si tu veux`, 'success', 6000);
         navigate('section', { subject: result.subject, chapterId: result.chapterId, sectionId: result.sectionId });
       }
     } catch (e) {
@@ -8067,7 +8148,7 @@ function openAddCourseModal(context) {
         // la modale, il relance en un tap (les pannes passagères sont déjà
         // absorbées par la chaîne IA robuste côté serveur).
         window.__acResumeText = rawInput;
-        showToast(e.message || 'Analyse impossible — ta leçon est conservée, réessaie', 'error', 6000);
+        showToast(e.message || 'Analyse impossible — ton texte est gardé, réessaie', 'error', 6000);
         __isAddCourseModalOpen = false;
         openAddCourseModal(isSectionCtx ? submitCtx : undefined);
       }
@@ -8389,7 +8470,7 @@ requireAuth({
             if (srvPct > (acJob.pct || 0)) {
               const lbl = aj.phase === 'matiere'
                 ? 'Détection de la matière…'
-                : (aj.total ? `L'IA rédige ton résumé… bloc ${aj.done || 0}/${aj.total}` : 'L\'IA rédige ton résumé…');
+                : (aj.total ? `Rédaction de ton résumé… bloc ${aj.done || 0}/${aj.total}` : 'Rédaction de ton résumé…');
               acJobStep(srvPct, lbl);
             }
           }

@@ -442,14 +442,17 @@
   }
   const MODE_ICOS = { photos: 'fa-images', pdf: 'fa-file-pdf', texte: 'fa-keyboard', vocal: 'fa-microphone' };
 
-  /* ── ✅ v8.82 — LES VRAIS COURS de l'élève, depuis SA page Résumé ──
-     Avant : la page lisait la file des ajouts PENDING (arvexa_ac_queue_v1),
-     vidée dès qu'un cours est analysé → l'élève avec des cours voyait
-     « ajoute des cours ». Maintenant : les sections RÉELLES du cahier
-     Firestore (users/{uid}/notebooks/…/sections) — le texte du cours
-     (rawInput) est chargé à la demande quand l'élève génère ses cartes.
-     Cache local pour peindre instantanément + fusion avec la file
-     d'attente (textes extraits pas encore analysés). */
+  /* ── ✅ v8.83 — LES VRAIS COURS de l'élève, depuis SA page Résumé ──
+     Historique : avant v8.82 la page lisait la file des ajouts PENDING
+     (arvexa_ac_queue_v1), vidée dès qu'un cours est analysé → l'élève avec
+     des cours voyait « ajoute des cours ». v8.82 lisait Firestore EN CLIENT
+     (users/{uid}/notebooks/…) — mais les règles Firestore refusent ces
+     sous-collections au client (permission-denied silencieux) → TOUJOURS
+     vide même avec des cours (l'élève : « rien ne s'affiche »).
+     ✅ v8.83 : les cours arrivent du SERVEUR (action listFlashCourses,
+     admin SDK — la même source que la page Résumé) en UNE requête, avec
+     le texte de chaque section prêt pour la génération. Le cache local
+     peint instantanément ; la lecture client Firestore reste en filet. */
   const FLASH_COURSES_CACHE = 'arvexa_flash_courses_v1';
   const SUBJECT_LABELS = {
     mathematiques: 'Mathématiques', physique: 'Physique', chimie: 'Chimie', svt: 'SVT',
@@ -479,57 +482,96 @@
                .sort((a, b) => (b.when || 0) - (a.when || 0));
   }
 
-  /* sections RÉELLES du cahier (Firestore) — les cours déjà analysés */
+  /* appel serveur authentifié (même canal que la page Résumé) */
+  async function callProgress(action, params = {}) {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Connexion requise');
+    const token = await user.getIdToken(true);
+    const res = await fetch('/api/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify(Object.assign({ action }, params))
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.success) {
+      throw new Error((data && data.error) || ('Erreur ' + res.status));
+    }
+    return data;
+  }
+
+  /* sections RÉELLES du cahier — SERVEUR d'abord (v8.83), client en filet */
   let sectionsLoading = false;
   async function loadSectionCourses(uid) {
     if (sectionsLoading) return;
     sectionsLoading = true;
-    const { collection, getDocs, doc: docRef } = await import('firebase/firestore');
     try {
-      const found = [];
-      const subjects = Object.keys(SUBJECT_LABELS);
-      const notebooksCol = collection(db, 'users', uid, 'notebooks');
-      const nbSnap = await getDocs(notebooksCol);
-      const existing = new Set(nbSnap.docs.map((d) => d.id));
-      const targets = subjects.filter((s) => existing.has(s));
-      const chaptersLists = await Promise.all(targets.map(async (subject) => {
-        try {
-          const chSnap = await getDocs(collection(db, 'users', uid, 'notebooks', subject, 'chapters'));
-          return chSnap.docs.map((d) => ({ subject, chapterId: d.id, chapterTitle: String(d.data()?.title || '') }));
-        } catch (e) { return []; }
+      /* 1) SOURCE DE VÉRITÉ : le serveur (admin SDK, mêmes droits que le Résumé) */
+      const data = await callProgress('listFlashCourses');
+      const courses = (data.courses || []).map((c) => ({
+        kind: 'section',
+        id: c.sectionId,
+        subject: c.subject,
+        subjectLabel: c.subjectLabel || '',
+        chapterId: c.chapterId || '',
+        chapterTitle: c.chapterTitle || '',
+        title: String(c.title || 'Section'),
+        when: c.when || 0,
+        text: String(c.rawInput || '') /* texte prêt pour la génération */
       }));
-      const chapterJobs = [];
-      chaptersLists.forEach((list) => list.forEach((ch) => chapterJobs.push(ch)));
-      const secSnaps = await Promise.all(chapterJobs.map(async (ch) => {
-        try {
-          const sSnap = await getDocs(collection(db, 'users', uid, 'notebooks', ch.subject, 'chapters', ch.chapterId, 'sections'));
-          return sSnap.docs.map((d) => {
-            const data = d.data() || {};
-            const up = data.updatedAt?.toDate?.() || data.createdAt?.toDate?.() || null;
-            return {
-              kind: 'section', id: d.id,
-              subject: ch.subject,
-              subjectLabel: SUBJECT_LABELS[ch.subject] || ch.subject,
-              chapterId: ch.chapterId,
-              chapterTitle: ch.chapterTitle,
-              title: String(data.title || 'Section'),
-              when: up ? up.getTime() : 0,
-              ref: docRef(db, 'users', uid, 'notebooks', ch.subject, 'chapters', ch.chapterId, 'sections', d.id)
-            };
-          });
-        } catch (e) { return []; }
-      }));
-      secSnaps.forEach((list) => list.forEach((s) => found.push(s)));
-      found.sort((a, b) => (b.when || 0) - (a.when || 0));
-      writeCoursesCache(found);
+      writeCoursesCache(courses);
       renderCourses();
-    } catch (e) {
-      console.warn('Flash Cards — chargement des cours :', e);
+    } catch (serverErr) {
+      console.warn('Flash Cards — chargement serveur :', serverErr && serverErr.message);
+      /* 2) FILET : lecture client Firestore (fonctionne si les règles
+         autorisent, ex. après un déploiement de règles) */
+      try { await loadSectionCoursesClient(uid); } catch (e) {}
     } finally {
       sectionsLoading = false;
       window.ARVSkel && ARVSkel.settled('courses');
       try { if (window.__arvexaBootHide) window.__arvexaBootHide(); } catch (e) {}
     }
+  }
+
+  async function loadSectionCoursesClient(uid) {
+    const { collection, getDocs, doc: docRef } = await import('firebase/firestore');
+    const found = [];
+    const subjects = Object.keys(SUBJECT_LABELS);
+    const notebooksCol = collection(db, 'users', uid, 'notebooks');
+    const nbSnap = await getDocs(notebooksCol);
+    const existing = new Set(nbSnap.docs.map((d) => d.id));
+    const targets = subjects.filter((s) => existing.has(s));
+    const chaptersLists = await Promise.all(targets.map(async (subject) => {
+      try {
+        const chSnap = await getDocs(collection(db, 'users', uid, 'notebooks', subject, 'chapters'));
+        return chSnap.docs.map((d) => ({ subject, chapterId: d.id, chapterTitle: String(d.data()?.title || '') }));
+      } catch (e) { return []; }
+    }));
+    const chapterJobs = [];
+    chaptersLists.forEach((list) => list.forEach((ch) => chapterJobs.push(ch)));
+    const secSnaps = await Promise.all(chapterJobs.map(async (ch) => {
+      try {
+        const sSnap = await getDocs(collection(db, 'users', uid, 'notebooks', ch.subject, 'chapters', ch.chapterId, 'sections'));
+        return sSnap.docs.map((d) => {
+          const data = d.data() || {};
+          const up = data.updatedAt?.toDate?.() || data.createdAt?.toDate?.() || null;
+          return {
+            kind: 'section', id: d.id,
+            subject: ch.subject,
+            subjectLabel: SUBJECT_LABELS[ch.subject] || ch.subject,
+            chapterId: ch.chapterId,
+            chapterTitle: ch.chapterTitle,
+            title: String(data.title || 'Section'),
+            when: up ? up.getTime() : 0,
+            text: String(data.rawInput || ''),
+            ref: docRef(db, 'users', uid, 'notebooks', ch.subject, 'chapters', ch.chapterId, 'sections', d.id)
+          };
+        });
+      } catch (e) { return []; }
+    }));
+    secSnaps.forEach((list) => list.forEach((s) => found.push(s)));
+    found.sort((a, b) => (b.when || 0) - (a.when || 0));
+    writeCoursesCache(found);
+    renderCourses();
   }
 
   function renderCourses() {
@@ -587,11 +629,10 @@
     $('genState').classList.add('show');
     $('deckWrap').classList.remove('show');
     const label = String(courseItem.title || 'ton cours');
-    /* ✅ v8.82 — le texte d'une section RÉELLE est chargé à la demande
-       (getDoc complet) : le paquet est extrait du CONTENU du cours, pas
-       d'une copie locale tronquée. Les textes de la file sont déjà là. */
+    /* ✅ v8.83 — le TEXTE est déjà dans la liste (serveur listFlashCourses).
+       Filet : si le cache local est ancien et vide, lecture du document. */
     let text = String(courseItem.text || '').trim().slice(0, 24000);
-    if (courseItem.kind === 'section' && courseItem.ref) {
+    if ((!text || text.length < 60) && courseItem.kind === 'section' && courseItem.ref) {
       try {
         const { getDoc } = await import('firebase/firestore');
         const full = await getDoc(courseItem.ref);
@@ -605,7 +646,7 @@
       generating = false;
       if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-bolt"></i> Générer'; }
       $('genState').classList.remove('show');
-      toast('Le texte de ce cours est indisponible — rouvre la page Résumé puis réessaie.', false);
+      toast('Texte du cours indisponible — rouvre le Résumé puis réessaie.', false);
       return;
     }
     const prompt =
@@ -630,14 +671,15 @@
         return;
       }
       if (!res.ok || !payload || !payload.success) {
-        throw new Error((payload && payload.error) || 'Génération indisponible, réessaie.');
+        throw new Error((payload && payload.error) || 'Génération indisponible — réessaie.');
       }
 
       const cards = parsePacket(payload.reply || '');
-      if (!cards.length) throw new Error('Le paquet reçu est illisible — réessaie.');
+      if (!cards.length) throw new Error('Paquet illisible — réessaie.');
 
       deck = cards;
       deckPos = 0;
+      lastCourseItem = courseItem; /* ✅ v8.83 — retenu pour « nouveau paquet » */
       openDeck(label);
       if (typeof payload.flashRemaining === 'number') {
         $('creditsChipValue').textContent = String(payload.flashRemaining);
@@ -717,10 +759,13 @@
   });
   $('deckPrev').addEventListener('click', () => { if (deckPos > 0) { deckPos--; paintCard(); } });
   $('deckNext').addEventListener('click', () => { if (deckPos < deck.length - 1) { deckPos++; paintCard(); } });
+  /* ✅ v8.83 — « Générer un nouveau paquet de ce cours » : on garde le
+     cours affiché en mémoire (l'ancien code appelait loadCourses() qui
+     n'existe plus → le bouton ne faisait rien). */
+  let lastCourseItem = null;
   $('deckAgain').addEventListener('click', () => {
-    const courses = loadCourses();
-    const byTitle = courses.find((c) => (c.title || 'Mon cours') === $('deckCourseSub').textContent) || courses[0];
-    if (byTitle) generateFor(byTitle, null);
+    const again = lastCourseItem || readCoursesCache()[0] || loadQueueCourses()[0] || null;
+    if (again) generateFor(again, null);
   });
 
   /* ── Solde Flash Cards (compteur du haut) ── */
@@ -783,7 +828,7 @@
     toast('Cours et solde rafraîchis', true);
   };
 
-  console.log('🃏 ARVEXA — Mes Flash Cards v8.82 : les VRAIS cours du Résumé (sections Firestore) + cache instantané + pop-up extraction');
+  console.log('🃏 ARVEXA — Mes Flash Cards v8.83 : cours servis par le SERVEUR (listFlashCourses) — connexion Résumé fiable');
 </script>
 
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
