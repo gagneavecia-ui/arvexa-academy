@@ -707,18 +707,21 @@
     b.__t = setTimeout(() => b.classList.remove('show'), 12000);
   }
 
-  /* ── Analyse du paquet : format « 🃏 CARTE n / FRONT: … / BACK: … » ── */
+  /* ── Analyse du paquet : « 🃏 CARTE n / FRONT: … / BACK: … » ──
+     ✅ v8.83 — parseur tolérant : le modèle écrit parfois FRONT et BACK
+     sur la MÊME ligne séparés par « / » (vu en production), parfois sur
+     deux lignes (format demandé au serveur). Les deux sont acceptés. */
   function parsePacket(reply) {
     const txt = String(reply || '');
     const cards = [];
-    const re = /CARTE\s*\d+\s*([\s\S]*?)(?=CARTE\s*\d+|$)/gi;
+    const re = /CARTE\s*\d+\s*:?\s*([\s\S]*?)(?=CARTE\s*\d+|$)/gi;
     let m;
     while ((m = re.exec(txt)) !== null) {
       const block = m[1] || '';
-      const front = (block.match(/FRONT\s*:\s*([\s\S]*?)(?:\nBACK|$)/i) || [])[1] || '';
-      const back = (block.match(/BACK\s*:\s*([\s\S]*?)(?:\n🃏|\nCARTE|$)/i) || [])[1] || '';
-      const f = front.replace(/^[\s:—-]+/, '').replace(/\s+$/, '');
-      const b_ = back.replace(/^[\s:—-]+/, '').replace(/\s+$/, '');
+      const front = (block.match(/FRONT\s*:\s*([\s\S]*?)(?=\s*(?:\/\s*)?BACK\s*:|$)/i) || [])[1] || '';
+      const back = (block.match(/BACK\s*:\s*([\s\S]*?)(?=\s*(?:\/\s*)?(?:🃏|CARTE\s*\d+|$))/i) || [])[1] || '';
+      const f = front.replace(/^[\s:—\/-]+/, '').replace(/[\s:—\/-]+$/, '');
+      const b_ = back.replace(/^[\s:—\/-]+/, '').replace(/[\s:—\/-]+$/, '');
       if (f && b_) cards.push({ front: f, back: b_ });
     }
     return cards.slice(0, 20);
