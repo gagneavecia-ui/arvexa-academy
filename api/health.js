@@ -331,11 +331,12 @@ export default async function handler(req, res) {
       const relRes2 = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID2}/releases/cloud.firestore`, { headers: H2 });
       const relJson2 = await relRes2.json().catch(() => ({}));
       if (!relRes2.ok) throw new Error('releases.get: ' + JSON.stringify(relJson2).slice(0, 200));
-      const rsName = relJson2.rulesetName || '';
+      const rsName = relJson2.rulesetName || relJson2.ruleset_name || '';
       const rsRes2 = await fetch(`https://firebaserules.googleapis.com/v1/${rsName}`, { headers: H2 });
       const rsJson2 = await rsRes2.json().catch(() => ({}));
       const src = (rsJson2.source && rsJson2.source.files && rsJson2.source.files[0] && rsJson2.source.files[0].content) || '';
-      rulesInfo = { ok: true, release: relJson2.name, ruleset: rsName, updateTime: relJson2.updateTime, rules: src };
+      /* diagnostic : champs RÉELS de la ressource Release renvoyée par l'API */
+      rulesInfo = { ok: true, release: relJson2.name, releaseKeys: Object.keys(relJson2).join(','), releaseRaw: relJson2, ruleset: rsName, updateTime: relJson2.updateTime, rules: src };
     } catch (e) {
       rulesInfo = { ok: false, error: String(e.message || e).slice(0, 300) };
     }
