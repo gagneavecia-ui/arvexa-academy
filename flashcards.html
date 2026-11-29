@@ -318,7 +318,7 @@
     </div>
 
     <!-- ═══ ÉTAPE 1 · LA MATIÈRE (seulement TES matières du Résumé) ═══ -->
-    <div class="section-title"><i class="fas fa-book"></i> Étape 1 · Ta matière <span id="subjectCount"></span></div>
+    <div class="section-title" id="titleStepSubject"><i class="fas fa-book"></i> Étape 1 · Ta matière <span id="subjectCount"></span></div>
     <div class="step-block" id="stepSubject">
       <div class="step-label"><span class="step-num">1</span> Choisis ta matière</div>
       <div class="step-desc">Seules les matières de ta page Résumé apparaissent ici.</div>
@@ -326,7 +326,7 @@
     </div>
 
     <!-- ═══ ÉTAPE 2 · LE CHAPITRE ═══ -->
-    <div class="section-title"><i class="fas fa-notebook"></i> Étape 2 · Ton chapitre</div>
+    <div class="section-title" id="titleStepChapter"><i class="fas fa-notebook"></i> Étape 2 · Ton chapitre</div>
     <div class="step-block" id="stepChapter">
       <div class="step-label"><span class="step-num">2</span> Choisis ton chapitre</div>
       <div class="step-desc">Ton paquet de cartes couvrira TOUT le contenu de ce chapitre.</div>
@@ -336,7 +336,6 @@
     <!-- ═══ CTA ═══ -->
     <button class="gen-cta" id="generateBtn" type="button" disabled><i class="fas fa-bolt"></i> Générer mes flash cards</button>
     <div class="cta-hint" id="ctaHint">1 paquet = 1 requête Flash Cards.</div>
-
     <!-- ═══ LES ÉTAPES DE GÉNÉRATION ═══ -->
     <div class="gen-steps" id="genSteps">
       <div class="gen-head"><span class="gen-time"><i class="fas fa-hourglass-half"></i> <span id="genTimeVal">≈ 20 s</span></span></div>
@@ -582,6 +581,8 @@
       $('stepChapter').style.display = 'none';
       $('generateBtn').style.display = 'none';
       $('ctaHint').style.display = 'none';
+      $('titleStepSubject').style.display = 'none';
+      $('titleStepChapter').style.display = 'none';
       window.ARVSkel && ARVSkel.settled('courses');
       try { if (window.__arvexaBootHide) window.__arvexaBootHide(); } catch (e) {}
       return;
@@ -591,6 +592,8 @@
     $('stepChapter').style.display = '';
     $('generateBtn').style.display = '';
     $('ctaHint').style.display = '';
+    $('titleStepSubject').style.display = '';
+    $('titleStepChapter').style.display = '';
 
     tree.forEach((sub) => {
       const b = document.createElement('button');
