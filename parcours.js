@@ -362,6 +362,19 @@
     return 'ton objectif';
   }
 
+  /* ✅ v8.82 — la puce de droite affiche la CLASSE de l'élève (demande
+     propriétaire : « au lieu de mettre l'objectif on va décrire la classe »). */
+  function classLabelSafe() {
+    try {
+      var CL = window.ARVEXA_CLASSES;
+      var up = window.ARVEXA_USER_PROFILE || {};
+      if (CL && CL.full && (up.classId || up.customClass)) {
+        return CL.full(up.classId, up.customClass || '', up.series || '');
+      }
+    } catch (e) {}
+    return 'Ta classe';
+  }
+
   /* ✅ v8.55a — garde « examen national » : TRUE seulement pour les
      classes qui ont un vrai examen national — même logique que la
      carte intelligente (isLegacy + exam). Évite tout compte à rebours hors examen
@@ -384,11 +397,10 @@
     var pct = M ? Math.round(doneCount() / Math.max(1, M.steps.length) * 100) : null;
     var byId = function (id) { return document.getElementById(id); };
 
-    /* ✅ TITRE adaptatif : « Ton parcours vers ton examen national / le BEPC /
-       ta licence / ton objectif » selon la classe figée à l'inscription. */
+    /* ✅ v8.82 — titre FIGÉ : « Ton parcours » (plus d'objectif variable). */
     var target = goalTargetSafe();
     var titleEl = byId('parcoursTitle');
-    if (titleEl) titleEl.textContent = '🧭 Ton parcours vers ' + target;
+    if (titleEl) titleEl.textContent = '🧭 Ton parcours';
     var cap = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
 
     /* Puce cible — jours affichés SEULEMENT pour les classes à examen
@@ -402,8 +414,9 @@
       if (CLx && uPx.classId) hasExam = (CLx.isLegacy && CLx.isLegacy(uPx.classId)) ? true : !!CLx.exam(uPx.classId);
     } catch (eH) {}
     var examEl = byId('psExam'), examTxt = byId('psExamTxt');
-    if (examTxt && target) examTxt.textContent = cap(target) + (hasExam && days != null ? ' · ' + days + ' j' : '');
-    if (examEl) examEl.style.display = target ? '' : 'none';
+    /* ✅ v8.82 — la puce de droite décrit la CLASSE de l'élève. */
+    if (examTxt) examTxt.textContent = classLabelSafe();
+    if (examEl) examEl.style.display = '';
 
     var phrase = byId('psPhrase');
     if (phrase) phrase.innerHTML = ph.html;

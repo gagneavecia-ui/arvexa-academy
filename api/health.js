@@ -27,7 +27,8 @@ export default async function handler(req, res) {
     saspayWebhookSecret: !!process.env.SASPAY_WEBHOOK_SECRET,
     groqKey: !!process.env.GROQ_API_KEY,
     openrouterKey: !!process.env.OPENROUTER_API_KEY,
-    mistralKey: !!process.env.MISTRAL_API_KEY
+    mistralKey: !!process.env.MISTRAL_API_KEY,
+    geminiKey: !!process.env.GEMINI_API_KEY
   };
 
   // Test réel d'initialisation de Firebase admin (même logique que les API)
@@ -119,7 +120,29 @@ export default async function handler(req, res) {
         'HTTP-Referer': (process.env.APP_ORIGIN || '').startsWith('http') ? process.env.APP_ORIGIN : 'https://arvexa-academy.vercel.app',
         'X-Title': 'ARVEXA Notebook'
       }),
-      mistral: mistralResults
+      mistral: mistralResults,
+      /* ✅ v8.82 — Gemini (1re source de la chaîne exam) enfin sondé :
+         appel generateContent réel, même convention que api/exam.js. */
+      gemini: (async () => {
+        if (!process.env.GEMINI_API_KEY) return { configured: false };
+        const t0g = Date.now();
+        const ctrlg = new AbortController();
+        const tog = setTimeout(() => ctrlg.abort(), 15000);
+        try {
+          const rg = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Réponds OK.' }] }], generationConfig: { maxOutputTokens: 16, temperature: 0 } }),
+            signal: ctrlg.signal
+          });
+          const dg = await rg.json().catch(() => null);
+          const parts = (dg && dg.candidates && dg.candidates[0] && dg.candidates[0].content && dg.candidates[0].content.parts) || [];
+          const txtg = parts.map((p) => (p && typeof p.text === 'string') ? p.text : '').join('');
+          return { configured: true, ok: rg.ok && !!String(txtg).trim(), status: rg.status, ms: Date.now() - t0g };
+        } catch (eg) {
+          return { configured: true, ok: false, error: eg.name === 'AbortError' ? 'timeout 15s' : (eg.message || 'erreur réseau'), ms: Date.now() - t0g };
+        } finally { clearTimeout(tog); }
+      })()
     };
   }
 

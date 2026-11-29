@@ -75,19 +75,18 @@
   };
 
   // Objectif affiché quand la classe n'a pas d'examen national.
+  /* ✅ v8.82 — FIN DE L'OBJECTIF VARIABLE (demande propriétaire : « on
+     demande juste la classe, l'objectif est le même pour tous : réussir
+     ton année ») : une seule valeur, quel que soit le niveau. */
   var GOALS = {
-    sixieme: 'Collège en route',
-    cinquieme: 'Collège en route',
-    quatrieme: 'BEPC en vue',
-    seconde: 'Lycée en route',
-    premiere: 'Lycée en route',
-    licence1: 'Réussir ta licence',
-    licence2: 'Réussir ta licence',
-    licence3: 'Réussir ta licence',
-    // ⚡ v8.72a — plus jamais le placeholder « Ton objectif » comme VALEUR
-    // (demande du propriétaire : l'objectif ne doit jamais rester vide ni
-    // générique). Les nouveaux comptes reçoivent users/{uid}.goal choisi
-    // par l'IA à l'inscription ; ici : repli raisonnable pour les anciens.
+    sixieme: 'Réussir ton année',
+    cinquieme: 'Réussir ton année',
+    quatrieme: 'Réussir ton année',
+    seconde: 'Réussir ton année',
+    premiere: 'Réussir ton année',
+    licence1: 'Réussir ton année',
+    licence2: 'Réussir ton année',
+    licence3: 'Réussir ton année',
     custom: 'Réussir ton année'
   };
 
@@ -131,13 +130,9 @@
       if (/licence/i.test(g)) return 'ta licence';
       return 'ton objectif';
     },
-    /* Objectif affiché : « BEPC 2027 », « Examen national 2027 »,
-       « Lycée en route », « Réussir ta licence », « Réussir ton année »… */
+    /* ✅ v8.82 — objectif FIGÉ : « Réussir ton année » pour tous les
+       niveaux (le titre du héros ne varie plus avec la classe). */
     goal: function (classId, year) {
-      if (!classId) return 'Réussir ton année';
-      var exam = EXAMS[classId];
-      if (exam === 'EXAM') return year ? 'Examen national ' + year : 'Examen national';
-      if (exam) return year ? exam + ' ' + year : exam;
       return GOALS[classId] || 'Réussir ton année';
     },
     /** ✅ v8.34 — VRAIE classe complète (accueil « Ton parcours », profil) :
