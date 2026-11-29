@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   ARVEXA — ARVEXA-SPA.JS (✅ v8.77a)
+   ARVEXA — ARVEXA-SPA.JS (✅ v8.80 — transitions fluides)
    NAVIGATION SANS CHARGEMENT — coquille SPA sur pages réelles same-origin
    ═══════════════════════════════════════════════════════════════════
    Demande du propriétaire : « ajoute SPA pour garantir plus la rapidité
@@ -186,6 +186,47 @@
     var url = internalHref(a);
     if (url) prefetch(url.href);
   }, { passive: true, capture: true });
+
+  /* ── 3bis. Transitions fluides (✅ v8.80) ─────────────────────────
+     Demande du propriétaire : « lorsqu'on revient en arrière… que ça
+     soit fluide, pas trop brutal, pas de coupures ». Deux mouvements
+     discrets en Web Animations API (aucune règle CSS permanente, rien
+     ne fuite entre les pages) :
+       · SORTIE : la page quittée s'estompe (110 ms) pendant que la page
+         cible se télécharge déjà — le passage ne « coupe » pas.
+       · ENTRÉE : la page adoptée glisse en fondu (260 ms) — retour et
+         avant (popstate) compris.
+     prefers-reduced-motion : aucun mouvement (respect de l'accessibilité).
+     En cas d'erreur de navigation, l'opacité est restaurée immédiatement
+     (la page reste utilisable, repli natif intact). */
+  var REDUCED = false;
+  try { REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  function pageOut() {
+    if (REDUCED || !document.body || !document.body.animate) return Promise.resolve();
+    try {
+      var a = document.body.animate(
+        [{ opacity: 1 }, { opacity: 0.0 }],
+        { duration: 110, easing: 'ease-out', fill: 'forwards' });
+      return a.finished.catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  }
+  function pageIn() {
+    if (REDUCED || !document.body || !document.body.animate) return;
+    try {
+      var a = document.body.animate(
+        [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+      a.finished.catch(function () {});
+    } catch (e) {}
+  }
+  function pageRestore() {
+    /* filet : si la navigation a échoué pendant la sortie, on ré-affiche */
+    try {
+      if (REDUCED || !document.body || !document.body.animate) return;
+      document.body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, fill: 'forwards' });
+    } catch (e) {}
+    try { document.body.style.opacity = ''; } catch (e) {}
+  }
 
   /* ── 4. Échange réel (fetch → parse → remplacement) ─────────────── */
   var navAbort = null; /* { url, ctrl } */
@@ -375,6 +416,9 @@
     } catch (e) {}
 
     try { document.title = newDoc.title || document.title; } catch (e) {}
+    /* ✅ v8.80 — entrée en douceur : la nouvelle page glisse en fondu
+       (y compris au retour/avant via popstate) — plus de coupe sèche. */
+    pageIn();
     /* ✅ v8.78a — marque « retour dans la session » : posé au 1ᵉʳ échange,
        toute page réadoptée est traitée comme un retour (l'accueil masque
        son splash par CSS en plus de la suppression physique). */
@@ -413,6 +457,11 @@
 
     var cached = prefetchCache.get(url.href);
 
+    /* ✅ v8.80 — fondu de sortie immédiat (110 ms) en parallèle du fetch :
+       le passage de page n'attend jamais le réseau pour commencer à
+       bouger — aucune sensation de coupure sèche. */
+    var outP = pageOut();
+
     var p = cached
       ? Promise.resolve(cached)
       : fetch(url.href, { credentials: 'same-origin', signal: ctrl.signal })
@@ -424,7 +473,8 @@
             return r.text();
           });
 
-    Promise.resolve(p).then(function (out) {
+    Promise.all([Promise.resolve(p), outP]).then(function (res) {
+      var out = res[0];
       clearTimeout(barArmed);
       if (navAbort !== myNav) return; /* navigation plus récente */
       if (out && out.__redirect) {
@@ -447,6 +497,7 @@
     }).catch(function (err) {
       clearTimeout(barArmed);
       if (navAbort === myNav) { navAbort = null; barDone(); }
+      pageRestore();
       if (err && (err.name === 'AbortError')) return;
       /* ✅ FILET TOTAL : la moindre erreur → navigation native classique */
       try { console.warn('[SPA] repli navigation native :', err && err.message); } catch (e) {}
@@ -494,7 +545,7 @@
 
   /* ── 7. Marqueurs globaux + API publique ────────────────────────── */
   window.__ARV_SPA__ = {
-    version: '8.78a',
+    version: '8.80a',
     prefetch: function (u) { try { prefetch(new URL(u, location.href).href); } catch (e) {} },
     navigate: function (u) {
       try { swapTo(new URL(u, location.href), { push: true }); } catch (e) { window.location.href = u; }

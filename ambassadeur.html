@@ -22,6 +22,7 @@
   <link rel="icon" href="icon.png" type="image/png">
   <link rel="stylesheet" href="perf.css">
 
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
 
@@ -100,6 +101,30 @@
     }
 
     .container { max-width: 640px; margin: 0 auto; padding: 20px 16px 0; }
+    /* ✅ v8.80 — BUREAU / GRANDS ÉCRANS (même traitement que la
+       marketplace v8.78a) : sur un écran large la page ne reste plus une
+       colonne de téléphone centrée — la colonne s'élargit, le héros et
+       les cartes respirent, les grilles passent en 2 colonnes. */
+    /* ✅ v8.80 — PLANCHERS DE LISIBILITÉ : aucun bloc ne se replie sous
+       une largeur lisible, même dans un état dégradé. */
+    .amb-cta .amb-cta-body { min-width: 140px; }
+    .member-body, .post-head h4 { min-width: 120px; }
+    @media (min-width: 768px) {
+      .container { max-width: 880px; padding: 26px 28px 0; }
+      .hero { padding: 34px 30px 30px; border-radius: 26px; }
+      .hero h2 { font-size: 30px; }
+      .hero p.lead { font-size: 15.5px; max-width: 520px; }
+      .hero-steps { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .dash-hero { padding: 30px 30px 26px; border-radius: 26px; }
+      .promo-hero { padding: 30px 30px 26px; border-radius: 26px; }
+      .card { padding: 22px 24px; border-radius: 22px; }
+      .perks { gap: 14px; }
+      .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .choice-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 1440px) {
+      .container { max-width: 980px; }
+    }
 
     .loading-block { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 13px; }
 

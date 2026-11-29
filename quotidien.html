@@ -19,6 +19,7 @@
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="perf.css">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><!-- ✅ v8.62a — icônes de la barre unifiée (☰ ↻) -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="arvexa-ui.css">
@@ -573,8 +574,8 @@
   function textePartage() {
     var st = window.ARVEXA_STREAK ? window.ARVEXA_STREAK.get() : { count: 0 };
     var n = Math.max(0, st.count || 0);
-    /* ✅ v8.53a — fini le « site 100 % BAC » : le partage s'adapte au
-       niveau réel de l'élève (BEPC pour la 3ᵉ, BAC pour le lycée,
+    /* ✅ v8.53a — le partage s'adapte au
+       niveau réel de l'élève (BEPC pour la 3ᵉ, examen national pour le lycée,
        licence pour le supérieur, objectif pour les classes libres). */
     var cible = 'mes examens';
     try {
@@ -616,7 +617,7 @@ import { getFirestore, doc, getDoc } from "firebase/firestore";
        l'élève (getDashboard → matières actives + derniers chapitres du
        cahier) — l'IA pioche dans ce qu'il étudie réellement.
    (3) ADAPTATIF : le niveau (3ᵉ, Terminale C, Licence 2, classe
-       libre…) vient du profil Firebase — fini le quiz « BAC » unique.
+       libre…) vient du profil Firebase — objectif adapté à chaque niveau.
    (4) REPLI TOTAL : pas de connexion, pas de compte, quota épuisé ou
        IA muette → la banque statique quotidien.json du jour prend le
        relais, comme avant. La série 🔥 fonctionne dans les deux cas.

@@ -1,7 +1,7 @@
 {
-  "name": "ARVEXA School — Préparation BAC",
+  "name": "ARVEXA School",
   "short_name": "ARVEXA",
-  "description": "Prépare ton BAC avec ARVEXA School : cours, exercices, corrections et outils.",
+  "description": "Révise avec ARVEXA School : cours, exercices, corrections et outils, du collège à l'université.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

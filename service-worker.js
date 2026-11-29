@@ -24,9 +24,9 @@
 // chaque visite — l'élève voit vite ET toujours la dernière version.
 // ================================================================
 
-let SW_VERSION = 'arvexa-fast-v8.77';
+let SW_VERSION = 'arvexa-fast-v8.80';
 
-const PRECACHE = 'arvexa-precache-v8.77';
+const PRECACHE = 'arvexa-precache-v8.80';
 
 /* Fichiers essentiels précachés à l'installation (rapide, sans HTML) */
 const CORE_ASSETS = [
@@ -56,7 +56,7 @@ const CORE_ASSETS = [
   'analytics.js',
   'theme.js',
   'wake-lock.js',
-  'bac-date.js',
+  'exam-date.js',
   'install-banner.js'
 ];
 

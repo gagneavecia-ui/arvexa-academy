@@ -5,7 +5,7 @@
 //                   maths VALEURS EXACTES obligatoires (zéro virgule, surtout
 //                   en Nombres complexes — les décimales y rendaient le calcul
 //                   impossible).
-//   • svt         : QUESTIONNAIRE + ANALYSE BAC SVT (restitution, exploitation
+//   • svt         : QUESTIONNAIRE + ANALYSE SVT (lycée) (restitution, exploitation
 //                   de documents, QCM, vrai/faux justifiés, conclusions) —
 //                   calculs UNIQUEMENT en génétique/données chiffrées.
 //   • litteraire  (histoire, geographie, philosophie) : QUESTIONNAIRE —
@@ -84,7 +84,7 @@ const SUBJECT_LABELS = {
 // ✅ v8.65a — ALLOWED_SUBJECTS aligné sur la page Résumé (16 matières).
 const ALLOWED_SUBJECTS = new Set(Object.keys(SUBJECT_LABELS));
 
-// ✅ v5.0 — QCM autorisés aussi en SVT (questionnaires BAC SVT : QCM, vrai/faux).
+// ✅ v5.0 — QCM autorisés aussi en SVT (questionnaires de SVT (lycée) : QCM, vrai/faux).
 const CHOICE_SUBJECTS = new Set(['mathematiques', 'physique', 'chimie', 'svt']);
 
 // ═════════════════════════════════════════════════════════════
@@ -97,7 +97,7 @@ const CHOICE_SUBJECTS = new Set(['mathematiques', 'physique', 'chimie', 'svt']);
 //                   exercices de CALCUL, mais avec VALEURS EXACTES en maths
 //                   (zéro virgule, surtout en complexes) ; décimales réalistes
 //                   réservées à physique/chimie.
-//   • svt         : QUESTIONNAIRE + ANALYSE BAC SVT (restitution, exploitation de
+//   • svt         : QUESTIONNAIRE + ANALYSE SVT (lycée) (restitution, exploitation de
 //                   documents, QCM, vrai/faux justifiés, conclusions) ; calculs
 //                   UNIQUEMENT en génétique/données chiffrées du chapitre.
 //   • litteraire  (histoire, geographie, philosophie, langues, français, éco,
@@ -830,11 +830,11 @@ RÈGLES LATEX — OBLIGATOIRES
 // des maths purs en SVT).
 const PEDAGOGY_RULES_CALC = `
 ═══════════════════════════════════════════════════════════════
-MISSION PÉDAGOGIQUE — MATIÈRE SCIENTIFIQUE À CALCULS (NIVEAU BAC AFRIQUE FRANCOPHONE)
+MISSION PÉDAGOGIQUE — MATIÈRE SCIENTIFIQUE À CALCULS (NIVEAU LYCÉE AFRIQUE FRANCOPHONE)
 ═══════════════════════════════════════════════════════════════
-Tu prépares un élève de Terminale D en Afrique francophone pour le BAC.
+Tu prépares un élève de lycée (Terminale) en Afrique francophone pour son examen national.
 Les exercices doivent être :
-- Fidèles au programme officiel (niveau BAC)
+- Fidèles au programme officiel (niveau lycée)
 - Progressifs (facile → difficile au sein du même exercice)
 - Chaque question teste UNE notion précise, mais peut nécessiter plusieurs étapes.
 - BARÈME (composition sur 20) : QCM/Questions de connaissance = 5 pts ; exercices classiques = 7 pts au total ; dissertation finale = 8 pts.
@@ -844,12 +844,12 @@ Les exercices doivent être :
 
 const PEDAGOGY_RULES_SVT = `
 ═══════════════════════════════════════════════════════════════
-MISSION PÉDAGOGIQUE — SVT (NIVEAU BAC AFRIQUE FRANCOPHONE) — RÉGIME SPÉCIFIQUE
+MISSION PÉDAGOGIQUE — SVT (NIVEAU LYCÉE AFRIQUE FRANCOPHONE) — RÉGIME SPÉCIFIQUE
 ═══════════════════════════════════════════════════════════════
 ⚠️ LA SVT N'EST NI LES MATHS NI LA PHYSIQUE : c'est une matière à QUESTIONNAIRE + ANALYSE.
-Tu prépares un élève de Terminale D en Afrique francophone pour le BAC.
+Tu prépares un élève de lycée (Terminale) en Afrique francophone pour son examen national.
 Les exercices doivent être :
-- Fidèles au programme officiel (niveau BAC) et au format des sujets BAC SVT.
+- Fidèles au programme officiel (niveau lycée) et au format des sujets d'examen de SVT.
 - Progressifs (restitution → analyse → synthèse au sein du même exercice).
 - BARÈME (composition sur 20) : QCM/Questions de connaissance = 5 pts ; exercices classiques = 7 pts au total ; dissertation finale = 8 pts.
 COMPOSITION OBLIGATOIRE D'UN EXERCICE SVT (mélanger ces familles de questions) :
@@ -865,12 +865,12 @@ CALCULS EN SVT — UNIQUEMENT si le chapitre s'y prête (génétique : croisemen
 
 const PEDAGOGY_RULES_LITTERAIRE = `
 ═══════════════════════════════════════════════════════════════
-MISSION PÉDAGOGIQUE — MATIÈRE LITTÉRAIRE (NIVEAU BAC AFRIQUE FRANCOPHONE)
+MISSION PÉDAGOGIQUE — MATIÈRE LITTÉRAIRE (NIVEAU LYCÉE AFRIQUE FRANCOPHONE)
 ═══════════════════════════════════════════════════════════════
 ⚠️ MATIÈRE LITTÉRAIRE : QUESTIONNAIRE UNIQUEMENT — STRICTEMENT ZÉRO CALCUL.
-Tu prépares un élève de Terminale D en Afrique francophone pour le BAC.
+Tu prépares un élève de lycée (Terminale) en Afrique francophone pour son examen national.
 Les questions doivent être :
-- Fidèles au programme officiel (niveau BAC) et aux attentes réelles de l'épreuve.
+- Fidèles au programme officiel (niveau lycée) et aux attentes réelles de l'épreuve.
 - Progressives : connaissance → analyse → mise en relation → jugement argumenté.
 - BARÈME (composition sur 20) : QCM/Questions de connaissance = 5 pts ; exercices classiques = 7 pts au total ; dissertation finale = 8 pts.
 COMPOSITION OBLIGATOIRE (mélanger ces familles de questions) :
@@ -910,9 +910,9 @@ Pour les questions "choice" : la bonne réponse (correctAnswer) est celle que TU
 // s'appuie sur les réponses vérifiées par la passe de résolution (solution).
 const CORRECTION_PEDAGOGY = `
 ═══════════════════════════════════════════════════════════════
-PÉDAGOGIE DE CORRECTION (NIVEAU BAC AFRIQUE FRANCOPHONE)
+PÉDAGOGIE DE CORRECTION (NIVEAU LYCÉE AFRIQUE FRANCOPHONE)
 ═══════════════════════════════════════════════════════════════
-Tu corriges un élève de Terminale D en Afrique francophone (épreuve de BAC).
+Tu corriges un élève de lycée (Terminale) en Afrique francophone (épreuve d'examen national).
 - Note avec une BONTÉ EXIGEANTE : valorise toute démarche juste, sanctionne nettement les erreurs de fond.
 - Explications conformes au régime de la matière : calcul étape par étape en maths/physique/chimie ; raisonnement biologique argumenté en SVT ; argumentation rédigée en histoire/géographie/philosophie.
 - Si une réponse "correctAnswer" ou "solution" est fournie dans les données, c'est LA référence VALIDÉE par un professeur vérificateur : corrige par rapport à elle sans la remettre en cause.
@@ -925,7 +925,7 @@ const DIFFICULTY_RULES_BY_CATEGORY = {
     easy: `Niveau FACILE : Calculs directs en 1 ou 2 étapes. Application immédiate du cours. Pas de mélange de notions. (Ex. Maths : mettre sous la forme algébrique z = (3+6i)/(-3-4i) ; calculer (3+2i)(1-3i).)`,
     medium: `Niveau MOYEN : Calculs en 3 ou 4 étapes. Application du cours avec une petite réflexion. (Ex. Maths : écrire sous forme algébrique 2e^{2iπ/3} et ((1+i)/(2-i))² ; module et argument de (1+i)^9/(1-i)^7.)`,
     hard: `Niveau DIFFICILE : Calculs longs à plusieurs étapes. L'élève doit mobiliser plusieurs notions du chapitre. (Ex. Maths : module et argument de a = 3i(2+i)(4+2i)(1+i) ; calcul de ((1+i√3)/2)^{2010}.)`,
-    bac: `Niveau BAC (TRÈS DIFFICILE) : Exercices de synthèse type "Pascal Lainé" ou "Salissou Nazifi".
+    bac: `Niveau examen (TRÈS DIFFICILE) : Exercices de synthèse type "Pascal Lainé" ou "Salissou Nazifi".
   - Les calculs doivent être longs (équations du 3ème/4ème degré, changements de variable, trigonométrie inverse).
   - Enchaîner plusieurs phases de calcul (mouvements composés, réactions successives).
   - L'élève doit utiliser un cahier de brouillon pour réussir.
@@ -936,13 +936,13 @@ const DIFFICULTY_RULES_BY_CATEGORY = {
     easy: `Niveau FACILE (SVT) : restitution et lecture directes — définir, citer, compléter un texte, QCM évidents, VRAI/FAUX simples avec justification brève. Aucun calcul.`,
     medium: `Niveau MOYEN (SVT) : exploitation d'un document simple (graphique, tableau, expérience) — décrire, interpréter, expliquer un mécanisme ; QCM ; VRAI/FAUX justifié ; conclusion brève. Calculs seulement si le chapitre est génétique (proportions simples).`,
     hard: `Niveau DIFFICILE (SVT) : exploitation croisée de deux documents/données — mettre en relation des résultats d'expériences, expliquer un mécanisme complet, construire une argumentation biologique aboutissant à une conclusion. Génétique : échiquiers complets, proportions phénotypiques.`,
-    bac: `Niveau BAC (TRÈS DIFFICILE — SVT) : problème scientifique complet type BAC — restitution ciblée + exploitation rigoureuse de documents + déduction en chaîne + synthèse/conclusion rédigée. Génétique : croisements complexes (di/trihybridisme, linkage) avec échiquiers et proportions exactes.`
+    bac: `Niveau examen (TRÈS DIFFICILE — SVT) : problème scientifique complet type examen — restitution ciblée + exploitation rigoureuse de documents + déduction en chaîne + synthèse/conclusion rédigée. Génétique : croisements complexes (di/trihybridisme, linkage) avec échiquiers et proportions exactes.`
   },
   litteraire: {
     easy: `Niveau FACILE (matière littéraire) : questions de connaissance directes — citer, définir, situer dans le temps/l'espace, compléter. Réponses courtes attendues. AUCUN calcul.`,
     medium: `Niveau MOYEN (matière littéraire) : analyse — expliquer un fait/notion/document, dégager des causes ou des conséquences, caractériser. AUCUN calcul.`,
     hard: `Niveau DIFFICILE (matière littéraire) : mise en relation — comparer deux situations/notions/périodes, croiser des documents, construire une démonstration organisée. AUCUN calcul.`,
-    bac: `Niveau BAC (TRÈS DIFFICILE — matière littéraire) : dissertation/problème complet — analyse du sujet, mobilisation précise de connaissances, argumentation organisée, jugement critique personnelle. Philosophie : problématiser (thèse/antithèse/synthèse). AUCUN calcul.`
+    bac: `Niveau examen (TRÈS DIFFICILE — matière littéraire) : dissertation/problème complet — analyse du sujet, mobilisation précise de connaissances, argumentation organisée, jugement critique personnelle. Philosophie : problématiser (thèse/antithèse/synthèse). AUCUN calcul.`
   }
 };
 
@@ -1242,7 +1242,7 @@ function buildVariationBlock(subject, avoidStatements) {
       '    Maths : Énoncé « On considère z = (3+6i)/(-3-4i). 1.a) Mettre z sous forme algébrique. b) En déduire le module et un argument. » — ET PAS « Aïcha achète au marché... »\n' +
       '    Physique : Énoncé « Un mobile M a pour équation horaire x_M(t) = 40 - 4t et un mobile C : x_C(t) = 10 + t² (t en s, x en m). 1.a) Placer le repère et tracer les vecteurs vitesse. b) Calculer l\'instant de rencontre. »\n'
     : isSvt
-    ? '- STYLE OBLIGATOIRE — QUESTIONNAIRE + ANALYSE BAC SVT (PAS un exercice de maths) :\n' +
+    ? '- STYLE OBLIGATOIRE — QUESTIONNAIRE + ANALYSE SVT (lycée) (PAS un exercice de maths) :\n' +
       '  • Chaque exercice mélange : restitution de connaissances, exploitation d\'un document/donnée fourni dans l\'énoncé, QCM (max 2), VRAI/FAUX justifié, conclusion rédigée.\n' +
       '  • INTERDIT : exercice de calcul pur, données à calculer, format type maths (« mettre sous forme », « résoudre l\'équation »...).\n' +
       '  • Calculs UNIQUEMENT si le chapitre est génétique/données chiffrées du chapitre — sinon ZÉRO calcul.\n' +
@@ -1279,7 +1279,7 @@ function generationPrompt(config, avoidStatements, single) {
   const diffRules = diffRulesByCat[config.difficulty] || diffRulesByCat.medium;
   const variationBlock = buildVariationBlock(config.subject, avoidStatements);
 
-  return `Tu es un professeur expert du BAC en Afrique francophone.
+  return `Tu es un professeur expert de l'examen national en Afrique francophone.
 
 ${PEDAGOGY_RULES_BY_CATEGORY[category] || PEDAGOGY_RULES_CALC}
 ${specificRules}
@@ -1292,10 +1292,10 @@ MISSION : Génère DEUX sujets d'examen complets.
 Matière : ${subjectLabel}
 Niveau : ${config.level}
 Chapitre : ${config.chapter === 'all' ? 'tous les chapitres' : config.chapter}
-DIFFICULTÉ : c'est TOI, professeur, qui juges le niveau juste — de la maîtrise du cours jusqu'au niveau BAC. GRADATION OBLIGATOIRE : le Sujet 2 doit être VISIBLEMENT plus difficile que le Sujet 1 (énoncés plus riches, plus d'étapes de calcul, notions combinées).
+DIFFICULTÉ : c'est TOI, professeur, qui juges le niveau juste — de la maîtrise du cours jusqu'au niveau lycée. GRADATION OBLIGATOIRE : le Sujet 2 doit être VISIBLEMENT plus difficile que le Sujet 1 (énoncés plus riches, plus d'étapes de calcul, notions combinées).
 
 SUJET 1 — "Consolidation" : tester les bases du chapitre.
-SUJET 2 — "Approfondissement" : aller plus loin vers le BAC.
+SUJET 2 — "Approfondissement" : aller plus loin vers l'examen national.
 
 ${variationBlock}
 
@@ -1339,7 +1339,7 @@ function generationPromptFromNotebook(config, notebookContext, avoidStatements, 
     ? ''
     : 'GRADATION OBLIGATOIRE : le Sujet 2 doit être VISIBLEMENT plus difficile que le Sujet 1.';
 
-  return `Tu es un professeur expert du BAC en Afrique francophone.
+  return `Tu es un professeur expert de l'examen national en Afrique francophone.
 
 ${PEDAGOGY_RULES_BY_CATEGORY[category] || PEDAGOGY_RULES_CALC}
 ${specificRules}
@@ -1351,7 +1351,7 @@ L'élève a étudié un chapitre dans son cahier. Génère ${hasAnySubjectCount}
 
 Chapitre : ${notebookContext.chapterTitle}
 Matière : ${subjectLabel}
-DIFFICULTÉ : c'est TOI, professeur, qui juges le niveau juste — de la maîtrise du cours lu ci-dessous jusqu'au niveau BAC. ${gradation}
+DIFFICULTÉ : c'est TOI, professeur, qui juges le niveau juste — de la maîtrise du cours lu ci-dessous jusqu'au niveau lycée. ${gradation}
 
 ═══════════════════════════════════════════════════════════════
 CONTENU DU CHAPITRE ÉTUDIÉ
@@ -1449,7 +1449,7 @@ RÈGLES DE CORRECTION AVEC LE COURS (obligatoires) :
 - Ne contredis JAMAIS le cours de l'élève : s'il est approximatif, corrige en t'appuyant d'abord sur sa formulation.
 `
     : '';
-  return `Tu es un professeur correcteur expert du BAC en Afrique francophone. Ton rôle : corriger CHAQUE question avec une PÉDAGOGIE MAXIMALE, en attribuant une NOTE et une EXPLICATION à chaque question, sans exception.
+  return `Tu es un professeur correcteur expert de l'examen national en Afrique francophone. Ton rôle : corriger CHAQUE question avec une PÉDAGOGIE MAXIMALE, en attribuant une NOTE et une EXPLICATION à chaque question, sans exception.
 
 ${CORRECTION_PEDAGOGY}${courseBlock}
 
@@ -1631,7 +1631,7 @@ function repairExamStructure(exam, subjectName, expectedSubjects) {
     if (!subject.level) subject.level = sIdx === 0 ? 'consolidation' : 'approfondissement';
     subject.instructions = sIdx === 0
       ? 'Consolidez vos bases avec des exercices progressifs pour maîtriser l\'essentiel du chapitre.'
-      : 'Allez plus loin avec des exercices exigeants pour viser le niveau BAC.';
+      : 'Allez plus loin avec des exercices exigeants pour viser le niveau lycée.';
 
     if (!Array.isArray(subject.exercises)) subject.exercises = [];
     subject.exercises = subject.exercises.filter((ex) => ex && typeof ex === 'object');
@@ -2010,7 +2010,7 @@ function verificationPrompt(exam, subjectName, chapter) {
   const subjectLabel = SUBJECT_LABELS[subjectName] || subjectName;
   const category = subjectCategory(subjectName);
   const chapterLabel = chapter === 'all' ? 'tous les chapitres' : chapter;
-  return `Tu es un professeur VÉRIFICATEUR du BAC en Afrique francophone. On te donne un examen de ${subjectLabel} (chapitre : ${chapterLabel}) DÉJÀ rédigé par un autre professeur. Ton rôle : TRAITER toi-même CHAQUE question (tous les calculs, toutes les réponses rédigées), PUIS déclarer si la question est fiable.
+  return `Tu es un professeur VÉRIFICATEUR de l'examen national en Afrique francophone. On te donne un examen de ${subjectLabel} (chapitre : ${chapterLabel}) DÉJÀ rédigé par un autre professeur. Ton rôle : TRAITER toi-même CHAQUE question (tous les calculs, toutes les réponses rédigées), PUIS déclarer si la question est fiable.
 
 ⚠️ ALIGNEMENT STRICT : chaque réponse doit répondre à LA question dont tu recopies le début ET dont tu reprends la "key" — jamais à une autre question de l'examen. Traite les questions DANS L'ORDRE, une par une (les clés s1.* = Sujet 1, s2.* = Sujet 2 : NE LES CONFONDS PAS).
 
@@ -2022,7 +2022,7 @@ NATURE DE LA MATIÈRE : ${CATEGORY_LABELS[category] || ''}.
 DÉFAUTS À SIGNALER (verdict "defaut" + fix obligatoire) :
 - question IMPOSSIBLE, ambiguë, ou dont les données de l'énoncé ne suffisent pas ;
 - INCOHÉRENCE INTERNE dans l'énoncé (données contradictoires entre elles, tableau qui contredit le texte) ;
-- résultat INEXISTANT, absurde, ou mal calibré pour le niveau BAC ;
+- résultat INEXISTANT, absurde, ou mal calibré pour le niveau lycée ;
 - en Mathématiques : valeur décimale non exacte là où des valeurs EXACTES sont attendues (surtout Nombres complexes : jamais 3,5i, jamais 2,75+1,5i) ;
 - matière littéraire : question qui exige un CALCUL ou une opération arithmétique ;
 - SVT : question de calcul pur dans un chapitre non chiffré ;
@@ -2607,7 +2607,7 @@ RÈGLES DE CORRECTION AVEC LE COURS (obligatoires) :
 `
     : '';
 
-  return `Tu es un professeur correcteur expert du BAC en Afrique francophone. Corrige avec une PÉDAGOGIE MAXIMALE les questions ci-dessous, chacune avec une NOTE précise et des ÉTAPES DE CORRECTION.${courseBlock}
+  return `Tu es un professeur correcteur expert de l'examen national en Afrique francophone. Corrige avec une PÉDAGOGIE MAXIMALE les questions ci-dessous, chacune avec une NOTE précise et des ÉTAPES DE CORRECTION.${courseBlock}
 
 QUESTIONS À CORRIGER (le QCM est déjà noté : ne corrige QUE ces questions) :
 ${JSON.stringify(items, null, 1)}

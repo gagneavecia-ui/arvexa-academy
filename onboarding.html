@@ -14,11 +14,12 @@
   <link rel="stylesheet" href="perf.css">
   <link rel="icon" href="icon.png" type="image/png">
 
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <script src="analytics.js"></script>
   <script src="register-sw.js" defer></script>
-  <script src="bac-date.js"></script>
+  <script src="exam-date.js"></script>
 
   <link rel="stylesheet" href="arvexa-ui.css">
   <style>
@@ -1012,10 +1013,10 @@
     return [firstName, lastName].filter(Boolean).join(' ').trim() || 'Élève';
   }
 
-  function getBacYear() {
-  // ⚡ Délègue à bac-date.js (source unique de vérité)
-  if (typeof window.ARVEXA_getBacYear === 'function') {
-    return window.ARVEXA_getBacYear();
+  function getExamYear() {
+  // ⚡ Délègue à exam-date.js (source unique de vérité)
+  if (typeof window.ARVEXA_getExamYear === 'function') {
+    return window.ARVEXA_getExamYear();
   }
 
   // Fallback de secours
@@ -1100,7 +1101,7 @@
     userEmail.textContent = email;
 
     // ✅ v8.31 — affichage dynamique : la VRAIE classe (6ᵉ → Licence 3)
-    // et le VRAI objectif (BEPC pour la 3ᵉ, BAC pour la Terminale).
+    // et le VRAI objectif (BEPC pour la 3ᵉ, examen national pour la Terminale).
     // ✅ v8.34 — classe libre : le texte tapé par l'élève prime.
     // Legacy : 'terminale_d' (comptes v ≤ 8.30) reste affiché « Terminale D ».
     const CL = window.ARVEXA_CLASSES;
@@ -1123,7 +1124,7 @@
     } else {
       userGoal.textContent = CL
         ? CL.goal(data.classId, data.examYear)
-        : `BAC ${data.examYear || getBacYear()}`;
+        : `Examen national ${data.examYear || getExamYear()}`;
     }
 
     skeletonLoading.style.display = 'none';

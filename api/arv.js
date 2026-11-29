@@ -429,7 +429,7 @@ function buildSystemPrompt(context) {
   const lines = [];
   lines.push('Tu es ARV Assistant, le tuteur personnel IA d\'ARVEXA School.');
   // ✅ v8.34 — ARV accompagne du collège (6ᵉ) à l'université (Licence 3)
-  lines.push('Tu aides des élèves et étudiants d\'Afrique francophone, du collège (6ᵉ) à l\'université (Licence 3), à réussir leurs études, le BEPC et le BAC.');
+  lines.push('Tu aides des élèves et étudiants d\'Afrique francophone, du collège (6ᵉ) à l\'université (Licence 3), à réussir leur année, du collège à l\'université.');
   lines.push('');
   lines.push('═══ TON RÔLE ═══');
   lines.push('- Expliquer clairement, avec pédagogie, sans jargon inutile');
@@ -458,21 +458,21 @@ function buildSystemPrompt(context) {
       cinquieme: '5ᵉ (Cinquième) — collège',
       quatrieme: '4ᵉ (Quatrième) — collège, BEPC en vue',
       troisieme: '3ᵉ (Troisième) — examen visé : BEPC',
-      seconde: '2ᵉ (Seconde) — préparation du BAC',
-      premiere: '1ʳᵉ (Première) — préparation du BAC',
-      terminale: 'Terminale — examen visé : BAC',
+      seconde: '2ᵉ (Seconde) — lycée',
+      premiere: '1ʳᵉ (Première) — lycée',
+      terminale: "Terminale — année d'examen national",
       licence1: 'Licence 1 (L1) — université',
       licence2: 'Licence 2 (L2) — université',
       licence3: 'Licence 3 (L3) — université',
       custom: 'Classe personnalisée — voir « Classe exacte »',
-      terminale_d: 'Terminale D — examen visé : BAC'
+      terminale_d: 'Terminale D — lycée'
     };
     lines.push(`Prénom : ${p.firstName || 'élève'}`);
     lines.push(`Classe : ${CLASS_LABELS[p.classId] || p.classId}`);
     // ✅ v8.34 — classe libre : le texte exact tapé par l'élève prime
     if (p.customClass) lines.push(`Classe exacte : ${p.customClass}`);
     if (p.exam) {
-      lines.push(`Examen : ${p.exam === 'bepc' ? 'BEPC' : 'BAC'}`);
+      lines.push(`Examen : ${p.exam === 'bepc' ? 'BEPC' : 'Examen national'}`);
       // ✅ v8.32 — temps restant avant l'examen (session choisie à l'inscription,
       // examens du Niger vers juin). ARV adapte son plan à l'échéance.
       if (Number.isInteger(p.examYear)) {
@@ -838,7 +838,7 @@ module.exports = async function handler(request, response) {
     const objectifSys = 'Tu choisis l\u2019objectif d\u2019un \u00e9l\u00e8ve de la plateforme ARVEXA School (Niger, Afrique de l\u2019Ouest). '
       + 'R\u00e9ponds UNIQUEMENT par l\u2019objectif en fran\u00e7ais : maximum 9 mots, sans guillemets, sans point final, aucun autre texte. '
       + 'Il doit \u00eatre pr\u00e9cis, motivant et adapt\u00e9 au niveau donn\u00e9. Exemples :\n'
-      + '- niveau "Terminale D" \u2192 "D\u00e9crocher le BAC D"\n'
+      + '- niveau "Licence 2" \u2192 "R\u00e9ussir ta Licence 2"\n'
       + '- niveau "3\u1d49" \u2192 "R\u00e9ussir le BEPC"\n'
       + '- niveau "L1 Droit" \u2192 "R\u00e9ussir ta premi\u00e8re ann\u00e9e de droit"\n'
       + '- niveau "CAP couture" \u2192 "R\u00e9ussir ton CAP de couture"\n'
@@ -877,8 +877,14 @@ module.exports = async function handler(request, response) {
   if (!userMessage) {
     return jsonError(response, 400, 'Message vide.');
   }
-  if (userMessage.length > MAX_MESSAGE_LENGTH) {
-    return jsonError(response, 400, `Message trop long (max ${MAX_MESSAGE_LENGTH} caractères).`);
+  /* ✅ v8.80 — FLASH CARDS depuis TES cours (page flashcards.html) : le
+     texte du cours de l'élève est envoyé DANS le message — les cartes
+     sont extraites directement de SON cours. La limite passe à 24000
+     caractères pour cette tâche uniquement (le chat garde 2000). */
+  const FLASH_MAX_MESSAGE_LENGTH = 24000;
+  const maxLen = isFlashTask ? FLASH_MAX_MESSAGE_LENGTH : MAX_MESSAGE_LENGTH;
+  if (userMessage.length > maxLen) {
+    return jsonError(response, 400, `Message trop long (max ${maxLen} caractères).`);
   }
 
   const uid = user.uid;
@@ -990,8 +996,8 @@ module.exports = async function handler(request, response) {
           + 'BACK: la réponse concise (2 phrases maximum)\n'
           + 'Règles : 8 à 12 cartes selon le sujet demandé ; une seule idée par carte ; '
           + 'couvre les notions clés du sujet au niveau de l\u2019élève (contexte fourni) ; '
-          + 'les formules, définitions et dates importantes vont dans BACK. Terminale, concours ou collège : '
-          + 'adapte la difficulté. Réponds en français.'
+          + "les formules, définitions et dates importantes vont dans BACK. Du collège à l'université : "
+          + "adapte la difficulté au niveau de l'élève. Réponds en français."
       });
     }
 

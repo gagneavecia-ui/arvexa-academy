@@ -39,7 +39,7 @@
     'index.html', 'arv-progress.html', 'arv.html', 'exam.html',
     'quotidien.html', 'matiere.html', 'chapitre.html', 'lecture.html',
     'progression.html', 'profil.html', 'abonnement.html',
-    'notifications.html', 'marketplace.html', 'exam-history.html',
+    'notifications.html', 'marketplace.html', 'flashcards.html', 'exam-history.html',
     'planificateur.html', 'calculatrice.html', 'formulaires.html',
     'tableau-periodique.html', 'mathmind.html', 'ambassadeur.html',
     'onboarding.html', 'outils.html', 'whatsapp.html',

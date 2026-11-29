@@ -533,3 +533,40 @@ dialog, dialog * {
    levée est désormais pilotée uniquement par les données réelles
    (portes ARVSkel + sorties vérifiées de chaque page).
    ═══════════════════════════════════════════════════════════════ */
+
+/* ═══════════════════════════════════════════════════════════════════
+   ✅ v8.80 — GARDE-FOU ANTI-COMPRESSION (marketplace, ambassadeur…)
+   ═══════════════════════════════════════════════════════════════════
+   Constat (captures du propriétaire) : la page entière s'affiche en une
+   colonne minuscule — titres empilés lettre par lettre, cartes collées
+   côte à côte, contenu réduit à un quart d'écran. Cause : tout état où
+   html/body (ou le conteneur de la page) passe en flex/grid/float —
+   chaque bloc se replie alors sur sa largeur min-content (≈100 px),
+   aggravé par overflow-wrap:anywhere + min-width:0 (anti-débordement).
+   Verrou : le document reste TOUJOURS un flux de blocs classique à
+   pleine largeur ; les pages font leurs mises en page DANS .container,
+   header, main… — JAMAIS sur html/body. Sans effet sur les pages saines. */
+html {
+  display: block !important;
+}
+body {
+  width: 100% !important;
+  max-width: 100% !important;
+  /* Si un état parasite transforme le body en conteneur flex, il empile
+     TOUJOURS verticalement (jamais la rangée qui replie chaque bloc sur
+     sa largeur min-content). Les pages saines (bloc) n'en sont pas affectées ;
+     arv-progress / mathmind (flex column) gardent leur mise en page. */
+  flex-direction: column !important;
+}
+/* Barre du haut et conteneur de page : au pire, pleine largeur —
+   jamais repliés sur leur min-content. */
+header.header,
+header.page-header {
+  width: 100%;
+  box-sizing: border-box;
+}
+body > .container,
+body > main.container {
+  width: 100%;
+  box-sizing: border-box;
+}
