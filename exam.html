@@ -829,6 +829,11 @@ async function loadMySubjects(force) {
         .map((s) => ({ key: s.key, label: s.label || (SUBJECTS[s.key] ? SUBJECTS[s.key].label : s.key), sectionsCount: s.sectionsCount || 0 }));
       writeSubjectsCache(mine);
       paintSubjects(mine);
+    } else if (pl && pl.error && !readSubjectsCache().length) {
+      /* ✅ v8.87 — service surchargé : un message honnête au lieu de
+         « Aucune matière résumée » (trompeur quand le cahier a des cours). */
+      const hint = $('ctaHint');
+      if (hint) hint.textContent = String(pl.error).slice(0, 120);
     }
   } catch (e) { /* le cache reste affiché */ }
 }

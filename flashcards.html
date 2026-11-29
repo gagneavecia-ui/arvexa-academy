@@ -545,6 +545,18 @@
       paintFlow();
     } catch (serverErr) {
       console.warn('Flash Cards — chargement serveur :', serverErr && serverErr.message);
+      /* ✅ v8.87 — service surchargé (quota Firestore) : un bandeau clair au
+         lieu d'un état vide trompeur (« Aucun cours » alors que le cahier a
+         des cours). Le cache local reste affiché s'il existe. */
+      const msg = String((serverErr && serverErr.message) || '');
+      if (/sollicité|SERVICE_BUSY/i.test(msg)) {
+        const b = $('bannerError');
+        if (b) {
+          $('bannerErrorText').textContent = msg;
+          b.classList.add('show');
+          setTimeout(() => b.classList.remove('show'), 8000);
+        }
+      }
       try { await loadSectionCoursesClient(uid); } catch (e) {}
     } finally {
       sectionsLoading = false;
