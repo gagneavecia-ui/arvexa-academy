@@ -423,9 +423,11 @@ function startTimer() {
 /* ── session d'essai : un VRAI compte Firebase éphémère (aucune inscription) ── */
 async function ensureTrialSession() {
   if (auth.currentUser) return auth.currentUser;
-  const res = await fetch('/api/trial', {
+  /* ✅ v8.86b — l'essai vit dans l'API progress (action pré-auth) : le site
+     respecte la limite de 12 fonctions serverless du plan Vercel Hobby. */
+  const res = await fetch('/api/progress', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'start' })
+    body: JSON.stringify({ action: 'trialStart' })
   });
   const pl = await res.json().catch(() => null);
   if (!res.ok || !pl || !pl.customToken) {
@@ -601,9 +603,9 @@ function renderResult(pl) {
 onAuthStateChanged(auth, (user) => {
   if (user) {
     try { localStorage.setItem('arvexa_trial_uid', user.uid); } catch (e) {}
-    fetch('/api/trial', {
+    fetch('/api/progress', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'status', uid: user.uid })
+      body: JSON.stringify({ action: 'trialStatus', uid: user.uid })
     }).then((r) => r.json()).then((pl) => {
       if (pl && pl.success && pl.trial && pl.used) {
         /* le résumé offert a déjà été consommé : nudge inscription */

@@ -58,7 +58,9 @@ const RATE_LIMITS = {
   getMateContact: 20,      // ✅ v8.54a — numéro WhatsApp d'un camarade (À proximité)
   generateSectionExtras: 12, // ✅ v8.44a — IA à la demande (QCM court + carte mentale) — l'élève qui vérifie en basculant d'onglets ne doit pas se bloquer
   getSmartCard: 30,       // ✅ v8.43 — lecture légère (carte intelligente de l'accueil)
-  trackStudyTime: 60      // léger, fréquent
+  trackStudyTime: 60,     // léger, fréquent
+  trialStart: 4,          // ✅ v8.86 — essai sans compte : 4 démarrages/min/IP max
+  trialStatus: 20         // ✅ v8.86 — lecture légère de l'état de l'essai
 };
 
 const DEFAULT_RATE_LIMIT = 30;
@@ -4618,6 +4620,122 @@ async function getMateContact(uid, body) {
   return { success: true, hasNumber: Boolean(whatsapp), name, whatsapp };
 }
 
+// ────────────────────────────────────────────────────────────────
+// ✅ v8.86 — ESSAI GRATUIT SANS COMPTE (demande du propriétaire : « l'élève
+// peut résumer UN cours gratuitement avant même de faire son inscription »).
+// Intégré ICI (actions pré-auth du même module) pour rester dans la limite de
+// 12 fonctions serverless du plan Hobby de Vercel — plus de fichier séparé.
+//
+// trialStart(request) → crée un compte Firebase ÉPHÉMÈRE via l'admin SDK
+// (aucun réglage console requis), son profil Firestore marqué trial:true
+// avec aiCreditsResume: 5 (l'OCR des photos/PDF passe par la MÊME réserve
+// « resume » : chaque lot d'images coûte 1, l'analyse complète 1 — la page
+// n'autorise qu'UNE analyse et la limite IP borne l'abus), renvoie un
+// CUSTOM TOKEN que la page échange avec signInWithCustomToken() : l'élève
+// obtient une VRAIE session → tout l'existant fonctionne (OCR, analyse,
+// règles Firestore) sans rien casser à la sécurité.
+// Garde-fous : 3 sessions d'essai par IP et par jour (collection
+// trialSessions, IP JAMAIS stockée en clair — hash salé), expiration 24 h.
+// ────────────────────────────────────────────────────────────────
+const TRIAL_MAX_PER_IP_PER_DAY = 3;
+const TRIAL_RESUME_CREDITS = 5;
+
+function trialIpHash(ip) {
+  const crypto = require('crypto');
+  return crypto.createHash('sha256')
+    .update('arvexa-trial::' + String(ip) + '::' + new Date().toISOString().slice(0, 10))
+    .digest('hex').slice(0, 32);
+}
+
+async function trialStart(request) {
+  const { db, auth } = getAdminServices();
+  const ip = trialIpHash(clientIp(request));
+  const day = new Date().toISOString().slice(0, 10);
+
+  // Limite : 3 sessions d'essai par IP et par jour
+  let createdToday = 0;
+  try {
+    const snap = await db.collection('trialSessions')
+      .where('ipHash', '==', ip)
+      .where('day', '==', day)
+      .count().get();
+    createdToday = snap.data().count || 0;
+  } catch (e) {
+    // la collection peut ne pas encore exister — 0 session alors
+    createdToday = 0;
+  }
+  if (createdToday >= TRIAL_MAX_PER_IP_PER_DAY) {
+    const err = new Error('TRIAL_LIMIT');
+    err.code = 'TRIAL_LIMIT';
+    throw err;
+  }
+
+  // 1) Compte Firebase éphémère : ni email ni mot de passe — aucune adresse
+  //    réelle n'est créée, il n'existe que le temps de l'essai.
+  const user = await auth.createUser({ displayName: 'Essai ARVEXA' });
+
+  // 2) Profil Firestore conforme aux règles, UN résumé offert (OCR inclus)
+  const now = new Date();
+  const expiry = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  await db.collection('users').doc(user.uid).set({
+    uid: user.uid,
+    firstName: 'Essai',
+    lastName: '',
+    fullName: 'Essai ARVEXA',
+    email: '',
+    establishment: '',
+    classId: 'terminale_d',
+    exam: 'national',
+    role: 'student',
+    onboardingCompleted: false,
+    premium: false,
+    isUnlocked: false,
+    hasDeposited: false,
+    subscriptionStatus: 'none',
+    accountStatus: 'active',
+    trial: true,
+    trialStartedAt: now,
+    aiCreditsResume: TRIAL_RESUME_CREDITS,
+    aiCreditsExam: 0,
+    aiCreditsFlash: 0,
+    aiCreditsChat: 0,
+    aiCredits: 0,
+    creditsExpiry: expiry,
+    createdAt: now,
+    updatedAt: now
+  });
+
+  // 3) Traçabilité anti-abus (hash d'IP salé, jamais l'IP brute)
+  await db.collection('trialSessions').add({ uid: user.uid, ipHash: ip, day, createdAt: now });
+
+  // 4) Custom token → la page l'échange contre une vraie session
+  const customToken = await auth.createCustomToken(user.uid, { trial: true });
+  return {
+    success: true,
+    customToken,
+    uid: user.uid,
+    trial: { resumeCredits: TRIAL_RESUME_CREDITS, expiresAt: expiry.toISOString() }
+  };
+}
+
+async function trialStatus(body) {
+  const { db } = getAdminServices();
+  const uid = String(body && body.uid || '');
+  if (!uid) throw { status: 400, message: 'uid requis.' };
+  const snap = await db.collection('users').doc(uid).get();
+  if (!snap.exists) throw { status: 404, message: 'Session introuvable.' };
+  const d = snap.data() || {};
+  if (d.trial !== true) return { success: true, trial: false };
+  const remaining = Math.max(0, Number(d.aiCreditsResume || 0));
+  return {
+    success: true,
+    trial: true,
+    used: remaining <= 0,
+    remaining,
+    expiresAt: d.creditsExpiry && d.creditsExpiry.toDate ? d.creditsExpiry.toDate().toISOString() : null
+  };
+}
+
 module.exports = async function handler(request, response) {
   applyCors(request, response);
 
@@ -4634,6 +4752,22 @@ module.exports = async function handler(request, response) {
   // ✅ Rate limit adaptatif selon l'action (bucket isolé par action — v4.13)
   if (rateLimited(clientIp(request), action)) {
     return jsonError(response, 429, 'Service momentanément saturé. Réessaie dans quelques secondes.');
+  }
+
+  // ✅ v8.86 — ESSAI GRATUIT SANS COMPTE : actions PRÉ-AUTH (l'essai sert
+  // justement à ouvrir une session AVANT toute inscription). Rate-limit par
+  // IP déjà appliqué ci-dessus ; trialStart est borné à 4/min/IP et à
+  // 3 sessions/jour/IP (fonction trialStart, plus bas).
+  if (action === 'trialStart' || action === 'trialStatus') {
+    try {
+      if (action === 'trialStart') return response.status(200).json(await trialStart(request));
+      return response.status(200).json(await trialStatus(body));
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : String(err);
+      console.error('[PROGRESS trial]', msg);
+      if (msg === 'TRIAL_LIMIT') return jsonError(response, 429, "Tu as déjà utilisé ton essai gratuit aujourd'hui. Crée ton compte pour continuer !", 'TRIAL_LIMIT');
+      return jsonError(response, 503, 'Essai momentanément indisponible. Réessaie dans un instant.');
+    }
   }
 
   let user;
