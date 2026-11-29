@@ -3632,7 +3632,7 @@ function armExamDeadline(response) {
       if (!response.headersSent) {
         response.status(503).json({
           success: false,
-          error: "Le service est très sollicité. Réessaie dans quelques instants — ta demande n'a pas été perdue.",
+          error: "Le service est très sollicité à cette heure. Réessaie dans quelques instants.",
           code: 'DEADLINE_EXCEEDED',
           retryAfter: 30
         });

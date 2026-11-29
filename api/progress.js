@@ -3098,6 +3098,11 @@ async function getDashboard(uid, opts) {
     if (cached) return cached;
   }
 
+  /* ✅ v8.87 — les requêtes matières ne masquent PLUS les erreurs de quota :
+     sous rate-limit Firestore, l'ancien .catch(() => ({docs:[]})) renvoyait
+     un cahier VIDE (les données de l'élève « n'apparaissaient pas » et les
+     boutons d'Épreuves semblaient morts). Une erreur quota remonte maintenant
+     en 503 clair via le catch global plus bas. */
   const chaptersPromises = ALLOWED_SUBJECTS_ARRAY.map((subjectKey) =>
     db
       .collection('users').doc(uid)
@@ -3106,9 +3111,11 @@ async function getDashboard(uid, opts) {
       .orderBy('updatedAt', 'desc')
       .limit(50)
       .get()
-      .catch(() => ({ docs: [] }))
+      .catch((e) => {
+        if (isFirestoreQuotaError(e)) throw e;
+        return { docs: [] };
+      })
   );
-
   // ✅ v8.87 — UNE SEULE capture dailyActivity pour série + temps + courbe
   const dailyPromise = db.collection('users').doc(uid).collection('dailyActivity')
     .orderBy('date', 'desc').limit(365).get()
@@ -3420,16 +3427,37 @@ async function listChapters(uid, body) {
 async function listFlashCourses(uid) {
   const { db } = getAdminServices();
 
-  const chaptersPromises = ALLOWED_SUBJECTS_ARRAY.map((subjectKey) =>
+  /* ✅ v8.87 — NE PLUS AVALER LES ERREURS DE QUOTA : sous rate-limit
+     Firestore, les .catch(() => ({docs:[]})) faisaient croire à « aucun
+     cours » (la page Flash Cards semblait déconnectée du Résumé). Désormais
+     une erreur quota remonte en 503 clair (le client affiche un vrai
+     message au lieu d'un état vide trompeur). */
+  const readChaptersOrThrow = (subjectKey) =>
     db.collection('users').doc(uid)
       .collection('notebooks').doc(subjectKey)
       .collection('chapters')
       .orderBy('updatedAt', 'desc')
       .limit(20)
       .get()
-      .catch(() => ({ docs: [] }))
-  );
-  const chaptersResults = await Promise.all(chaptersPromises);
+      .catch((e) => {
+        if (isFirestoreQuotaError(e)) throw e;
+        return { docs: [] };
+      });
+
+  let chaptersResults;
+  try {
+    chaptersResults = await Promise.all(ALLOWED_SUBJECTS_ARRAY.map(readChaptersOrThrow));
+  } catch (e) {
+    if (isFirestoreQuotaError(e)) {
+      throw {
+        status: 503,
+        code: 'SERVICE_BUSY',
+        message: "Service très sollicité à cette heure. Réessaie dans quelques minutes, tout revient dès que le calme revient.",
+        retryAfter: 120
+      };
+    }
+    throw e;
+  }
 
   const jobs = [];
   ALLOWED_SUBJECTS_ARRAY.forEach((subjectKey, index) => {
@@ -4876,7 +4904,7 @@ function armHardDeadline(response, label) {
       if (!response.headersSent) {
         response.status(503).json({
           success: false,
-          error: "Le service est très sollicité. Réessaie dans quelques instants — ta demande n'a pas été perdue.",
+          error: "Le service est très sollicité à cette heure. Réessaie dans quelques instants.",
           code: 'DEADLINE_EXCEEDED',
           retryAfter: 30
         });
