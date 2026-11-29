@@ -822,6 +822,15 @@
       outline: 2px solid var(--accent-bright);
       outline-offset: 3px;
     }
+    /* ✅ v8.85 — LE TRAIT SUR LE CADENAS (demande propriétaire) : l'anneau
+       or du focus clavier était dessiné AUTOUR du champ — dans une rangée
+       icône + champ (overflow:hidden), seul le segment GAUCHE restait
+       visible : une barre or verticale collée au cadenas. Ces champs
+       annoncent déjà le focus par leur bordure dorée (:focus-within) —
+       l'anneau est retiré pour eux, et UNIQUEMENT pour eux. */
+    .field-input-wrap input:focus-visible {
+      outline: none;
+    }
 
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }

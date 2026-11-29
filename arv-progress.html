@@ -3693,28 +3693,9 @@ select:focus-visible,
 <div class="modal-backdrop" id="modalBackdrop"></div>
 <div class="toast-container" id="toastContainer"></div>
 
-<!-- POP-UP PREMIUM UNIVERSEL (✅ v8.7 — rétabli, design d'origine) -->
-<div class="arvexa-popup-overlay" id="premiumOverlay">
-  <div class="arvexa-popup" role="dialog" aria-modal="true" aria-labelledby="premiumPopupTitle">
-    <button class="arvexa-popup-close" id="premiumClose" aria-label="Fermer">
-      <i class="fas fa-times"></i>
-    </button>
-    <i class="fas fa-crown arvexa-popup-icon"></i>
-    <h2 class="arvexa-popup-title" id="premiumPopupTitle">
-      Limite de sections <em>atteinte</em>
-    </h2>
-    <p class="arvexa-popup-message">
-      Tu as utilisé tes <strong>5 sections gratuites</strong> ce mois-ci.
-      Passe à Premium pour analyser tes cours sans limite.
-    </p>
-    <div class="arvexa-popup-actions">
-      <a href="abonnement.html" class="arvexa-popup-btn primary">
-        <i class="fas fa-crown"></i>
-        Découvrir Premium
-      </a>
-    </div>
-  </div>
-</div>
+<!-- ✅ v8.85 — pop-up « requêtes » UNIFORME au site : même design que la
+     modale de déconnexion (arvexa-paywall.js l'injecte). L'ancienne pop-up
+     « premiumOverlay » est retirée de la page. -->
 
 <script type="importmap">
 { "imports": {
@@ -6499,26 +6480,12 @@ function confirmDelete({ title, message, onConfirm }) {
   });
 }
 
-// ✅ v8.7 — pop-up Premium UNIVERSEL rétabli (design d'origine)
+// ✅ v8.85 — pop-up « requêtes » UNIFORME (même design que la modale de
+// déconnexion, via arvexa-paywall.js). Le message reste court : requêtes
+// Résumé finies → Marketplace ou Premium.
 function showPremiumModal() {
-  const overlay = $('premiumOverlay');
-  if (overlay) overlay.classList.add('show');
+  window.arvexaPaywall('resume');
 }
-
-function hidePremiumModal() {
-  const overlay = $('premiumOverlay');
-  if (overlay) overlay.classList.remove('show');
-}
-
-$('premiumClose')?.addEventListener('click', hidePremiumModal);
-$('premiumOverlay')?.addEventListener('click', (e) => {
-  if (e.target === $('premiumOverlay')) hidePremiumModal();
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && $('premiumOverlay')?.classList.contains('show')) {
-    hidePremiumModal();
-  }
-});
 
 function openNewChapterModal(subject) {
   const info = SUBJECTS[subject];
@@ -8005,6 +7972,22 @@ function openAddCourseModal(context) {
     if (submitBtn) { submitBtn.disabled = true; submitBtn.classList.add('loading'); }
     stopAcDictation();
 
+    /* ✅ v8.85 — DÉTECTION DE DOUBLON (demande du propriétaire : « si le
+       même cours à la lettre veut être résumé encore, dès que ça commence
+       on vérifie : si c'est le cas, on informe l'élève et on le dirige
+       directement vers le cours résumé »). Une copie EXACTE d'une section
+       déjà résumée ne re-déclenche PAS l'analyse : pop-up « Cours déjà
+       résumé » + ouverture directe de la section existante. Le texte saisi
+       reste dans le brouillon si l'élève choisit « Plus tard ». */
+    try {
+      const dup = await findDuplicateSection(rawInput);
+      if (dup) {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.classList.remove('loading'); }
+        offerExistingSection(dup);
+        return;
+      }
+    } catch (e) { /* la vérification de doublon ne bloque jamais l'analyse */ }
+
     // ✅ v8.41 — le contexte suit la SOURCE du texte : si ce texte vient d'une
     // extraction (photos/PDF), c'est le contexte FIGÉ au début de l'extraction
     // qui gagne ; sinon c'est le contexte de la modale (section ou cours).
@@ -8154,6 +8137,58 @@ function openAddCourseModal(context) {
       }
     }
   }
+
+/* ✅ v8.85 — recherche de doublon : comparaison SANS casse, sans accents,
+   sans ponctuation ni espaces superflus — un même cours re-collé à la
+   lettre (ou avec juste la mise en forme qui change) est reconnu. */
+function normCourseText(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+}
+async function findDuplicateSection(rawInput) {
+  const probe = normCourseText(rawInput);
+  if (probe.length < 40) return null; /* trop court pour conclure */
+  const data = await callApi('listFlashCourses');
+  const courses = (data && data.courses) || [];
+  for (const c of courses) {
+    const other = normCourseText(c.rawInput || '');
+    if (other && other === probe) {
+      return {
+        subject: c.subject || '',
+        chapterId: c.chapterId || '',
+        sectionId: c.sectionId || c.id || '',
+        title: c.title || c.chapterTitle || 'Ton cours'
+      };
+    }
+  }
+  return null;
+}
+function offerExistingSection(dup) {
+  const go = () => {
+    try { closeModal(); } catch (e) {}
+    __isAddCourseModalOpen = false;
+    if (dup.subject && dup.chapterId && dup.sectionId) {
+      navigate('section', { subject: dup.subject, chapterId: dup.chapterId, sectionId: dup.sectionId });
+    } else {
+      try { applyRoute({ view: 'notebooks', params: {} }); } catch (e) {}
+    }
+    showToast('Tu as déjà résumé ce cours — le voici', 'info');
+  };
+  /* même DESIGN que la modale de déconnexion (arvexa-confirm.js) */
+  if (window.arvexaConfirm) {
+    window.arvexaConfirm({
+      title: 'Cours déjà résumé',
+      icon: '\ud83d\udcd6',
+      message: 'Tu as déjà résumé <strong>&laquo; ' + escapeHtml(dup.title) + ' &raquo;</strong> à l\'identique. On t\'y emmène directement.',
+      confirmText: 'Voir le cours',
+      cancelText: 'Plus tard',
+      variant: 'primary',
+      onConfirm: go
+    });
+  } else {
+    go();
+  }
+}
 
   // ✅ v8.41 — ordre d'ouverture : un extraction LIVE d'abord (la modale
   // rouverte via la pastille doit refléter la progression), sinon la saisie
@@ -8530,6 +8565,7 @@ window.addEventListener('arvexa-progress-updated', () => {
 });
 </script>
 <script type="module" src="./arvexa-confirm.js"></script>
+<script type="module" src="./arvexa-paywall.js"></script><!-- ✅ v8.85 — pop-up requêtes uniforme (design déconnexion) -->
 <script src="arvexa-modal.js" defer></script>
 <script src="arvexa-data.js"></script>
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
