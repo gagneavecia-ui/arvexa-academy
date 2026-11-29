@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>ARVEXA — Essai gratuit, sans compte</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0A0A0A">
+  <meta name="description" content="Résume ton premier cours GRATUITEMENT, sans créer de compte — photo, PDF, voix ou texte. ARVEXA School.">
+  <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
+  <script src="theme.js"></script>
+  <script src="arvexa-spa.js"></script>
+  <script src="arvx-ai.js" defer></script><!-- ✅ OCR photos / pages PDF -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="arvexa-ui.css">
+  <style>
+    :root { --accent: #B8860B; --accent-bright: #E0B84A; }
+    * { box-sizing: border-box; }
+    html { background: #0A0A0A; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      font-family: 'Inter', system-ui, sans-serif; color: var(--text-light, #F5F1E6);
+      background: radial-gradient(120% 100% at 50% 0%, #16130A 0%, #0A0A0A 55%, #050505 100%);
+    }
+    html[data-theme="light"] body { background: radial-gradient(120% 100% at 50% 0%, #FFFFFF 0%, #F5F1E6 60%, #EFE9D9 100%); color: #3A3220; }
+    .tg-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; max-width: 760px; width: 100%; margin: 0 auto; }
+    .tg-brand { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 19px; color: var(--text-light, #F5F1E6); text-decoration: none; letter-spacing: 0.2px; }
+    .tg-brand .accent { color: var(--accent-bright); }
+    .tg-theme { background: transparent; color: var(--text-dim); border: 1px solid rgba(255,255,255,0.10); border-radius: 12px; padding: 9px 12px; font-size: 15px; cursor: pointer; }
+    html[data-theme="light"] .tg-brand { color: #3A3220; }
+    html[data-theme="light"] .tg-theme { color: #5A4A10; border-color: rgba(184,134,11,0.35); }
+    main.tg-main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 4px 16px calc(70px + env(safe-area-inset-bottom)); }
+
+    .tg-hero { text-align: center; margin: 10px 0 20px; }
+    .tg-hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(24px, 6vw, 34px); font-weight: 700; line-height: 1.22; margin: 0; }
+    .tg-hero h1 em { color: var(--accent-bright); font-style: italic; }
+    .tg-hero p { margin: 10px auto 0; max-width: 520px; font-size: 14px; line-height: 1.65; color: var(--text-dim); }
+    .tg-free-badge { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 14px; padding: 7px 14px; border-radius: 999px;
+      background: linear-gradient(135deg, rgba(224,184,74,.18), rgba(184,134,11,.08)); border: 1px solid rgba(224,184,74,.4);
+      font-size: 12px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: var(--accent-bright); }
+
+    .card { background: rgba(20,20,20,0.9); border: 1px solid rgba(224,184,74,0.16); border-radius: 20px; padding: 18px; box-shadow: 0 4px 18px rgba(0,0,0,0.25); }
+    html[data-theme="light"] .card { background: #FFFFFF; border-color: rgba(184,134,11,0.28); }
+    .card.gold { position: relative; overflow: hidden; }
+    .card.gold::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
+      background: linear-gradient(135deg, rgba(224,184,74,.45), rgba(224,184,74,.10) 45%, rgba(224,184,74,.28));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+
+    .mode-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .mode-tab { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 14px;
+      background: rgba(255,255,255,0.03); border: 1.5px solid rgba(255,255,255,0.08); cursor: pointer;
+      font-size: 10.8px; font-weight: 700; color: var(--text-dim); font-family: inherit; transition: all .18s ease; }
+    .mode-tab i { font-size: 16px; color: var(--text-dim); }
+    .mode-tab.active { border-color: var(--accent-bright); background: rgba(184,134,11,0.12); color: var(--text-light); }
+    .mode-tab.active i { color: var(--accent-bright); }
+    html[data-theme="light"] .mode-tab { background: rgba(184,134,11,0.06); border-color: rgba(184,134,11,0.22); }
+    @media (max-width: 420px) { .mode-tabs { grid-template-columns: repeat(2, 1fr); } }
+
+    .tg-input, .tg-area { width: 100%; background: rgba(255,255,255,0.035); border: 1.5px solid rgba(255,255,255,0.09);
+      border-radius: 14px; padding: 13px 14px; color: var(--text-light, #F5F1E6); font-family: inherit; font-size: 14px; line-height: 1.6; }
+    .tg-area { min-height: 170px; resize: vertical; }
+    .tg-area::placeholder, .tg-input::placeholder { color: rgba(236,231,220,0.38); }
+    .tg-area:focus, .tg-input:focus { outline: none; border-color: rgba(224,184,74,0.55); }
+    html[data-theme="light"] .tg-area, html[data-theme="light"] .tg-input { background: #FAF7EF; border-color: rgba(184,134,11,0.3); color: #3A3220; }
+    html[data-theme="light"] .tg-area::placeholder, html[data-theme="light"] .tg-input::placeholder { color: rgba(90,74,16,0.5); }
+
+    .pick-row { display: flex; gap: 10px; align-items: center; }
+    .pick-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 13px 14px; border-radius: 14px;
+      background: rgba(184,134,11,0.10); border: 1.5px dashed rgba(224,184,74,0.45); color: var(--accent-bright);
+      font-size: 13px; font-weight: 800; cursor: pointer; font-family: inherit; transition: all .18s ease; }
+    .pick-btn:hover { background: rgba(184,134,11,0.16); }
+    .mic-btn { flex: 1; }
+    .mic-btn.rec { background: rgba(192,57,43,0.18); border-color: rgba(224,122,95,0.6); color: #E8A09A; animation: tgPulse 1.3s ease-in-out infinite; }
+    @keyframes tgPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(224,122,95,0.3); } 50% { box-shadow: 0 0 0 8px rgba(224,122,95,0); } }
+    .tg-file { display: none; }
+    .files-list { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 7px; }
+    .file-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px;
+      background: rgba(184,134,11,0.10); border: 1px solid rgba(224,184,74,0.3); font-size: 11.5px; font-weight: 700; color: var(--accent-bright); }
+    .tg-hint { font-size: 11.5px; color: var(--text-dim); opacity: 0.8; margin-top: 9px; line-height: 1.55; }
+
+    .tg-cta { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 22px;
+      border-radius: 16px; border: none; cursor: pointer; margin-top: 14px;
+      background: linear-gradient(135deg, var(--accent-bright), var(--accent)); color: #0A0A0A;
+      font-size: 15.5px; font-weight: 800; font-family: inherit; box-shadow: 0 8px 24px rgba(184,134,11,0.28);
+      transition: transform .15s ease, opacity .15s ease; }
+    .tg-cta:hover { transform: translateY(-1px); }
+    .tg-cta[disabled] { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; }
+
+    /* ✅ v8.86 — ÉTAPES DE GÉNÉRATION : MÊME DESIGN que la page Résumé /
+       Épreuves / Flash Cards (checklist vivante : pastilles rondes à icône,
+       étape en cours dorée qui pulse, finies vertes, mini-spinner + % + barre). */
+    .gen-steps { display: none; background: rgba(20,20,20,0.9); border: 1px solid rgba(224,184,74,.18); border-radius: 20px; padding: 20px 18px 16px; margin-top: 16px; }
+    html[data-theme="light"] .gen-steps { background: #FFFFFF; }
+    .gen-steps.show { display: block; }
+    .gen-head { text-align: center; margin-bottom: 6px; }
+    .gen-time { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--accent-bright);
+      background: rgba(184,134,11,0.10); border: 1px solid rgba(184,134,11,0.25); padding: 7px 13px; border-radius: 999px; }
+    .gen-progress { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    .gen-progress .mini-spinner { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(224,184,74,0.25); border-top-color: var(--accent-bright); display: inline-block; animation: tgSpin 0.8s linear infinite; flex-shrink: 0; }
+    .gen-progress .pct-badge { font-size: 12px; font-weight: 800; color: var(--accent-bright); }
+    .gen-progress > span:last-child { font-size: 12.5px; color: var(--text-dim); }
+    @keyframes tgSpin { to { transform: rotate(360deg); } }
+    .gen-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; margin: 10px 0 6px; }
+    html[data-theme="light"] .gen-bar { background: rgba(184,134,11,0.10); }
+    .gen-bar i { display: block; height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-bright)); transition: width .6s ease; }
+    .gen-list { display: flex; flex-direction: column; margin-top: 6px; }
+    .gen-step { display: flex; align-items: center; gap: 11px; padding: 9px 4px; opacity: 0.38; transition: opacity .35s ease; }
+    .gen-step.active, .gen-step.done { opacity: 1; }
+    .gen-step + .gen-step { border-top: 1px solid rgba(224,184,74,.08); }
+    .gen-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; flex-shrink: 0; color: var(--text-dim); background: rgba(224,184,74,0.07); border: 1.5px solid rgba(224,184,74,0.12); transition: all .35s ease; }
+    .gen-dot i { font-size: 12px; }
+    .gen-step.active .gen-dot { color: #0A0A0A; background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent;
+      box-shadow: 0 2px 12px rgba(184,134,11,0.35); animation: tgPulseGold 1.4s ease-in-out infinite; }
+    .gen-step.done .gen-dot { color: #2ecf7f; background: rgba(46,207,127,0.12); border-color: rgba(46,207,127,0.35); animation: none; }
+    @keyframes tgPulseGold { 0%,100% { box-shadow: 0 0 0 0 rgba(224,184,74,0.25); } 50% { box-shadow: 0 0 0 7px rgba(224,184,74,0); } }
+    .gen-step > div { flex: 1; min-width: 0; }
+    .gen-step b { font-size: 13px; color: var(--text-dim); font-weight: 700; transition: color .35s ease; }
+    .gen-step.active b, .gen-step.done b { color: var(--text-light, #F5F1E6); }
+    html[data-theme="light"] .gen-step.active b, html[data-theme="light"] .gen-step.done b { color: #3A3220; }
+    .gen-step span { display: block; font-size: 10.5px; color: var(--text-dim); opacity: 0.75; margin-top: 1px; }
+
+    .tg-error { display: none; margin-top: 14px; padding: 13px 15px; border-radius: 14px; font-size: 13px; font-weight: 600;
+      background: rgba(192,57,43,.12); border: 1px solid rgba(192,57,43,.35); color: #E8A09A; }
+    .tg-error.show { display: block; }
+
+    /* ── Résultat ── */
+    #resultCard { display: none; margin-top: 18px; }
+    #resultCard.show { display: block; }
+    .res-label { font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: var(--accent-bright); }
+    .res-title { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 800; margin: 7px 0 3px; }
+    .res-meta { font-size: 12.5px; color: var(--text-dim); }
+    .res-body { margin-top: 14px; font-size: 14px; line-height: 1.75; color: var(--text-light, #F5F1E6); white-space: pre-wrap; overflow-wrap: anywhere; }
+    html[data-theme="light"] .res-body { color: #3A3220; }
+    .res-sub { margin-top: 16px; font-size: 12px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; color: var(--accent-bright); }
+    .res-points { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; line-height: 1.7; color: var(--text-dim); }
+    .res-points li { margin-bottom: 5px; }
+    .qcm-item { margin-top: 12px; padding: 13px 14px; border-radius: 14px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08); }
+    html[data-theme="light"] .qcm-item { background: rgba(184,134,11,0.05); border-color: rgba(184,134,11,0.2); }
+    .qcm-q { font-size: 13.5px; font-weight: 700; line-height: 1.55; }
+    .qcm-opt { margin-top: 7px; font-size: 12.8px; color: var(--text-dim); padding-left: 16px; }
+    .qcm-opt.good { color: #2ecf7f; font-weight: 700; }
+
+    /* ── Bandeau de motivation (fin de l'essai) ── */
+    .motiv-card { display: none; margin-top: 18px; border-radius: 20px; padding: 24px 20px 22px; text-align: center;
+      background: linear-gradient(150deg, rgba(184,134,11,.20), rgba(20,20,20,.9) 55%); border: 1.5px solid rgba(224,184,74,.4); }
+    html[data-theme="light"] .motiv-card { background: linear-gradient(150deg, rgba(184,134,11,.16), #FFFDF6 60%); }
+    .motiv-card.show { display: block; }
+    .motiv-ico { width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 17px; display: flex; align-items: center; justify-content: center;
+      font-size: 24px; background: linear-gradient(135deg, var(--accent-bright), var(--accent)); color: #0A0A0A; }
+    .motiv-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 800; }
+    .motiv-txt { margin: 10px auto 0; max-width: 460px; font-size: 13.5px; line-height: 1.7; color: var(--text-dim); }
+    .motiv-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+    .motiv-btns .btn-gold { display: inline-flex; align-items: center; gap: 8px; padding: 13px 20px; border-radius: 14px; text-decoration: none;
+      background: linear-gradient(135deg, var(--accent-bright), var(--accent)); color: #0A0A0A; font-size: 13.5px; font-weight: 800; }
+    .motiv-btns .btn-ghost2 { display: inline-flex; align-items: center; gap: 8px; padding: 13px 18px; border-radius: 14px; text-decoration: none;
+      border: 1.5px solid rgba(224,184,74,0.4); color: var(--accent-bright); font-size: 13.5px; font-weight: 800; }
+
+    .tg-foot { text-align: center; font-size: 11.5px; color: var(--text-dim); opacity: 0.75; padding: 26px 16px 0; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <header class="tg-header">
+    <a class="tg-brand" href="index.html">ARVEXA<span class="accent">School</span></a>
+    <button class="tg-theme" type="button" id="themeBtn" aria-label="Mode clair / nuit"><i class="fas fa-moon"></i></button>
+  </header>
+
+  <main class="tg-main">
+    <!-- ═══ HERO ═══ -->
+    <div class="tg-hero">
+      <span class="tg-free-badge"><i class="fas fa-gift"></i> 1 résumé offert — sans compte</span>
+      <h1>Essaie ARVEXA <em>gratuitement</em>.<br>Ton premier cours résumé.</h1>
+      <p>Envoie ton cours par <b>photo</b>, <b>PDF</b>, <b>voix</b> ou <b>texte</b> : ARVEXA le lit, le comprend et te donne ton résumé en moins d'une minute. Aucune inscription demandée.</p>
+    </div>
+
+    <!-- ═══ SAISIE DU COURS ═══ -->
+    <div class="card gold">
+      <div class="mode-tabs" role="tablist">
+        <button class="mode-tab active" data-mode="text" type="button"><i class="fas fa-keyboard"></i>Saisie</button>
+        <button class="mode-tab" data-mode="photo" type="button"><i class="fas fa-camera"></i>Photos</button>
+        <button class="mode-tab" data-mode="voice" type="button"><i class="fas fa-microphone"></i>Voix</button>
+        <button class="mode-tab" data-mode="pdf" type="button"><i class="fas fa-file-pdf"></i>PDF</button>
+      </div>
+
+      <div id="paneText">
+        <textarea class="tg-area" id="courseText" placeholder="Colle ou tape ton cours ici… (définitions, leçon, notes de classe)"></textarea>
+        <div class="tg-hint">Astuce : plus ton texte est complet, plus ton résumé est précis.</div>
+      </div>
+
+      <div id="panePhoto" style="display:none">
+        <div class="pick-row">
+          <button class="pick-btn" type="button" id="photoPick"><i class="fas fa-images"></i> Choisir mes photos de cours</button>
+        </div>
+        <input class="tg-file" type="file" id="photoInput" accept="image/*" multiple>
+        <div class="files-list" id="photoList"></div>
+        <div class="tg-hint">Jusqu'à 6 photos. ARVEXA lit l'écriture de ton cahier (même penché, même sombre).</div>
+      </div>
+
+      <div id="paneVoice" style="display:none">
+        <div class="pick-row">
+          <button class="pick-btn mic-btn" type="button" id="micBtn"><i class="fas fa-microphone"></i> Dicter mon cours</button>
+        </div>
+        <textarea class="tg-area" id="voiceText" style="margin-top:12px" placeholder="Ta dictée apparaîtra ici…"></textarea>
+        <div class="tg-hint">Appuie, parle, ré-appuie pour arrêter. Ta voix devient du texte.</div>
+      </div>
+
+      <div id="panePdf" style="display:none">
+        <div class="pick-row">
+          <button class="pick-btn" type="button" id="pdfPick"><i class="fas fa-file-pdf"></i> Choisir mon PDF de cours</button>
+        </div>
+        <input class="tg-file" type="file" id="pdfInput" accept="application/pdf">
+        <div class="files-list" id="pdfList"></div>
+        <div class="tg-hint">Les 4 premières pages de ton PDF sont lues automatiquement.</div>
+      </div>
+
+      <button class="tg-cta" id="analyzeBtn" type="button" disabled><i class="fas fa-bolt"></i> Analyser mon cours gratuitement</button>
+      <div class="tg-error" id="errBox"></div>
+    </div>
+
+    <!-- ═══ ÉTAPES (même design que la page Résumé) ═══ -->
+    <div class="gen-steps" id="genSteps">
+      <div class="gen-head"><span class="gen-time"><i class="fas fa-hourglass-half"></i> <span id="genTimeVal">≈ 30 s</span></span></div>
+      <div class="gen-progress"><span class="mini-spinner"></span><span class="pct-badge" id="genPct">0 %</span><span id="genProgTxt">ARVEXA lit ton cours…</span></div>
+      <div class="gen-bar"><i id="genBarFill"></i></div>
+      <div class="gen-list">
+        <div class="gen-step" id="gStep1"><span class="gen-dot"><i class="fas fa-user-plus"></i></span><div><b>Préparation de ton essai</b><span id="gSub1">Session gratuite, sans inscription</span></div></div>
+        <div class="gen-step" id="gStep2"><span class="gen-dot"><i class="fas fa-magnifying-glass"></i></span><div><b>Lecture de ton cours</b><span id="gSub2">Texte, photos ou pages reconnues</span></div></div>
+        <div class="gen-step" id="gStep3"><span class="gen-dot"><i class="fas fa-tags"></i></span><div><b>Détection de la matière</b><span id="gSub3">ARVEXA identifie ta discipline</span></div></div>
+        <div class="gen-step" id="gStep4"><span class="gen-dot"><i class="fas fa-pen-fancy"></i></span><div><b>Rédaction de ton résumé</b><span id="gSub4">Ton cours devient une fiche claire</span></div></div>
+        <div class="gen-step" id="gStep5"><span class="gen-dot"><i class="fas fa-circle-question"></i></span><div><b>Préparation des questions</b><span id="gSub5">Pour tester ta compréhension</span></div></div>
+      </div>
+      <div class="gen-note" style="text-align:center;font-size:11.5px;color:var(--text-dim);opacity:.75;margin-top:10px">Tu peux quitter la page : ton essai gratuit n'est consommé qu'à la réussite.</div>
+    </div>
+
+    <!-- ═══ RÉSULTAT ═══ -->
+    <div class="card gold" id="resultCard">
+      <div class="res-label"><i class="fas fa-scroll"></i> Ton résumé gratuit</div>
+      <div class="res-title" id="resTitle">—</div>
+      <div class="res-meta" id="resMeta"></div>
+      <div class="res-body" id="resBody"></div>
+      <div id="resPointsWrap" style="display:none"><div class="res-sub">Les points clés</div><ul class="res-points" id="resPoints"></ul></div>
+      <div id="resQcmWrap" style="display:none"><div class="res-sub">Teste ta compréhension</div><div id="resQcm"></div></div>
+    </div>
+
+    <!-- ═══ MOTIVATION (fin de l'essai) ═══ -->
+    <div class="motiv-card" id="motivCard">
+      <div class="motiv-ico">🚀</div>
+      <div class="motiv-title">C'était ton premier résumé. Imagine la suite.</div>
+      <div class="motiv-txt">
+        Avec un compte <b>gratuit</b>, chaque cours que tu résumes est <b>gardé dans ton cahier</b>,
+        relié à tes <b>épreuves d'entraînement</b>, tes <b>flash cards</b> et ta progression —
+        comme les milliers d'élèves qui préparent leur examen avec ARVEXA.
+        <b>Ton résumé ci-dessus t'attend : ne le perds pas.</b>
+      </div>
+      <div class="motiv-btns">
+        <a class="btn-gold" href="register.html"><i class="fas fa-user-plus"></i> Créer mon compte gratuit</a>
+        <a class="btn-ghost2" href="login.html"><i class="fas fa-right-to-bracket"></i> J'ai déjà un compte</a>
+      </div>
+    </div>
+
+    <div class="tg-foot">Essai gratuit : 1 résumé par visite — photo, PDF, voix ou texte.<br>Ta session d'essai expire après 24 h. Crée ton compte pour tout garder.</div>
+  </main>
+
+<script type="importmap">
+{
+  "imports": {
+    "firebase/app": "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js",
+    "firebase/auth": "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js"
+  }
+}
+</script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js';
+import {
+  getAuth, signInWithCustomToken, onAuthStateChanged, getIdToken
+} from 'https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDHscOXw3rLuhV6z1Cny-bdYCumqpnG7QE",
+  authDomain: "arvexa-fbf10.firebaseapp.com",
+  projectId: "arvexa-fbf10",
+  storageBucket: "arvexa-fbf10.firebasestorage.app",
+  messagingSenderId: "920108330053",
+  appId: "1:920108330053:web:f532d71cbc2c824bc7472c"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+let mode = 'text';
+let photoFiles = [];
+let pdfFile = null;
+let analyzing = false;
+let analysisDone = false;   // ✅ UNE analyse réussie par visite (essai gratuit)
+let recognition = null; let recording = false;
+
+/* ── thème ── */
+$('themeBtn').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme') === 'light';
+  if (cur) { document.documentElement.removeAttribute('data-theme'); try { localStorage.setItem('arvexa-theme','dark'); } catch(e){} }
+  else { document.documentElement.setAttribute('data-theme','light'); try { localStorage.setItem('arvexa-theme','light'); } catch(e){} }
+  const ic = $('themeBtn').querySelector('i');
+  if (ic) ic.className = cur ? 'fas fa-moon' : 'fas fa-sun';
+});
+
+/* ── onglets de mode ── */
+document.querySelectorAll('.mode-tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    mode = tab.dataset.mode;
+    document.querySelectorAll('.mode-tab').forEach((t) => t.classList.toggle('active', t === tab));
+    $('paneText').style.display = mode === 'text' ? '' : 'none';
+    $('panePhoto').style.display = mode === 'photo' ? '' : 'none';
+    $('paneVoice').style.display = mode === 'voice' ? '' : 'none';
+    $('panePdf').style.display = mode === 'pdf' ? '' : 'none';
+    updateCta();
+  });
+});
+
+/* ── photos ── */
+$('photoPick').addEventListener('click', () => $('photoInput').click());
+$('photoInput').addEventListener('change', (e) => {
+  photoFiles = Array.from(e.target.files || []).slice(0, 6);
+  const list = $('photoList'); list.innerHTML = '';
+  photoFiles.forEach((f, i) => {
+    const chip = document.createElement('span'); chip.className = 'file-chip';
+    chip.innerHTML = '<i class="fas fa-image"></i> Photo ' + (i + 1);
+    list.appendChild(chip);
+  });
+  updateCta();
+});
+
+/* ── PDF ── */
+$('pdfPick').addEventListener('click', () => $('pdfInput').click());
+$('pdfInput').addEventListener('change', (e) => {
+  pdfFile = (e.target.files || [])[0] || null;
+  const list = $('pdfList'); list.innerHTML = '';
+  if (pdfFile) {
+    const chip = document.createElement('span'); chip.className = 'file-chip';
+    chip.innerHTML = '<i class="fas fa-file-pdf"></i> ' + esc((pdfFile.name || 'PDF').slice(0, 28));
+    list.appendChild(chip);
+  }
+  updateCta();
+});
+
+/* ── dictée vocale (Web Speech API) ── */
+$('micBtn').addEventListener('click', () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { showError('La dictée vocale n\'est pas disponible sur ce navigateur — écris ou prends des photos plutôt.'); return; }
+  if (recording && recognition) { try { recognition.stop(); } catch (e) {} return; }
+  recognition = new SR();
+  recognition.lang = 'fr-FR'; recognition.interimResults = true; recognition.continuous = true;
+  const box = $('voiceText');
+  recognition.onresult = (ev) => {
+    let finalTxt = ''; let interim = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const t = ev.results[i][0].transcript;
+      if (ev.results[i].isFinal) finalTxt += t + ' '; else interim += t;
+    }
+    if (finalTxt) box.value = (box.value ? box.value + ' ' : '') + finalTxt.trim();
+    box.dataset.interim = interim;
+  };
+  recognition.onend = () => { recording = false; $('micBtn').classList.remove('rec'); $('micBtn').innerHTML = '<i class="fas fa-microphone"></i> Dicter mon cours'; box.value = (box.value || '') + (box.dataset.interim || ''); box.dataset.interim = ''; updateCta(); };
+  recognition.onerror = () => { recording = false; $('micBtn').classList.remove('rec'); };
+  try { recognition.start(); recording = true; $('micBtn').classList.add('rec'); $('micBtn').innerHTML = '<i class="fas fa-stop"></i> Arrêter la dictée'; } catch (e) { showError('Impossible de démarrer le micro — vérifie les permissions.'); }
+});
+
+$('voiceText').addEventListener('input', updateCta);
+$('courseText').addEventListener('input', updateCta);
+
+function updateCta() {
+  const btn = $('analyzeBtn');
+  if (analysisDone) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-check"></i> Ton résumé gratuit est prêt ci-dessous'; return; }
+  let has = false;
+  if (mode === 'text') has = String($('courseText').value || '').trim().length >= 40;
+  if (mode === 'photo') has = photoFiles.length > 0;
+  if (mode === 'voice') has = String($('voiceText').value || '').trim().length >= 40;
+  if (mode === 'pdf') has = !!pdfFile;
+  btn.disabled = !has || analyzing;
+}
+
+function showError(msg) {
+  const b = $('errBox');
+  b.textContent = msg;
+  b.classList.add('show');
+}
+function clearError() { $('errBox').classList.remove('show'); }
+
+/* ── étapes (même design que la page Résumé) ── */
+const STEPS_LABELS = ['Préparation de ton essai…', 'Lecture de ton cours…', 'Détection de la matière…', 'Rédaction de ton résumé…', 'Préparation des questions…'];
+let genTick = null;
+function resetSteps() {
+  for (let i = 1; i <= 5; i++) $('gStep' + i).classList.remove('done', 'active');
+  $('genBarFill').style.width = '0%';
+  $('genPct').textContent = '0 %';
+  $('genProgTxt').textContent = 'ARVEXA lit ton cours…';
+  $('genTimeVal').textContent = '≈ 30 s';
+}
+function setStep(n, pct, label) {
+  for (let i = 1; i <= 5; i++) {
+    const el = $('gStep' + i);
+    el.classList.toggle('done', i < n);
+    el.classList.toggle('active', i === n);
+  }
+  if (typeof pct === 'number') { $('genPct').textContent = pct + ' %'; $('genBarFill').style.width = pct + '%'; }
+  if (label) $('genProgTxt').textContent = label;
+}
+function startTimer() {
+  const t0 = Date.now(); const est = 32000;
+  clearInterval(genTick);
+  genTick = setInterval(() => {
+    const left = Math.max(0, Math.round((est - (Date.now() - t0)) / 1000));
+    $('genTimeVal').textContent = left > 3 ? '≈ ' + left + ' s' : 'Presque prêt…';
+  }, 500);
+}
+
+/* ── session d'essai : un VRAI compte Firebase éphémère (aucune inscription) ── */
+async function ensureTrialSession() {
+  if (auth.currentUser) return auth.currentUser;
+  const res = await fetch('/api/trial', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'start' })
+  });
+  const pl = await res.json().catch(() => null);
+  if (!res.ok || !pl || !pl.customToken) {
+    throw new Error((pl && pl.error) || "Essai momentanément indisponible — réessaie dans un instant.");
+  }
+  await signInWithCustomToken(auth, pl.customToken);
+  try { localStorage.setItem('arvexa_trial_uid', pl.uid); } catch (e) {}
+  return auth.currentUser;
+}
+/* le kit IA (OCR) porte automatiquement le jeton de l'élève d'essai */
+window.ARVX_AI_AUTH_PROVIDER = async () => {
+  const u = auth.currentUser;
+  if (!u) return null;
+  return await u.getIdToken();
+};
+
+/* ── OCR des photos / pages PDF (lots de 2, comme la page Résumé) ── */
+async function ocrImages(images, onBatch) {
+  const batches = [];
+  for (let i = 0; i < images.length; i += 2) batches.push(images.slice(i, i + 2));
+  const parts = [];
+  for (let b = 0; b < batches.length; b++) {
+    if (onBatch) onBatch(b, batches.length);
+    const imgs = batches[b];
+    let t = '';
+    for (let tries = 0; tries < 3 && !t; tries++) {
+      try { const r = await window.ARVX_AI.ask('image', { mode: 'ocr', images: imgs }); t = String((r && r.data && r.data.text) || '').trim(); }
+      catch (e) { if (tries < 2) await new Promise((r2) => setTimeout(r2, 1200)); }
+    }
+    if (!t && imgs.length > 1) {
+      for (const im of imgs) {
+        let one = '';
+        for (let tries = 0; tries < 2 && !one; tries++) {
+          try { const r = await window.ARVX_AI.ask('image', { mode: 'ocr', images: [im] }); one = String((r && r.data && r.data.text) || '').trim(); }
+          catch (e) { if (tries < 1) await new Promise((r2) => setTimeout(r2, 1200)); }
+        }
+        if (one) parts.push(one);
+      }
+    } else if (t) parts.push(t);
+  }
+  return parts.join('\n\n').trim();
+}
+
+/* ── ANALYSE ── */
+$('analyzeBtn').addEventListener('click', analyze);
+async function analyze() {
+  if (analyzing || analysisDone) return;
+  clearError();
+  analyzing = true; updateCta();
+  $('genSteps').classList.add('show');
+  resetSteps(); startTimer();
+  $('genSteps').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  try {
+    /* 1) session d'essai */
+    setStep(1, 4, STEPS_LABELS[0]);
+    const user = await ensureTrialSession();
+
+    /* 2) lecture du cours */
+    let rawInput = '';
+    if (mode === 'text') {
+      setStep(2, 14, STEPS_LABELS[1]);
+      rawInput = String($('courseText').value || '').trim();
+    } else if (mode === 'voice') {
+      setStep(2, 14, STEPS_LABELS[1]);
+      rawInput = String($('voiceText').value || '').trim();
+    } else if (mode === 'photo') {
+      setStep(2, 10, 'ARVEXA lit l\'écriture de tes photos…');
+      const images = [];
+      for (const f of photoFiles) { try { images.push(await window.ARVX_AI.compressImageFile(f, { enhance: true })); } catch (e) {} }
+      if (!images.length) throw new Error('Tes photos n\'ont pas pu être préparées — réessaie.');
+      rawInput = await ocrImages(images, (b, total) => {
+        const pct = 10 + Math.round(((b + 1) / total) * 22);
+        setStep(2, pct, 'Lecture de tes photos (' + (b + 1) + '/' + total + ')…');
+      });
+    } else if (mode === 'pdf') {
+      setStep(2, 8, 'Lecture de ton PDF…');
+      const pages = await window.ARVX_AI.pdfToImages(pdfFile, { maxPages: 4, scale: 1.6, onProgress: (p, tot) => {
+        setStep(2, 8 + Math.round((p / tot) * 8), 'Lecture du PDF (page ' + p + '/' + tot + ')…');
+      } });
+      rawInput = await ocrImages(pages, (b, total) => {
+        const pct = 16 + Math.round(((b + 1) / total) * 16);
+        setStep(2, pct, 'ARVEXA lit tes pages (' + (b + 1) + '/' + total + ')…');
+      });
+    }
+    if (!rawInput || rawInput.length < 40) throw new Error('Je n\'ai pas réussi à lire ton cours — ajoute du texte ou refais des photos plus nettes.');
+
+    /* 3-4) analyse serveur (détection de matière + résumé + questions) */
+    setStep(3, 36, STEPS_LABELS[2]);
+    const token = await user.getIdToken(true);
+    const res = await fetch('/api/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ action: 'autoAddSection', rawInput })
+    });
+    const pl = await res.json().catch(() => null);
+    if (!res.ok || !pl || !pl.success) {
+      const err = pl && pl.error ? String(pl.error) : '';
+      if (res.status === 429) throw new Error('Ton résumé gratuit est déjà utilisé — crée ton compte pour continuer !');
+      throw new Error(err.split('.')[0] || 'Analyse interrompue — réessaie dans un instant.');
+    }
+
+    /* 5) rendu */
+    setStep(5, 96, STEPS_LABELS[4]);
+    renderResult(pl);
+    setStep(6, 100, 'Ton résumé est prêt !');
+    clearInterval(genTick);
+    $('genTimeVal').textContent = 'Terminé';
+    setTimeout(() => { $('genSteps').classList.remove('show'); }, 1400);
+    analysisDone = true; analyzing = false;
+    updateCta();
+    $('resultCard').classList.add('show');
+    $('motivCard').classList.add('show');
+    $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try { localStorage.setItem('arvexa_trial_result', JSON.stringify({ title: pl.sectionTitle || '', at: Date.now() })); } catch (e) {}
+  } catch (e) {
+    clearInterval(genTick);
+    $('genSteps').classList.remove('show');
+    analyzing = false; updateCta();
+    showError((e && e.message) ? String(e.message) : 'Essai momentanément indisponible — réessaie dans un instant.');
+  }
+}
+
+/* ── rendu du résumé (tolérant aux formes de champs) ── */
+function renderResult(pl) {
+  const sec = pl.section || {};
+  const a = sec.analysis || sec;
+  const expl = a.explanation || {};
+  const title = pl.sectionTitle || sec.title || expl.sectionTitle || 'Ton résumé';
+  const meta = [pl.subjectLabel, pl.chapterTitle].filter(Boolean).join(' · ');
+  $('resTitle').textContent = title;
+  $('resMeta').textContent = meta ? ('Matière détectée : ' + meta) : '';
+
+  let body = String(expl.understanding || a.understanding || '').trim();
+  if (!body) {
+    const parts = Array.isArray(expl.parts) ? expl.parts : [];
+    body = parts.map((p) => { if (typeof p === 'string') return p; return String((p && (p.text || p.title || p.content)) || ''); }).filter(Boolean).join('\n\n');
+  }
+  $('resBody').textContent = body || 'Ton résumé est arrivé — ouvre ton compte pour le voir dans ton cahier.';
+
+  const kf = (Array.isArray(expl.keyFacts) && expl.keyFacts.length ? expl.keyFacts : (Array.isArray(a.keyFacts) ? a.keyFacts : []));
+  if (kf.length) {
+    $('resPointsWrap').style.display = '';
+    const ul = $('resPoints'); ul.innerHTML = '';
+    kf.slice(0, 6).forEach((k) => {
+      const li = document.createElement('li');
+      li.textContent = typeof k === 'string' ? k : String((k && (k.text || k.title)) || '');
+      ul.appendChild(li);
+    });
+  } else $('resPointsWrap').style.display = 'none';
+
+  const qcm = Array.isArray(a.qcm) ? a.qcm : (Array.isArray(a.questions) ? a.questions : []);
+  if (qcm.length) {
+    $('resQcmWrap').style.display = '';
+    const box = $('resQcm'); box.innerHTML = '';
+    qcm.slice(0, 3).forEach((q) => {
+      const item = document.createElement('div'); item.className = 'qcm-item';
+      const txt = String(q.question || q.q || q.text || '');
+      const opts = Array.isArray(q.options) ? q.options : [];
+      let html = '<div class="qcm-q">' + esc(txt) + '</div>';
+      opts.forEach((o, i) => {
+        const label = typeof o === 'string' ? o : String((o && (o.text || o.label)) || '');
+        const good = (String(q.answer || q.correct || q.correctAnswer || '').toUpperCase() === String.fromCharCode(65 + i)) || (o && o.correct === true);
+        html += '<div class="qcm-opt' + (good ? ' good' : '') + '">' + String.fromCharCode(65 + i) + '. ' + esc(label) + (good ? ' ✓' : '') + '</div>';
+      });
+      item.innerHTML = html;
+      box.appendChild(item);
+    });
+  } else $('resQcmWrap').style.display = 'none';
+}
+
+/* ── session d'essai déjà existante (retour sur la page) ── */
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    try { localStorage.setItem('arvexa_trial_uid', user.uid); } catch (e) {}
+    fetch('/api/trial', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'status', uid: user.uid })
+    }).then((r) => r.json()).then((pl) => {
+      if (pl && pl.success && pl.trial && pl.used) {
+        /* le résumé offert a déjà été consommé : nudge inscription */
+        analysisDone = true; updateCta();
+        $('motivCard').classList.add('show');
+      }
+    }).catch(() => {});
+  }
+});
+</script>
+</body>
+</html>

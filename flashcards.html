@@ -84,12 +84,21 @@
       font-size: 14px; transition: all .18s ease;
     }
     .header .header-actions button:hover { border-color: rgba(224,184,74,.30); color: var(--accent-bright); background: rgba(224,184,74,.05); }
+    /* ✅ v8.86 — badge Premium XOR compteur : Premium voit UNIQUEMENT son badge
+       (compteur masqué), l'élève non-premium voit UNIQUEMENT son compteur. */
+    .premium-badge {
+      display: none; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+      font-size: 12.5px; font-weight: 800; color: #0A0A0A;
+    }
+    .premium-badge.visible { display: flex; }
     .credits-chip {
-      display: flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; flex-shrink: 0;
+      display: none; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; flex-shrink: 0;
       background: linear-gradient(135deg, rgba(184,134,11,.18), rgba(184,134,11,.06));
       border: 1px solid rgba(224,184,74,.35); font-size: 13px; font-weight: 800; color: var(--accent-bright);
       transition: all .18s ease;
     }
+    .credits-chip.show { display: flex; }
     .credits-chip.zero { color: #E8A09A; border-color: rgba(192,57,43,.45); background: rgba(192,57,43,.10); }
     html[data-theme="light"] .header .menu-toggle, html[data-theme="light"] .header .header-actions button { background: transparent; border: 1px solid rgba(184,134,11,.30); color: #5A4A10; }
     html[data-theme="light"] .credits-chip { background: rgba(184,134,11,.10); border: 1px solid rgba(184,134,11,.32); color: #5A4A10; }
@@ -185,7 +194,10 @@
       color: #0A0A0A; background: linear-gradient(135deg, var(--accent-bright), var(--accent));
     }
 
-    /* ── ✅ v8.85 — LES ÉTAPES DE GÉNÉRATION (même mécanique que les Épreuves) ── */
+    /* ── ✅ v8.86 — ÉTAPES DE GÉNÉRATION UNIFORMES avec la page Résumé :
+       pastilles rondes à IcôNE, étape en cours dorée qui pulse, étapes finies
+       vertes, mini-spinner + % + barre — le même visuel de progression sur
+       les trois pages (Résumé / Épreuves / Flash Cards). ── */
     .gen-steps { display: none; background: var(--bg-card); border: 1px solid rgba(224,184,74,.18);
       border-radius: 18px; padding: 20px 18px 16px; }
     .gen-steps.show { display: block; }
@@ -193,19 +205,31 @@
       color: var(--accent-bright); background: rgba(184,134,11,0.10); border: 1px solid rgba(184,134,11,0.25);
       padding: 7px 13px; border-radius: 999px; }
     .gen-head { text-align: center; margin-bottom: 6px; }
-    .gen-bar { height: 8px; border-radius: 999px; background: var(--bg-surface); overflow: hidden; margin: 14px 0 6px; }
+    .gen-progress { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    .gen-progress .mini-spinner { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(224,184,74,0.25);
+      border-top-color: var(--accent-bright); display: inline-block; animation: fcSpin 0.8s linear infinite; flex-shrink: 0; }
+    .gen-progress .pct-badge { font-size: 12px; font-weight: 800; color: var(--accent-bright); }
+    .gen-progress > span:last-child { font-size: 12.5px; color: var(--text-dim); }
+    @keyframes fcSpin { to { transform: rotate(360deg); } }
+    .gen-bar { height: 8px; border-radius: 999px; background: var(--bg-surface); overflow: hidden; margin: 10px 0 6px; }
     .gen-bar i { display: block; height: 100%; width: 0%; border-radius: inherit;
       background: linear-gradient(90deg, var(--accent), var(--accent-bright)); transition: width .6s ease; }
     .gen-list { display: flex; flex-direction: column; margin-top: 6px; }
-    .gen-step { display: flex; align-items: center; gap: 12px; padding: 11px 0; opacity: 0.38; transition: opacity .3s ease; }
+    .gen-step { display: flex; align-items: center; gap: 11px; padding: 9px 4px; opacity: 0.38; transition: opacity .35s ease; }
     .gen-step.active, .gen-step.done { opacity: 1; }
-    .gen-dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(224,184,74,0.3);
-      display: inline-flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; color: var(--text-dim); }
-    .gen-step.active .gen-dot { border-color: var(--accent-bright); animation: fcPulse 1.2s ease-in-out infinite; }
-    .gen-step.done .gen-dot { background: rgba(58,182,126,0.15); border-color: var(--success-light); color: var(--success-light); }
+    .gen-step + .gen-step { border-top: 1px solid rgba(224,184,74,.08); }
+    .gen-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; flex-shrink: 0; color: var(--text-muted); background: rgba(224,184,74,0.07);
+      border: 1.5px solid rgba(224,184,74,0.12); transition: all .35s ease; }
+    .gen-dot i { font-size: 12px; }
+    .gen-step.active .gen-dot { color: #0A0A0A; background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+      border-color: transparent; box-shadow: 0 2px 12px rgba(184,134,11,0.35); animation: fcPulse 1.4s ease-in-out infinite; }
+    .gen-step.done .gen-dot { color: var(--success-light); background: rgba(46,207,127,0.12); border-color: rgba(46,207,127,0.35); animation: none; }
     @keyframes fcPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(224,184,74,0.25); } 50% { box-shadow: 0 0 0 7px rgba(224,184,74,0); } }
-    .gen-step b { font-size: 14px; color: var(--text-light); font-weight: 600; }
-    .gen-step span { display: block; font-size: 11.5px; color: var(--text-muted); }
+    .gen-step > div { flex: 1; min-width: 0; }
+    .gen-step b { font-size: 13px; color: var(--text-muted); font-weight: 700; transition: color .35s ease; }
+    .gen-step.active b, .gen-step.done b { color: var(--text-light); }
+    .gen-step span { display: block; font-size: 10.5px; color: var(--text-muted); opacity: 0.75; margin-top: 1px; }
     .gen-note { text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 10px; }
 
     .status-banner { display: none; align-items: center; gap: 10px; padding: 13px 15px; border-radius: 14px; font-size: 13px; font-weight: 600; margin-bottom: 16px; }
@@ -336,14 +360,15 @@
     <!-- ═══ CTA ═══ -->
     <button class="gen-cta" id="generateBtn" type="button" disabled><i class="fas fa-bolt"></i> Générer mes flash cards</button>
     <div class="cta-hint" id="ctaHint">1 paquet = 1 requête Flash Cards.</div>
-    <!-- ═══ LES ÉTAPES DE GÉNÉRATION ═══ -->
+    <!-- ═══ LES ÉTAPES DE GÉNÉRATION (✅ v8.86 : design uniforme Résumé) ═══ -->
     <div class="gen-steps" id="genSteps">
       <div class="gen-head"><span class="gen-time"><i class="fas fa-hourglass-half"></i> <span id="genTimeVal">≈ 20 s</span></span></div>
+      <div class="gen-progress"><span class="mini-spinner"></span><span class="pct-badge" id="genPct">0 %</span><span id="genProgTxt">ARVEXA prépare tes cartes…</span></div>
       <div class="gen-bar"><i id="genBarFill"></i></div>
       <div class="gen-list">
-        <div class="gen-step" id="gStep1"><span class="gen-dot">1</span><div><b>Lecture de ton cours</b><span id="genCourseLine">—</span></div></div>
-        <div class="gen-step" id="gStep2"><span class="gen-dot">2</span><div><b>Extraction des cartes</b><span id="genSub2">Questions et réponses essentielles</span></div></div>
-        <div class="gen-step" id="gStep3"><span class="gen-dot">3</span><div><b>Assemblage du paquet</b><span id="genSub3">Puis ta page de cartes s'ouvre</span></div></div>
+        <div class="gen-step" id="gStep1"><span class="gen-dot"><i class="fas fa-paper-plane"></i></span><div><b>Envoi de ta demande</b><span id="genCourseLine">—</span></div></div>
+        <div class="gen-step" id="gStep2"><span class="gen-dot"><i class="fas fa-magnifying-glass"></i></span><div><b>Lecture de ton cours</b><span id="genSub2">ARVEXA relit le chapitre choisi</span></div></div>
+        <div class="gen-step" id="gStep3"><span class="gen-dot"><i class="fas fa-layer-group"></i></span><div><b>Extraction et assemblage des cartes</b><span id="genSub3">Puis ta page de cartes s'ouvre</span></div></div>
       </div>
       <div class="gen-note">Tu peux quitter la page : la requête n'est débitée qu'à la réussite.</div>
     </div>
@@ -682,21 +707,25 @@
     $('genSteps').classList.add('show');
     $('generateBtn').scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-    /* les étapes défilent (barre + pastilles) pendant l'appel réel */
+    /* les étapes défilent (barre + pastilles + % — design uniforme Résumé) */
     const t0 = Date.now();
     const estTotal = 22000;
     clearInterval(genTick);
     genTick = setInterval(() => {
       const el = Date.now() - t0;
       const left = Math.max(0, Math.round((estTotal - el) / 1000));
+      const pct = Math.min(92, Math.round((el / estTotal) * 100));
       $('genTimeVal').textContent = left > 3 ? '≈ ' + left + ' s' : 'Presque prêt…';
-      $('genBarFill').style.width = Math.min(92, Math.round((el / estTotal) * 100)) + '%';
+      $('genBarFill').style.width = pct + '%';
+      const pctEl = $('genPct'); if (pctEl) pctEl.textContent = pct + ' %';
       const step = el < 2200 ? 1 : el < estTotal * 0.8 ? 2 : 3;
       for (let i = 1; i <= 3; i++) {
         const el2 = $('gStep' + i);
         el2.classList.toggle('done', i < step);
         el2.classList.toggle('active', i === step);
       }
+      const prog = $('genProgTxt');
+      if (prog) prog.textContent = ['Envoi de ta demande…', 'Lecture de ton cours…', 'Extraction des cartes…'][step - 1];
     }, 400);
 
     const prompt =
@@ -732,6 +761,8 @@
       /* étapes terminées → la page DÉDIÉE aux cartes s'ouvre */
       clearInterval(genTick);
       $('genBarFill').style.width = '100%';
+      const pctEnd = $('genPct'); if (pctEnd) pctEnd.textContent = '100 %';
+      const progEnd = $('genProgTxt'); if (progEnd) progEnd.textContent = 'Tes cartes sont prêtes !';
       for (let i = 1; i <= 3; i++) { $('gStep' + i).classList.remove('active'); $('gStep' + i).classList.add('done'); }
       $('genSub3').textContent = cards.length + ' cartes prêtes — ouverture…';
       try {
@@ -778,19 +809,31 @@
     return cards.slice(0, 20);
   }
 
-  /* ── Solde Flash Cards (compteur du haut — Premium = ∞) ── */
+  /* ── ✅ v8.86 — Solde Flash Cards + badge Premium (règle XOR du site) :
+     Premium → SEUL le badge Premium (compteur masqué, il est illimité) ;
+     non-premium → SEUL le compteur de requêtes restantes. ── */
   async function refreshBalance() {
+    const chip = $('creditsChip');
+    let badge = $('premiumBadge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'premiumBadge';
+      badge.className = 'premium-badge';
+      badge.innerHTML = '<i class="fas fa-crown"></i><span>Premium</span>';
+      chip.parentElement.insertBefore(badge, chip);
+    }
     const user = auth.currentUser;
-    if (!user) { $('creditsChipValue').textContent = '—'; return; }
+    if (!user) { chip.classList.remove('show'); badge.classList.remove('visible'); return; }
     try {
       const snap = await getDoc(doc(db, 'users', user.uid));
       const d = snap.exists() ? snap.data() : {};
       premium = isPremiumUser(d);
       if (premium) {
         credits = null;
-        $('creditsChipValue').textContent = '∞';
-        $('creditsChip').classList.remove('zero');
+        chip.classList.remove('show', 'zero');
+        badge.classList.add('visible');
       } else {
+        badge.classList.remove('visible');
         let expiryMs = 0;
         if (d.creditsExpiry && typeof d.creditsExpiry.toDate === 'function') expiryMs = d.creditsExpiry.toDate().getTime();
         else if (d.creditsExpiry && d.creditsExpiry.seconds) expiryMs = d.creditsExpiry.seconds * 1000;
@@ -799,11 +842,12 @@
         const glob = expired ? 0 : Math.max(0, Number(d.aiCredits || 0));
         credits = flash + glob;
         $('creditsChipValue').textContent = String(credits);
-        $('creditsChip').classList.toggle('zero', credits <= 0);
+        chip.classList.add('show');
+        chip.classList.toggle('zero', credits <= 0);
       }
       updateCta();
     } catch (e) {
-      $('creditsChipValue').textContent = '—';
+      chip.classList.remove('show');
     }
   }
 

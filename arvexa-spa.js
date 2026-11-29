@@ -65,7 +65,7 @@
      et états fragiles → jamais échangées. */
   var EXCLUDED = {
     'login.html': 1, 'register.html': 1, 'forgot-password.html': 1,
-    'auth-choice.html': 1, 'onboarding.html': 1, '404.html': 1,
+    'auth-choice.html': 1, 'essai-gratuit.html': 1, 'onboarding.html': 1, '404.html': 1,
     'formulaires.html': 1, 'probe-products.html': 1, 'arv-ia-demo.html': 1,
     'demo.html': 1, 'diagnostic.html': 1
   };

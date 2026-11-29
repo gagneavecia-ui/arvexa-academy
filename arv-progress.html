@@ -8075,7 +8075,7 @@ function openAddCourseModal(context) {
       // crédits le serveur renvoie creditRemaining (1 résumé complet = analyse
       // + questionnaires + carte mentale = 1 requête).
       try {
-        if (result && typeof result.creditRemaining === 'number') {
+        if (result && typeof result.creditRemaining === 'number' && !state.isPremium) {
           const chipV = $('creditsChipValue');
           if (chipV) chipV.textContent = String(result.creditRemaining);
           const chipB = $('creditsChip');
@@ -8290,15 +8290,15 @@ function updatePremiumBadge() {
 // ⚡ v8.73a — COMPTEUR DE RÉSUMÉS RESTANTS (haut droite, près du refresh) :
 // réserve « resume » + ancienne réserve globale en secours. 1 résumé complet
 // = analyse + extraction + questionnaires + carte mentale = 1 requête.
-// Premium = ∞. Mis à jour à chaque lecture du profil ET après chaque analyse
-// (creditRemaining renvoyé par le serveur en mode crédits).
+// ✅ v8.86 — RÈGLE XOR DU SITE : Premium → SEUL le badge Premium (le compteur
+// est masqué, rien à surveiller) ; non-premium → SEUL le compteur restant.
 function updateResumeCreditsChip(userData) {
   const chip = $('creditsChipValue');
   const chipBox = $('creditsChip');
   if (!chip || !chipBox) return;
   const d = userData || state.userData || {};
+  if (state.isPremium) { chipBox.classList.remove('show', 'zero'); return; }
   chipBox.classList.add('show');
-  if (state.isPremium) { chip.textContent = '∞'; chipBox.classList.remove('zero'); return; }
   let expiryMs = 0;
   if (d.creditsExpiry && d.creditsExpiry.toDate) expiryMs = d.creditsExpiry.toDate().getTime();
   else if (d.creditsExpiry && d.creditsExpiry.seconds) expiryMs = d.creditsExpiry.seconds * 1000;

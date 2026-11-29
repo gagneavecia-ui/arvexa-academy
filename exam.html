@@ -99,8 +99,12 @@ html[data-theme="light"] .header { background: rgba(250, 248, 240, 0.85); border
 .premium-badge { display: none; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: #0A0A0A;
   background: linear-gradient(135deg, var(--accent-bright), var(--accent)); padding: 6px 12px; border-radius: 999px; }
 .premium-badge.visible { display: inline-flex; }
-.credits-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--accent-bright);
+/* ✅ v8.86 — badge Premium XOR compteur : Premium voit UNIQUEMENT son badge,
+   l'élève non-premium voit UNIQUEMENT son compteur de requêtes (le haut des
+   pages n'est plus surchargé par les deux). */
+.credits-chip { display: none; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--accent-bright);
   background: rgba(184,134,11,0.10); border: 1px solid rgba(184,134,11,0.30); padding: 7px 12px; border-radius: 999px; transition: var(--transition); }
+.credits-chip.show { display: inline-flex; }
 .credits-chip.zero { color: var(--danger-light); border-color: rgba(224,122,95,0.4); background: rgba(224,122,95,0.08); }
 
 /* ── Structure ── */
@@ -168,16 +172,28 @@ main.shell { width: 100%; max-width: 780px; margin: 0 auto; padding: 18px 16px c
 .cta:hover { transform: translateY(-1px); }
 .cta-hint { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 9px; }
 
-/* ── Génération ── */
-.gen-steps { display: flex; flex-direction: column; gap: 0; }
-.gen-step { display: flex; align-items: center; gap: 12px; padding: 12px 0; opacity: 0.38; transition: var(--transition); }
+/* ── Génération ── ✅ v8.86 : étapes UNIFORMES avec la page Résumé (design
+   « checklist vivante » : pastilles rondes à IcôNE, étape en cours dorée qui
+   pulse, étapes finies vertes, % + barre de progression) — même visuel que
+   le Résumé et les Flash Cards pendant la génération. */
+.gen-steps { display: flex; flex-direction: column; gap: 0; margin: 4px 0 2px; }
+.gen-step { display: flex; align-items: center; gap: 11px; padding: 9px 4px; opacity: 0.38; transition: var(--transition); }
 .gen-step.active, .gen-step.done { opacity: 1; }
-.gen-dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(224,184,74,0.3); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; color: var(--text-dim); }
-.gen-step.active .gen-dot { border-color: var(--accent-bright); animation: arvPulse 1.2s ease-in-out infinite; }
-.gen-step.done .gen-dot { background: rgba(58,182,126,0.15); border-color: var(--success-light); color: var(--success-light); }
+.gen-step + .gen-step { border-top: 1px solid rgba(224,184,74,0.08); }
+.gen-dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; color: var(--text-muted); background: rgba(224,184,74,0.07); border: 1.5px solid rgba(224,184,74,0.12); transition: all 0.35s ease; }
+.gen-dot i { font-size: 12px; }
+.gen-step.active .gen-dot { color: #0A0A0A; background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; box-shadow: 0 2px 12px rgba(184,134,11,0.35); animation: arvPulse 1.4s ease-in-out infinite; }
+.gen-step.done .gen-dot { color: var(--success-light); background: rgba(46,207,127,0.12); border-color: rgba(46,207,127,0.35); animation: none; }
 @keyframes arvPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(224,184,74,0.25); } 50% { box-shadow: 0 0 0 7px rgba(224,184,74,0); } }
-.gen-step b { font-size: 14px; color: var(--text-light); font-weight: 600; }
-.gen-step span { display: block; font-size: 11.5px; color: var(--text-muted); }
+.gen-step > div { flex: 1; min-width: 0; }
+.gen-step b { font-size: 13px; color: var(--text-muted); font-weight: 700; line-height: 1.35; transition: color 0.35s ease; }
+.gen-step.active b, .gen-step.done b { color: var(--text-light); }
+.gen-step span { display: block; font-size: 10.5px; color: var(--text-muted); opacity: 0.75; margin-top: 1px; }
+.gen-progress { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.gen-progress .mini-spinner { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(224,184,74,0.25); border-top-color: var(--accent-bright); display: inline-block; animation: arvSpin 0.8s linear infinite; flex-shrink: 0; }
+.gen-progress .pct-badge { font-size: 12px; font-weight: 800; color: var(--accent-bright); }
+.gen-progress > span:last-child { font-size: 12.5px; color: var(--text-dim); }
+@keyframes arvSpin { to { transform: rotate(360deg); } }
 .gen-time { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--accent-bright); background: rgba(184,134,11,0.10); border: 1px solid rgba(184,134,11,0.25); padding: 7px 13px; border-radius: 999px; }
 .gen-bar { height: 8px; border-radius: 999px; background: var(--bg-surface); overflow: hidden; margin: 16px 0 4px; }
 .gen-bar i { display: block; height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-bright)); transition: width .6s ease; }
@@ -412,12 +428,13 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
     </div>
     <div class="card gold-card">
       <div style="display:flex;justify-content:center;margin-bottom:14px"><span class="gen-time" id="genTime"><i class="fas fa-hourglass-half"></i> <span id="genTimeVal">≈ 30 s</span></span></div>
+      <div class="gen-progress"><span class="mini-spinner"></span><span class="pct-badge" id="genPct">0 %</span><span id="genProgTxt">ARVEXA prépare ton épreuve…</span></div>
       <div class="gen-bar"><i id="genBarFill"></i></div>
       <div class="gen-steps" id="genSteps">
-        <div class="gen-step" id="gStep1"><span class="gen-dot">1</span><div><b>Lecture de ton niveau</b><span id="gSub1">Matière, cours, durée</span></div></div>
-        <div class="gen-step" id="gStep2"><span class="gen-dot">2</span><div><b>Rédaction des exercices</b><span id="gSub2">Ton épreuve prend forme</span></div></div>
-        <div class="gen-step" id="gStep3"><span class="gen-dot">3</span><div><b>Vérification des questions</b><span id="gSub3">Chaque question est résolue avant de te l'envoyer</span></div></div>
-        <div class="gen-step" id="gStep4"><span class="gen-dot">4</span><div><b>Mise en page</b><span id="gSub4">Prête à être traitée</span></div></div>
+        <div class="gen-step" id="gStep1"><span class="gen-dot"><i class="fas fa-paper-plane"></i></span><div><b>Envoi de ta demande</b><span id="gSub1">Matière, cours, durée</span></div></div>
+        <div class="gen-step" id="gStep2"><span class="gen-dot"><i class="fas fa-magnifying-glass"></i></span><div><b>Lecture de ton cours</b><span id="gSub2">Ton épreuve prend forme</span></div></div>
+        <div class="gen-step" id="gStep3"><span class="gen-dot"><i class="fas fa-pen-fancy"></i></span><div><b>Rédaction des exercices</b><span id="gSub3">Chaque question est résolue avant de te l'envoyer</span></div></div>
+        <div class="gen-step" id="gStep4"><span class="gen-dot"><i class="fas fa-circle-check"></i></span><div><b>Vérification et mise en page</b><span id="gSub4">Prête à être traitée</span></div></div>
       </div>
     </div>
     <div class="card" style="margin-top:13px"><div class="empty">💡 Tu peux quitter la page : l'épreuve n'est débitée qu'à la fin, et rien ne se perd.</div></div>
@@ -697,13 +714,20 @@ function paintCredits(d) {
   const expired = (() => { const ms = creditsExpiryMs(d); return ms && ms <= Date.now(); })();
   const total = expired ? 0 : Math.max(0, Number(d.aiCreditsExam || 0)) + Math.max(0, Number(d.aiCredits || 0));
   const chip = $('creditsChip'), val = $('creditsChipValue');
-  /* ✅ v8.85 — Premium = ∞ (jamais « 0 requêtes » alors que le compte est
-     illimité) ; sinon solde réel réserve épreuves + réserve globale héritée. */
-  if (val) val.textContent = state.premium ? '∞' : String(total);
-  if (chip) chip.classList.toggle('zero', !state.premium && total <= 0);
-  state.credits = total;
   const pb = $('premiumBadge');
-  if (pb) pb.classList.toggle('visible', state.premium);
+  /* ✅ v8.86 — RÈGLE D'AFFICHAGE UNIQUE SUR TOUT LE SITE : Premium → SEUL le
+     badge Premium (pas de compteur : il est illimité, rien à surveiller) ;
+     non-premium → SEUL le compteur de requêtes restantes. Jamais les deux. */
+  if (state.premium) {
+    if (chip) chip.classList.remove('show');
+    if (pb) pb.classList.add('visible');
+    state.credits = Infinity;
+  } else {
+    if (val) val.textContent = String(total);
+    if (chip) { chip.classList.add('show'); chip.classList.toggle('zero', total <= 0); }
+    if (pb) pb.classList.remove('visible');
+    state.credits = total;
+  }
   const hint = $('ctaHint');
   if (hint) {
     if (state.premium) hint.textContent = 'Premium : épreuves illimitées — aucune requête débitée.';
@@ -971,14 +995,18 @@ async function generateExam() {
   const tick = setInterval(() => {
     const el = Date.now() - t0;
     const left = Math.max(0, Math.round((estTotal - el) / 1000));
+    const pct = Math.min(92, Math.round((el / estTotal) * 100));
     $('genTimeVal').textContent = left > 3 ? '≈ ' + (left >= 60 ? Math.ceil(left / 60) + ' min' : left + ' s') : 'Presque prêt…';
-    $('genBarFill').style.width = Math.min(92, Math.round((el / estTotal) * 100)) + '%';
+    $('genBarFill').style.width = pct + '%';
+    const pctEl = $('genPct'); if (pctEl) pctEl.textContent = pct + ' %';
     const step = el < 2500 ? 1 : el < estTotal * 0.55 ? 2 : el < estTotal * 0.85 ? 3 : 4;
     for (let i = 1; i <= 4; i++) {
       const el2 = $('gStep' + i);
       el2.classList.toggle('done', i < step);
       el2.classList.toggle('active', i === step);
     }
+    const prog = $('genProgTxt');
+    if (prog) prog.textContent = ['Envoi de ta demande…', 'Lecture de ton cours…', 'Rédaction des exercices…', 'Vérification finale…'][step - 1];
   }, 500);
   const stepTimer = setTimeout(() => { $('gSub2').textContent = 'Ton épreuve prend forme…'; }, 4000);
 
@@ -1028,6 +1056,8 @@ async function generateExam() {
     }
     clearInterval(tick); clearTimeout(stepTimer);
     $('genBarFill').style.width = '100%';
+    const pctEnd = $('genPct'); if (pctEnd) pctEnd.textContent = '100 %';
+    const progEnd = $('genProgTxt'); if (progEnd) progEnd.textContent = 'Ton épreuve est prête !';
     for (let i = 1; i <= 4; i++) { $('gStep' + i).classList.remove('active'); $('gStep' + i).classList.add('done'); }
     await sleep(500);
 
@@ -1036,7 +1066,7 @@ async function generateExam() {
     state.startedAt = Date.now();
     state.timedMode = state.prepMode === 'blanc';
     state.remaining = state.duration * 60;
-    if (pl.creditMode && typeof pl.creditsRemaining === 'number') {
+    if (pl.creditMode && typeof pl.creditsRemaining === 'number' && !state.premium) {
       state.credits = pl.creditsRemaining;
       const val = $('creditsChipValue');
       if (val) val.textContent = String(pl.creditsRemaining);
@@ -1057,6 +1087,8 @@ function resetGen() {
   $('genBarFill').style.width = '0%';
   $('genTimeVal').textContent = '≈ 30 s';
   $('gSub2').textContent = 'Ton épreuve prend forme';
+  const pctEl = $('genPct'); if (pctEl) pctEl.textContent = '0 %';
+  const prog = $('genProgTxt'); if (prog) prog.textContent = 'ARVEXA prépare ton épreuve…';
 }
 function seenStatements(subject) {
   try { return JSON.parse(localStorage.getItem('arvexam_seen_' + subject) || '[]').slice(-80); } catch (e) { return []; }
@@ -1278,14 +1310,31 @@ $('finishBtn').addEventListener('click', () => {
     total += 1; if (String(state.answers[answerKey(eIdx, qIdx)] || '').trim()) answered += 1;
   }));
   if (answered < total && !state.submitting) {
-    if (!confirmFinish(answered, total)) return;
+    confirmFinish(answered, total);
+    return;
   }
   submitExam(false);
 });
+/* ✅ v8.86 — récapitulatif « Terminer » UNIFORME au site (design de la modale
+   de déconnexion / arvexa-confirm.js) : fini le window.confirm gris du
+   navigateur. Boutons « Continuer l'épreuve » / « Terminer et corriger ». */
 function confirmFinish(answered, total) {
-  // message COURT : l'élève décide
-  const txt = answered + ' question' + (answered > 1 ? 's' : '') + ' sur ' + total + ' traitée' + (answered > 1 ? 's' : '') + '.\nEnvoyer quand même pour la correction ?';
-  return window.confirm(txt);
+  if (typeof window.arvexaConfirm !== 'function') {
+    // repli sécurité si le module n'est pas chargé
+    if (window.confirm(answered + ' question' + (answered > 1 ? 's' : '') + ' sur ' + total + ' traitée' + (answered > 1 ? 's' : '') + '.\nEnvoyer quand même pour la correction ?')) submitExam(false);
+    return;
+  }
+  window.arvexaConfirm({
+    title: 'Terminer l\'épreuve ?',
+    message: answered === 0
+      ? 'Tu n\'as encore rien répondu. En envoyer la correction quand même ?'
+      : 'Tu as traité <strong>' + answered + ' question' + (answered > 1 ? 's' : '') + '</strong> sur ' + total + '. Tes autres réponses resteront sans réponse.',
+    icon: '📤',
+    confirmText: 'Terminer et corriger',
+    cancelText: 'Continuer l\'épreuve',
+    variant: 'primary',
+    onConfirm: () => submitExam(false)
+  });
 }
 async function submitExam(auto) {
   if (state.submitting) return;
@@ -1296,6 +1345,22 @@ async function submitExam(auto) {
     const token = await getIdToken(state.user);
     const subject = state.exam.subjects[0];
     $('examModeTxt').textContent = 'Correction en cours…';
+    /* ✅ v8.86 — NORMALISATION DES CLÉS : la page stocke les réponses sous
+       « matière:e:q » (ex: mathematiques:0:3) alors que le correcteur lit
+       « subject.id:e:q » (ex: subject_1:0:3) — sans remappage TOUTES les
+       réponses paraissaient « non répondues » → 0/20 injuste. Les deux
+       schémas partent au serveur, qui sait lire les deux (resolveAnswer). */
+    const answersPayload = {};
+    const oldPrefix = String(state.subject || '') + ':';
+    Object.keys(state.answers || {}).forEach((k) => {
+      const v = state.answers[k];
+      if (v === undefined || v === null) return;
+      if (String(k).indexOf('dissertProp:') === 0) { answersPayload[k] = v; return; }
+      if (oldPrefix !== ':' && String(k).indexOf(oldPrefix) === 0) {
+        answersPayload[subject.id + ':' + String(k).slice(oldPrefix.length)] = v;
+      }
+      answersPayload[k] = v;
+    });
     const res = await fetch('/api/exam', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
@@ -1303,7 +1368,7 @@ async function submitExam(auto) {
         action: 'correct',
         subjectId: subject.id,
         exam: state.exam,
-        answers: state.answers,
+        answers: answersPayload,
         notebookContext: state.prepMode === 'cahier' && state.chapter ? { chapterId: state.chapter.id, chapterTitle: state.chapter.title, useNotebook: true } : null
       })
     });

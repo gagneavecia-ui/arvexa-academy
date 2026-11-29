@@ -44,7 +44,7 @@
     'tableau-periodique.html', 'mathmind.html', 'ambassadeur.html',
     'onboarding.html', 'outils.html', 'whatsapp.html',
     'auth-choice.html', 'login.html', 'register.html',
-    'forgot-password.html', 'conditions.html', 'confidentialite.html',
+    'forgot-password.html', 'essai-gratuit.html', 'conditions.html', 'confidentialite.html',
     '404.html'
   ];
 
