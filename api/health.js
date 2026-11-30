@@ -262,22 +262,16 @@ export default async function handler(req, res) {
       }
       let releaseName = null;
       if (relJson && relJson.name) {
-        /* ✅ v8.88i — 3 variantes de PATCH (asymétrie entrée/sortie observée :
-           GET renvoie rulesetName mais PATCH le refuse). On essaie sans masque,
-           puis masque camelCase, puis masque/ champs snake_case. */
-        const variants = [
-          { label: 'no-mask', url: `https://firebaserules.googleapis.com/v1/projects/${PID}/releases/cloud.firestore`, body: { name: 'projects/' + PID + '/releases/cloud.firestore', rulesetName } },
-          { label: 'mask-camel', url: `https://firebaserules.googleapis.com/v1/projects/${PID}/releases/cloud.firestore?updateMask=rulesetName`, body: { name: 'projects/' + PID + '/releases/cloud.firestore', rulesetName } },
-          { label: 'mask-snake', url: `https://firebaserules.googleapis.com/v1/projects/${PID}/releases/cloud.firestore?update_mask=ruleset_name`, body: { name: 'projects/' + PID + '/releases/cloud.firestore', ruleset_name: rulesetName } }
-        ];
-        const attempts = [];
-        for (const v of variants) {
-          const updRes = await fetch(v.url, { method: 'PATCH', headers: H, body: JSON.stringify(v.body) });
-          const updJson = await updRes.json().catch(() => ({}));
-          attempts.push({ label: v.label, status: updRes.status, err: String((updJson && updJson.error && (updJson.error.message || JSON.stringify(updJson.error))) || JSON.stringify(updJson)).slice(0, 180) });
-          if (updRes.ok) { releaseName = (updJson && updJson.name) || 'cloud.firestore'; break; }
-        }
-        if (!releaseName) throw new Error('releases.update: ' + JSON.stringify(attempts));
+        /* ✅ v8.88n — corps ENVELOPPÉ UpdateReleaseRequest {release, updateMask}
+           (découverte API firebaserules v1 : request.$ref = UpdateReleaseRequest ;
+           même correction que v8.79.6 qui fonctionnait déjà). */
+        const updRes = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID}/releases/cloud.firestore`, {
+          method: 'PATCH', headers: H,
+          body: JSON.stringify({ release: { name: 'projects/' + PID + '/releases/cloud.firestore', rulesetName }, updateMask: 'rulesetName' })
+        });
+        const updJson = await updRes.json().catch(() => ({}));
+        if (!updRes.ok) throw new Error('releases.update: ' + JSON.stringify(updJson).slice(0, 400));
+        releaseName = (updJson && updJson.name) || 'cloud.firestore';
       } else {
         const creRes = await fetch(`https://firebaserules.googleapis.com/v1/projects/${PID}/releases`, {
           method: 'POST', headers: H,
@@ -287,7 +281,7 @@ export default async function handler(req, res) {
         if (!creRes.ok) throw new Error('releases.create: ' + JSON.stringify(creJson).slice(0, 300));
         releaseName = creJson.name || 'cloud.firestore';
       }
-      rulesDeploy = { ok: true, ruleset: rulesetName, release: releaseName, rulesBytes: rulesText.length, attempts };
+      rulesDeploy = { ok: true, ruleset: rulesetName, release: releaseName, rulesBytes: rulesText.length };
     } catch (e) {
       rulesDeploy = { ok: false, error: String(e.message || e).slice(0, 1600) };
     }
