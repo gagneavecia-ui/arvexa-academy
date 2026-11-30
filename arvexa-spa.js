@@ -219,6 +219,51 @@
     fadeAnims = [];
     try { document.body.style.opacity = ''; } catch (e) {}
   }
+  /* ✅ v8.89 — ANTI-FUITE DE LISTENERS FIRESTORE (SPA)
+     Les scripts inline des pages sont réévalués à CHAQUE navigation : chaque
+     onSnapshot(users/{uid}) y vivait donc en double (voire plus) au fil des
+     clics — et chaque écriture sur users/{uid} (temps d'étude, série, FCM…)
+     redeliverait N fois le même document = lectures Firestore multipliées.
+     Solution : on enveloppe onSnapshot du module firestore PARTAGÉ (le
+     navigateur met en cache l'instance du module pour toutes les pages), on
+     étiquette chaque listener avec sa « génération » de navigation, et à
+     chaque échange SPA on désabonne les générations de pages PRÉCÉDENTES.
+     La génération 0 = modules transversaux chargés au démarrage du document
+     (extract-tracker, sync…) est toujours conservée. */
+  (function () {
+    var GEN = 0;
+    var REG = [];
+    function patchFsMod(mod) {
+      if (!mod || mod.__arvSnapPatched) return;
+      try {
+        var orig = mod.onSnapshot;
+        if (typeof orig !== 'function') return;
+        mod.__arvSnapPatched = true;
+        mod.onSnapshot = function () {
+          var unsub = orig.apply(this, arguments);
+          try { unsub.__arvGen = GEN; REG.push(unsub); } catch (e) {}
+          return unsub;
+        };
+      } catch (e) {}
+    }
+    function reapOldPageListeners() {
+      GEN++;
+      for (var i = REG.length - 1; i >= 0; i--) {
+        var u = REG[i];
+        if (u && u.__arvGen > 0 && u.__arvGen < GEN) {
+          try { u(); } catch (e) {}
+          REG.splice(i, 1);
+        }
+      }
+    }
+    window.__arvReapPageListeners = reapOldPageListeners;
+    try {
+      import('https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js')
+        .then(patchFsMod)
+        .catch(function () {});
+    } catch (e) {}
+  })();
+
   function pageOut() {
     if (REDUCED || !document.body || !document.body.animate) return Promise.resolve();
     try {
@@ -384,6 +429,11 @@
       fresh.textContent = old.textContent;
       if (old.parentNode) old.parentNode.replaceChild(fresh, old);
     }
+
+    /* ✅ v8.89 — avant l'adoption du nouveau body : désabonner les listeners
+       Firestore de la page PRÉCÉDENTE (sinon ils s'accumulent au fil des
+       navigations et multiplient les lectures à chaque écriture). */
+    try { if (window.__arvReapPageListeners) window.__arvReapPageListeners(); } catch (e) {}
 
     liveBody.replaceChildren(frag);
   }

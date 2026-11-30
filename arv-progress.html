@@ -8611,7 +8611,10 @@ window.__arvexaRefresh = async () => {
 // TRACKING TEMPS D'ÉTUDE
 // ══════════════════════════════════════════════════════════════
 let studyLastSync = Date.now();
-const STUDY_SYNC_INTERVAL_MS = 2 * 60 * 1000;
+// ✅ v8.89 — heartbeat temps d'étude toutes les 10 min (au lieu de 2 min) :
+// chaque heartbeat = 3 écritures Firestore côté serveur ; un élève qui
+// reste 30 min dans son cahier brûlait 45 écritures — maintenant 9.
+const STUDY_SYNC_INTERVAL_MS = 10 * 60 * 1000;
 
 function getCurrentSubjectFromView() {
   if (state.view === 'notebook' || state.view === 'chapter' || state.view === 'section' || state.view === 'lesson') {

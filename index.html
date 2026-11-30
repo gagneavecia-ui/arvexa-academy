@@ -3956,9 +3956,13 @@
     const u = (typeof auth !== 'undefined' && auth && auth.currentUser) ? auth.currentUser : null;
     if (!u) return;
     if (badgeFetchInFlight) return;
-    /* Au plus une requête toutes les 15 s — les snapshots Firestore arrivent
-       souvent en rafale au démarrage. */
-    if (Date.now() - badgeFetchAt < 15000) return;
+    /* ✅ v8.89 — au plus UNE requête toutes les 5 min (au lieu de 15 s) :
+       getDashboard coûte cher côté Firestore (24 chapitres par matière), et
+       il était réappelé à CHAQUE snapshot de users/{uid} — c'est-à-dire à
+       chaque écriture (temps d'étude, série, FCM…). Les compteurs du
+       parcours restent frais grâce au cache serveur de 2 min + le re-rendu
+       sur l'événement progress-updated. */
+    if (Date.now() - badgeFetchAt < 300000) return;
     badgeFetchInFlight = true;
     badgeFetchAt = Date.now();
     try {

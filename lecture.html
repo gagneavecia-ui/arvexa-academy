@@ -4503,21 +4503,44 @@ function saveStudyTimeBeforeChange() {
   studyStartTime = Date.now();
 }
 
-// ✅ C11 — updateDoc avec increment(seconds) : atomique, pas de read-then-write
+/* ✅ v8.89 — accumulateur d'écritures : chaque changement de section ne
+   pousse PLUS une écriture Firestore sur users/{uid} (elle réveillait tous
+   les listeners du document). Le temps s'accumule localement et part en
+   UNE écriture increment() toutes les 3 min au plus, + flush de secours
+   au départ de la page. Aucune perte : la somme des increments est
+   identique. */
+let studyPendingSec = 0;
+let studyLastFlushAt = 0;
 async function saveStudyTime(seconds) {
   const user = auth.currentUser;
   if (!user) return;
+  studyPendingSec += seconds;
+  if (Date.now() - studyLastFlushAt >= 180000) flushStudyTime();
+}
 
+async function flushStudyTime() {
+  const user = auth.currentUser;
+  if (!user || studyPendingSec <= 0) return;
+  const amount = studyPendingSec;
+  studyPendingSec = 0;
+  studyLastFlushAt = Date.now();
   try {
     await updateDoc(doc(db, 'users', user.uid), {
-      totalStudyTime: increment(seconds),
+      totalStudyTime: increment(amount),
       lastStudyUpdate: serverTimestamp()
     });
   } catch (e) {
-    // Silencieux : le temps d'étude n'est pas critique
+    // On garde le temps en attente : la prochaine tentative le poussera
+    studyPendingSec += amount;
     console.warn('[Lecture] saveStudyTime:', e.code || e.message);
   }
 }
+try {
+  window.addEventListener('pagehide', function () { flushStudyTime(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') flushStudyTime();
+  });
+} catch (e) {}
 
 function resetStudyTimer() {
   studyStartTime = Date.now();
