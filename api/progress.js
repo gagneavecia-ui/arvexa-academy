@@ -3074,7 +3074,7 @@ function activityWindowFromDailyList(list, days) {
 // ✅ v8.87 — cache mémoire 60 s / uid (instance Vercel Fluid chaude) :
 // naviguer Résumé → Épreuves → Accueil ne relit RIEN pendant 60 s.
 const DASHBOARD_CACHE = new Map();
-const DASHBOARD_CACHE_TTL = 60 * 1000;
+const DASHBOARD_CACHE_TTL = 120 * 1000; // ✅ v8.89 — 2 min (au lieu de 60 s)
 
 function dashboardCacheGet(uid) {
   const hit = DASHBOARD_CACHE.get(uid);
@@ -3154,7 +3154,9 @@ async function getDashboard(uid, opts) {
       .collection('notebooks').doc(subjectKey)
       .collection('chapters')
       .orderBy('updatedAt', 'desc')
-      .limit(50)
+      // ✅ v8.89 — 24 chapitres par matière (au lieu de 50) : un cahier
+      // affiche rarement plus ; ça divise ~2× le coût de chaque dashboard.
+      .limit(24)
       .get()
       .catch((e) => {
         if (isFirestoreQuotaError(e)) throw e;
@@ -3376,7 +3378,8 @@ async function getSmartCard(uid) {
         .collection('chapters').doc(lacune.id)
         .collection('sections')
         .orderBy('createdAt', 'asc')
-        .limit(20)
+        // ✅ v8.89 — on ne lit que la PREMIÈRE section utile (au lieu de 20).
+        .limit(2)
         .get();
       const first = secSnap.docs[0];
       if (first) {
@@ -3498,7 +3501,10 @@ async function listFlashCourses(uid) {
       .collection('notebooks').doc(subjectKey)
       .collection('chapters')
       .orderBy('updatedAt', 'desc')
-      .limit(20)
+      // ✅ v8.89 — 10 chapitres par matière pour la liste Flash Cards
+      // (au lieu de 20) : 16 matières × 10 = 160 lectures max par appel
+      // au lieu de 320.
+      .limit(10)
       .get()
       .catch((e) => {
         if (isFirestoreQuotaError(e)) throw e;

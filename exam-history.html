@@ -2500,11 +2500,18 @@
       const cached = await readCacheDoc(ref);
       if (cached) {
         applyAccess(cached);
-        getDoc(ref, { source: 'server' }).then((fresh) => {
-          if (fresh.exists() && isPremiumUser(fresh.data()) !== isPremiumUser(cached.data())) {
-            applyAccess(fresh);
-          }
-        }).catch(() => {});
+        /* ✅ v8.89 — la re-vérification serveur n'a lieu qu'une fois toutes
+           les 10 min (avant : 2 lectures à chaque visite — cache + serveur).
+           Le statut Premium change rarement ; le flag survit aux
+           navigations SPA dans le même document. */
+        if (!window.__exHistSrvAt || (Date.now() - window.__exHistSrvAt) > 600000) {
+          window.__exHistSrvAt = Date.now();
+          getDoc(ref, { source: 'server' }).then((fresh) => {
+            if (fresh.exists() && isPremiumUser(fresh.data()) !== isPremiumUser(cached.data())) {
+              applyAccess(fresh);
+            }
+          }).catch(() => {});
+        }
       } else {
         applyAccess(await getDoc(ref));
       }

@@ -59,7 +59,12 @@
 
     const START_DELAY = 3000;        // démarrer 3s après le chargement
     const FIRST_FLUSH_DELAY = 8000;  // ⚡ v4 : premier flush 8s après le début du suivi
-    const FLUSH_INTERVAL = 30000;    // flush toutes les 30s
+    // ✅ v8.89 — flush toutes les 5 min (au lieu de 30 s) : chaque flush
+    // coûte 1 lecture + 1 écriture Firestore sur analytics_daily/{date} ;
+    // à 30 s une session de 30 min brûlait ~60 lectures + ~60 écritures
+    // PAR élève — un des plus gros consommateurs du quota quotidien.
+    // pagehide/visibilitychange gardent le flush de secours (aucune perte).
+    const FLUSH_INTERVAL = 300000;   // flush toutes les 5 min
     const SESSION_TIMEOUT = 30 * 60 * 1000;
     const SESSION_KEY = 'arvexa_analytics_session';
     const LAST_ACTIVE_KEY = 'arvexa_analytics_last_active';

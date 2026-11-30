@@ -725,7 +725,9 @@ async function buildExamFromPool(config, avoidList) {
     const { db, FieldValue } = getAdminServices();
     const snap = await db.collection(POOL_COLLECTION)
       .where('subject', '==', config.subject)
-      .limit(200)
+      // ✅ v8.89 — 60 exercices suffisent pour la diversité (au lieu de 200) :
+      // la sélection pioche aléatoirement dans le régime de la matière.
+      .limit(60)
       .get();
 
     if (snap.empty) return null;
@@ -3303,7 +3305,11 @@ async function loadNotebookContext(uid, subject, chapterId, chapterTitle) {
   const sectionsSnap = await db.collection('users').doc(uid)
     .collection('notebooks').doc(notebookKey)
     .collection('chapters').doc(actualChapterId)
-    .collection('sections').orderBy('createdAt', 'asc').get();
+    .collection('sections').orderBy('createdAt', 'asc')
+    // ✅ v8.89 — SEULES 8 sections sont utilisées : ne pas lire tout le
+    // chapitre sans limite (un chapitre de 40 sections coûtait 40 lectures
+    // pour rien).
+    .limit(8).get();
 
   if (sectionsSnap.empty) return null;
 
@@ -3585,7 +3591,7 @@ async function examHandler(request, response) {
       const poolLoader = async () => {
         const { db } = getAdminServices();
         const snap = await db.collection(POOL_COLLECTION)
-          .where('subject', '==', body.subject).limit(80).get();
+          .where('subject', '==', body.subject).limit(40).get(); // ✅ v8.89 — 40 (au lieu de 80)
         return snap.docs.map((d) => d.data() || {});
       };
       const genResult = await generateWithFallback(prompt, body.subject, poolLoader, body.chapter, notebookContext ? 1 : 2);

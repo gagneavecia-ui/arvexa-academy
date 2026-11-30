@@ -371,7 +371,9 @@ async function buildStudentContext(uid) {
     // 5 notions fragiles (mastery < 45)
     const masterySnap = await db
       .collection('users').doc(uid).collection('mastery')
-      .limit(100)
+      // ✅ v8.89 — 25 documents mastery suffisent pour le contexte élève
+      // (au lieu de 100) : un message de chat coûte ~2× moins de lectures.
+      .limit(25)
       .get()
       .catch(() => ({ docs: [] }));
 
@@ -400,7 +402,8 @@ async function buildStudentContext(uid) {
     const quizSnap = await db
       .collection('users').doc(uid).collection('revisionSessions')
       .orderBy('createdAt', 'desc')
-      .limit(20)
+      // ✅ v8.89 — 10 dernières sessions (au lieu de 20).
+      .limit(10)
       .get()
       .catch(() => ({ docs: [] }));
 
