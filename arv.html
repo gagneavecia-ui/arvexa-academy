@@ -1890,6 +1890,9 @@ async function fetchQuota() {
        packs hérités) ; le serveur consomme 1 crédit par message. */
     const pSnap = await getDoc(doc(db, 'users', state.user.uid));
     const p = pSnap.exists() ? pSnap.data() : {};
+    // ✅ v8.89 — sème le stock partagé : l'affichage reste juste même si une
+    // autre page vient de consommer une requête (incident Firestore inclus)
+    try { if (window.ARVEXA_CREDITS) window.ARVEXA_CREDITS.seed(p); } catch (e) {}
     let expMs = 0;
     const ce = p.creditsExpiry;
     if (ce?.toDate) expMs = ce.toDate().getTime();
@@ -2471,10 +2474,13 @@ async function sendMessage() {
     }
 
     /* ✅ v8.78a — mode crédits (compte gratuit) : la pastille suit la
-       réserve chat restante renvoyée par le serveur après chaque message. */
+       réserve chat restante renvoyée par le serveur après chaque message.
+       ✅ v8.89 — le solde est PROPAGÉ en temps réel vers toutes les pages
+       et tous les onglets (zéro relecture Firebase). */
     if (typeof payload.creditsRemaining === 'number' && !state.isPremium) {
       state.limit = null;
       state.remaining = payload.creditsRemaining;
+      try { if (window.ARVEXA_CREDITS) window.ARVEXA_CREDITS.apply(payload.creditsRemaining, 'chat'); } catch (e) {}
       updateQuota();
     }
 
@@ -2486,6 +2492,7 @@ async function sendMessage() {
         statusText.textContent = '👑 Premium — flash cards illimitées';
       } else if (typeof payload.flashRemaining === 'number') {
         statusText.textContent = `🃏 Flash Cards restantes : ${payload.flashRemaining}`;
+        try { if (window.ARVEXA_CREDITS) window.ARVEXA_CREDITS.apply(payload.flashRemaining, 'flash'); } catch (e) {}
       } else {
         statusText.textContent = 'Prêt à t\'aider';
       }
@@ -2681,6 +2688,6 @@ console.log('🚀 ARV Assistant v2.1 — corrections C1-C7 appliquées');
 <script type="module" src="./arvexa-confirm.js"></script>
 <script src="arvexa-modal.js" defer></script>
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
-<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
+<script src="arvexa-credits.js" defer></script><!-- ✅ v8.89 — solde de requêtes TEMPS RÉEL propagé -->
 </body>
 </html>

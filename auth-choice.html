@@ -406,60 +406,10 @@
       gap: 12px;
       margin-top: 28px;
     }
-    /* ✅ v8.86 — ESSAI GRATUIT BIEN VISIBLE (demande propriétaire : « trouve un
-       emplacement où l'utilisateur peut le voir direct, pour qu'il puisse
-       résumer un cours gratuitement avant même de faire son inscription ») :
-       bandeau doré appuyable juste sous les boutons du hero. */
-    .hero-free-trial {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-top: 18px;
-      padding: 15px 17px;
-      max-width: 540px;
-      border-radius: 16px;
-      text-decoration: none;
-      background: linear-gradient(140deg, rgba(184,134,11,0.20), rgba(184,134,11,0.07) 55%);
-      border: 1.5px solid rgba(224,184,74,0.45);
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-    .hero-free-trial:hover {
-      transform: translateY(-2px);
-      border-color: rgba(224,184,74,0.75);
-      box-shadow: 0 10px 26px rgba(184,134,11,0.22);
-    }
-    .hero-free-trial .hft-ico {
-      flex-shrink: 0;
-      width: 42px; height: 42px;
-      border-radius: 13px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 20px;
-      background: linear-gradient(135deg, var(--accent-bright, #E0B84A), var(--accent, #B8860B));
-      color: #0A0A0A;
-    }
-    .hero-free-trial .hft-txt { flex: 1; min-width: 0; }
-    .hero-free-trial .hft-txt b {
-      display: block;
-      font-size: 0.95rem;
-      font-weight: 800;
-      color: var(--text-light, #F5F1E6);
-    }
-    .hero-free-trial .hft-txt span {
-      display: block;
-      margin-top: 3px;
-      font-size: 0.8rem;
-      line-height: 1.5;
-      color: var(--text-dim, rgba(236,231,220,0.72));
-    }
-    .hero-free-trial .hft-arrow {
-      flex-shrink: 0;
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: var(--accent-bright, #E0B84A);
-    }
-    html[data-theme="light"] .hero-free-trial { background: rgba(184,134,11,0.10); }
-    html[data-theme="light"] .hero-free-trial .hft-txt b { color: #3A3220; }
-    html[data-theme="light"] .hero-free-trial .hft-txt span { color: #6B5E3C; }
+    /* ✅ v8.89 — ESSAI GRATUIT SUPPRIMÉ (demande propriétaire : « tu enlèves
+       l'essai gratuit, tu enlèves le bouton, il y a plus, ça c'est fini ») :
+       le bandeau doré et le lien du menu mobile ont disparu — l'entrée se
+       fait par Créer mon compte / Se connecter uniquement. */
     .hero-meta {
       margin-top: 22px;
       font-size: 0.82rem;
@@ -1287,7 +1237,6 @@
     <a href="#parcours" class="nav-link" data-close>Parcours</a>
     <a href="#examens" class="nav-link" data-close>Examens</a>
     <div class="mobile-cta">
-      <a href="essai-gratuit.html" class="btn btn-ghost">🎓 Essai gratuit — sans compte</a>
       <a href="register.html" class="btn btn-primary">Créer mon compte</a>
       <a href="login.html" class="btn btn-ghost">Se connecter</a>
     </div>
@@ -1317,15 +1266,7 @@
               <a href="register.html" class="btn btn-primary">Créer mon compte</a>
               <a href="login.html" class="btn btn-ghost">Me connecter</a>
             </div>
-            <!-- ✅ v8.86 — l'essai gratuit vit ICI (retiré de la page de connexion) -->
-            <a href="essai-gratuit.html" class="hero-free-trial">
-              <span class="hft-ico">🎓</span>
-              <span class="hft-txt">
-                <b>Essai gratuit — sans compte</b>
-                <span>Résume ton premier cours GRATUITEMENT — photo, PDF, voix ou texte — et vois le résultat avant de t'inscrire.</span>
-              </span>
-              <span class="hft-arrow">→</span>
-            </a>
+            <!-- ✅ v8.89 — l'essai gratuit est supprimé : inscription puis connexion -->
             <div class="hero-meta">
               <span>Inscription gratuite</span>
               <span class="dot" aria-hidden="true"></span>
@@ -1791,6 +1732,5 @@
   </script>
 
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
-<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
 </body>
 </html>

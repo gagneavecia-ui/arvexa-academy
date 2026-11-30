@@ -3353,7 +3353,91 @@ select:focus-visible,
       width: 0%;
       border-radius: 4px;
       background: linear-gradient(90deg, var(--accent), var(--accent-bright));
-      transition: width 0.3s ease;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ── ✅ v8.89 — VERROU DE PROCESSUS : pendant l'extraction/l'analyse la
+       page est INTENTIONNELLEMENT bloquée — la croix disparaît, le clic
+       extérieur est refusé, et une note explique pourquoi (fiabilité du
+       processus, zéro requête gaspillée). Tout se débloque automatiquement. ── */
+    .modal-backdrop[data-locked="1"] .modal-close { display: none !important; }
+    .modal-backdrop[data-locked="1"] { cursor: default; }
+    .extract-lock-note {
+      display: flex; align-items: center; gap: 9px;
+      margin-top: 12px; padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(var(--rgb-soft), 0.035);
+      border: 1px dashed rgba(var(--rgb-soft), 0.14);
+      font-size: 12px; line-height: 1.5;
+      color: var(--text-muted);
+    }
+    .extract-lock-note i { color: var(--accent-bright); flex-shrink: 0; }
+    .extract-lock-note b { color: var(--text-light, inherit); font-weight: 600; }
+
+    /* ── ✅ v8.89 — CARTE BROUILLON (fluide et simple) : quand l'élève rouvre
+       « Ajouter » avec un cours déjà saisi/dicté, une carte élégante propose
+       de reprendre — apparition douce, aperçu du texte, jamais brutal. ── */
+    .ac-draft-card {
+      display: flex; align-items: center; gap: 12px;
+      width: 100%; text-align: left;
+      padding: 14px 15px;
+      border-radius: 16px;
+      cursor: pointer;
+      background: linear-gradient(140deg, rgba(184, 134, 11, 0.16), rgba(184, 134, 11, 0.05) 60%);
+      border: 1.5px solid rgba(224, 184, 74, 0.40);
+      animation: acDraftIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      font-family: inherit; color: inherit;
+    }
+    .ac-draft-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(224, 184, 74, 0.7);
+      box-shadow: 0 10px 26px rgba(184, 134, 11, 0.18);
+    }
+    .ac-draft-card:active { transform: scale(0.985); }
+    .ac-draft-ico {
+      flex-shrink: 0;
+      width: 42px; height: 42px;
+      border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+      background: linear-gradient(135deg, var(--accent-bright, #E0B84A), var(--accent, #B8860B));
+      color: var(--on-gold, #0A0A0A);
+    }
+    .ac-draft-body { flex: 1; min-width: 0; }
+    .ac-draft-title {
+      display: block;
+      font-size: 14px; font-weight: 800;
+      color: var(--text-light, inherit);
+    }
+    .ac-draft-preview {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-top: 4px;
+      font-size: 12px; line-height: 1.45;
+      color: var(--text-dim);
+      word-break: break-word;
+    }
+    .ac-draft-meta {
+      display: flex; align-items: center; gap: 6px;
+      margin-top: 6px;
+      font-size: 11px; font-weight: 600;
+      color: var(--text-muted);
+    }
+    .ac-draft-meta .sep { opacity: 0.5; }
+    .ac-draft-arrow {
+      flex-shrink: 0;
+      font-size: 15px; font-weight: 800;
+      color: var(--accent-bright, #E0B84A);
+    }
+    @keyframes acDraftIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ac-draft-card { animation: none; }
     }
 
     /* ── ✅ v8.46a — ÉTAPES DE L'ANALYSE IA (demande propriétaire : « tu remets
@@ -4075,6 +4159,12 @@ function hashFromRoute(view, params) {
 }
 
 function navigate(view, params = {}, replace = false) {
+  /* ✅ v8.89 — verrou de processus : pendant une extraction/analyse, la
+     vue du cahier ne peut pas être quittée (tout se débloque à la fin). */
+  if (window.__ARV_JOB_LOCK__) {
+    try { window.__ARV_JOB_LOCK_MSG__(); } catch (e) {}
+    return;
+  }
   const hash = hashFromRoute(view, params);
   if (replace) window.history.replaceState(null, '', hash);
   else window.history.pushState(null, '', hash);
@@ -6548,8 +6638,22 @@ function openModal(html, { center = false } = {}) {
   $('modalBackdrop').classList.add('show');
   if (center) $('modalBackdrop').classList.add('center');
   document.body.style.overflow = 'hidden';
-  $('modalBackdrop').querySelector('.modal-close')?.addEventListener('click', closeModal);
+  /* ✅ v8.89 — VERROU DE PROCESSUS : la croix et le clic extérieur respectent
+     le verrou (extraction/analyse en cours = modale infroissable). C'est la
+     voie générique — toutes les modales du cahier sont protégées d'un coup. */
+  const lockGuard = (e) => {
+    if (window.__ARV_JOB_LOCK__ && e.target === $('modalBackdrop')) {
+      try { window.__ARV_JOB_LOCK_MSG__(); } catch (err) {}
+      return true;
+    }
+    return false;
+  };
+  $('modalBackdrop').querySelector('.modal-close')?.addEventListener('click', (e) => {
+    if (window.__ARV_JOB_LOCK__) { try { window.__ARV_JOB_LOCK_MSG__(); } catch (err) {} return; }
+    closeModal();
+  });
   $('modalBackdrop').addEventListener('click', (e) => {
+    if (lockGuard(e)) return;
     if (e.target === $('modalBackdrop')) closeModal();
   });
   // ✅ v8.48a — APPUI SIMPLE SUR LES CARTES DE LA CARTE MENTALE : quand la
@@ -6902,8 +7006,61 @@ const acJob = {
   qid: null,            // ✅ v8.41 — id de l'entrée dans la file des ajouts récents
   ctx: null,            // ✅ v8.41 — contexte capturé au DÉBUT de l'extraction (cours | section)
   ctxLabel: '',         // ✅ v8.41 — label matière pour la file
-  partText: ''          // ✅ v8.41 — texte partiel déjà extrait (zéro perte)
+  partText: '',         // ✅ v8.41 — texte partiel déjà extrait (zéro perte)
+  watchdog: null,       // ✅ v8.89 — garde-fou anti-pendage local
+  watchdogFired: false  // ✅ v8.89 — le garde-fou a libéré l'écran
 };
+
+// ══════════════════════════════════════════════════════════════
+// ✅ v8.89 — VERROU DE PROCESSUS (demande propriétaire : « lorsque on lance
+// un résumé la page doit rester bloquée — ni fermer la page ni faire
+// d'action jusqu'à ce que l'extraction termine, une fois terminé tout se
+// débloque ») — garantit la FIABILITÉ des étapes et évite les requêtes
+// gaspillées par des interruptions. L'ARRIÈRE-PLAN disparaît :
+// plus de bouton « Continuer en arrière-plan », plus de pastille de
+// navigation, plus de pop-up de notification sur les autres pages.
+//   · croix de la modale masquée, clic extérieur refusé ;
+//   · navigation SPA / retour navigateur / liens internes refusés
+//     (arvexa-spa.js consulte __ARV_JOB_LOCK__) ;
+//   · navigation interne du cahier refusée (navigate) ;
+//   · DÉBLOCAGE AUTOMATIQUE : fin (succès), erreur, annulation technique,
+//     ou garde-fou local (4 min analyse / 5 min extraction) — l'élève
+//     n'est JAMAIS enfermé pour de bon.
+// ══════════════════════════════════════════════════════════════
+function acLockSet(on) {
+  try { window.__ARV_JOB_LOCK__ = !!on; } catch (e) {}
+  try { const bd = $('modalBackdrop'); if (bd) bd.setAttribute('data-locked', on ? '1' : '0'); } catch (e) {}
+}
+window.__ARV_JOB_LOCK_MSG__ = () => {
+  try { showToast(acJob.kind === 'analyse' ? 'Analyse en cours — la page se débloque à la fin' : 'Extraction en cours — la page se débloque à la fin', 'info', 2400); } catch (e) {}
+};
+/* ✅ v8.89 — garde navigation dure : pendant le verrou, quitter la page
+   (retour cross-document, rafraîchissement, fermeture d onglet) déclenche
+   le dialogue natif du navigateur — le processus ne peut pas être coupé
+   par mégarde. Le déblocage retire ce garde. */
+function acBeforeUnloadGuard(e) {
+  if (window.__ARV_JOB_LOCK__) { e.preventDefault(); e.returnValue = ''; }
+}
+window.addEventListener('beforeunload', acBeforeUnloadGuard);
+
+function acJobWatchdogArm(ms) {
+  try { if (acJob.watchdog) clearTimeout(acJob.watchdog); } catch (e) {}
+  acJob.watchdogFired = false;
+  acJob.watchdog = setTimeout(() => {
+    if (!acJob.active) return;
+    acJob.watchdogFired = true;
+    if (acJob.kind === 'analyse') { try { acAnalysisStop(); } catch (e) {} }
+    acJobStop();
+    acLockSet(false);
+    try {
+      showToast('Le service met trop de temps à répondre — ton texte est conservé, tu peux relancer', 'info', 5200);
+      if (__isAddCourseModalOpen) showModeChoiceSafe();
+    } catch (e) {}
+  }, ms);
+}
+function acJobWatchdogClear() {
+  try { if (acJob.watchdog) { clearTimeout(acJob.watchdog); acJob.watchdog = null; } } catch (e) {}
+}
 
 function acPillEnsure() {
   let pill = document.getElementById('extractPill');
@@ -6943,8 +7100,8 @@ function acPillUpdate() {
   const sub = pill.querySelector('[data-pill-sub]');
   if (label) label.textContent = acJob.label;
   if (sub) sub.textContent = acJob.kind === 'analyse'
-    ? 'Section créée automatiquement à la fin — tu peux même quitter la page'
-    : 'Touche la pastille pour rouvrir — extraction en arrière-plan';
+    ? 'La section se crée automatiquement à la fin'
+    : 'Extraction en cours — la page se débloque à la fin';
   if (pct) pct.textContent = (acJob.pct !== null && acJob.pct !== undefined) ? `${acJob.pct} %` : '';
   if (bar) bar.style.width = `${acJob.pct || 0}%`;
 }
@@ -6993,16 +7150,12 @@ function acJobBegin(kind, label) {
     createdAt: Date.now()
   });
   acPillEnsure();
+  acLockSet(true); // ✅ v8.89 — page verrouillée jusqu'à la fin du processus
+  acJobWatchdogArm(5 * 60 * 1000); // garde-fou : jamais enfermé plus de 5 min
   acPillUpdate();
   acJobStep(1, label);
-  /* ✅ v8.82 — miroir global : le job naît visible partout */
-  acMirrorSet({
-    status: 'running', kind, pct: 1, label,
-    subject: acJob.ctx ? acJob.ctx.subject : null,
-    chapterId: acJob.ctx ? acJob.ctx.chapterId : null,
-    ctxLabel: acJob.ctxLabel,
-    startedAt: Date.now()
-  });
+  /* ✅ v8.89 — plus de miroir de notification : le suivi vit DANS la page
+     verrouillée (les pop-ups sur les autres pages sont supprimés). */
 }
 
 // ✅ v8.41 — stocke le texte partiel au fil des lots OCR (zéro perte)
@@ -7016,22 +7169,23 @@ function acJobEnd(label) {
   if (label) acJob.label = label;
   acJobStep(100, label);
   acJob.active = false;
+  acJobWatchdogClear(); // ✅ v8.89
+  acLockSet(false);     // ✅ v8.89 — tout se débloque à la fin
   // ✅ v8.41 — l'extraction est terminée : le texte est PRÊT dans la file
   // (l'entrée repasse « Prêt » tant que la section n'est pas créée).
   if (acJob.qid) {
     acQueueUpsert({ id: acJob.qid, status: 'done', pct: 100, text: acJob.partText, label: acJob.label });
   }
   acPillUpdate();
-  /* ✅ v8.82 — miroir : texte extrait et prêt (la pop-up globale invite à
-     le vérifier dans le Résumé) */
-  acMirrorSet({ status: 'extrait', kind: acJob.kind, pct: 100, label: acJob.label || 'Extraction terminée' });
 }
 
 function acJobStop() {
   acJob.active = false;
   acJob.cancelled = false;
-  // ✅ v8.41 — si l'extraction n'a pas abouti (annulation, erreur, page
-  // quittée), le texte PARTIEL déjà extrait reste dans la file : « Reprendre ».
+  acJobWatchdogClear(); // ✅ v8.89
+  acLockSet(false);     // ✅ v8.89 — l'écran se débloque quoi qu'il arrive
+  // ✅ v8.41 — si l'extraction n'a pas abouti (annulation technique, erreur,
+  // page quittée), le texte PARTIEL déjà extrait reste dans la file : « Reprendre ».
   if (acJob.qid) {
     const it = acQueueGet(acJob.qid);
     if (it && it.status === 'running') {
@@ -7039,13 +7193,6 @@ function acJobStop() {
     }
   }
   acPillUpdate();
-  /* ✅ v8.82 — miroir : job arrêté (annulation ou erreur) — les autres pages
-     cessent d'afficher la progression et proposent la reprise au Résumé. */
-  if (acJob.kind === 'analyse') {
-    acMirrorSet({ status: 'analyse_stop', pct: acJob.pct || 0, label: 'Suivi arrêté' });
-  } else {
-    acMirrorSet({ status: 'interrompu', pct: acJob.pct || 0, label: acJob.label || 'Extraction interrompue' });
-  }
 }
 
 function acJobCancel() {
@@ -7077,7 +7224,10 @@ window.__acJobApi = {
   state: () => ({ active: acJob.active, kind: acJob.kind, pct: acJob.pct, label: acJob.label, partText: acJob.partText })
 };
 
-// Écran de progression DANS la modale — % près de la barre ronde + barre + arrière-plan
+// Écran de progression DANS la modale — % près de la barre ronde + barre.
+// ✅ v8.89 — PLUS de bouton « Continuer en arrière-plan », plus d'annulation :
+// la page reste verrouillée jusqu'à la fin du processus (fiabilité des
+// étapes, zéro requête gaspillée) — tout se débloque automatiquement.
 function acProgressScreenHtml(initialLabel) {
   return `
     <div class="extract-progress">
@@ -7086,46 +7236,19 @@ function acProgressScreenHtml(initialLabel) {
       <span id="acProgTxt">${escapeHtml(initialLabel || 'Préparation…')}</span>
     </div>
     <div class="pct-bar"><div class="pct-bar-fill" id="acBarFill" style="width:0%"></div></div>
-    <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
-      <button type="button" class="btn-full secondary" id="acBgBtn">
-        <span class="btn-icon"><i class="fas fa-layer-group"></i></span>
-        <span class="btn-text">Continuer en arrière-plan</span>
-      </button>
-      <button type="button" class="mode-back" id="acCancelBtn"><i class="fas fa-times"></i> Annuler l'extraction</button>
-    </div>
+    <div class="extract-lock-note"><i class="fas fa-lock"></i><span>Processus en cours — <b>la page se débloque automatiquement</b> dès que c'est terminé. Ne quitte pas : ton texte est en sécurité.</span></div>
   `;
 }
 
-function acWireProgressButtons(showModeChoice, onCancel) {
-  $('acBgBtn')?.addEventListener('click', () => {
-    // ✅ arrière-plan : la modale se ferme, le job continue — la pastille
-    // flottante prend le relais et l'élève navigue librement.
-    closeModal();
-    __isAddCourseModalOpen = false;
-    acPillUpdate();
-    showToast('Extraction en arrière-plan — tu peux naviguer librement', 'info', 4000);
-  });
-  $('acCancelBtn')?.addEventListener('click', () => {
-    acJobCancel();
-    if (typeof onCancel === 'function') onCancel();
-    showToast('Extraction annulée', 'info');
-    showModeChoice();
-  });
-}
-
 // ══════════════════════════════════════════════════════════════
-// ✅ v8.46a — ÉTAPES DE L'ANALYSE IA + ARRIÈRE-PLAN RÉEL (demande
-// propriétaire : « tu remets ces étapes et lorsque ces étapes s'affichent
-// tu mets en bas continue en arrière-plan » + « peu importe la page dans
-// laquelle je serai ça va continuer et même si je quitte le site ça va
-// continuer »). Checklist vivante pendant l'analyse : chaque étape décrit
-// ce que l'IA fait RÉELLEMENT côté serveur (détection de matière → résumé
-// → questions → classement) ; le % suit une enveloppe temporelle honnête
-// (l'analyse est UN appel serveur — il n'y a pas de flux d'étapes par
-// réseau) et saute à 100 % dès que la réponse arrive. « Continuer en
-// arrière-plan » ferme la modale : la pastille continue, l'appel part avec
-// keepalive (la section est créée côté serveur même en quittant le site)
-// et le Wake Lock est demandé pour que la génération survive à la veille.
+// ✅ v8.46a — ÉTAPES DE L'ANALYSE IA — ✅ v8.89 : la page reste VERROUILLÉE
+// pendant toute l'analyse (plus de « Continuer en arrière-plan », plus de
+// notifications) : les étapes vivent à l'écran, jamais interrompues.
+// Checklist vivante pendant l'analyse : chaque étape décrit ce que l'IA
+// fait RÉELLEMENT côté serveur (détection de matière → résumé → questions
+// → classement) ; le % suit une enveloppe temporelle honnête ET le VRAI
+// pourcentage du serveur (users/{uid}.aiJob via snapshot) — la réponse
+// arrivée fait glisser la barre jusqu'à 100 % (jamais de saut brutal).
 // ══════════════════════════════════════════════════════════════
 const AC_ANALYSE_STEPS = [
   { icon: 'fa-paper-plane',        name: 'Envoi de ton cours',                    sub: 'Transfert sécurisé vers ARVEXA' },
@@ -7136,7 +7259,7 @@ const AC_ANALYSE_STEPS = [
 ];
 // % où chaque étape BASCULE « en cours » (étape 0 part dès l'envoi)
 const AC_ANALYSE_MARKS = [0, 8, 32, 58, 82];
-const AC_ANALYSE_BUDGET_MS = 30000; // enveloppe réaliste d'une analyse complète
+const AC_ANALYSE_BUDGET_MS = 42000; // enveloppe réaliste d'une analyse complète
 let acAnalysisTimer = null;
 
 function acAnalysisScreenHtml() {
@@ -7156,13 +7279,7 @@ function acAnalysisScreenHtml() {
     </div>
     <div class="pct-bar"><div class="pct-bar-fill" id="acBarFill" style="width:0%"></div></div>
     <div class="ac-steps" style="margin-top:14px;">${rows}</div>
-    <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
-      <button type="button" class="btn-full secondary" id="acBgBtn">
-        <span class="btn-icon"><i class="fas fa-layer-group"></i></span>
-        <span class="btn-text">Continuer en arrière-plan</span>
-      </button>
-      <button type="button" class="mode-back" id="acCancelBtn"><i class="fas fa-times"></i> Annuler l'analyse</button>
-    </div>
+    <div class="extract-lock-note"><i class="fas fa-lock"></i><span>Analyse en cours — <b>la page se débloque automatiquement</b> quand ton résumé est prêt. Ne quitte pas : rien ne sera perdu.</span></div>
   `;
 }
 
@@ -7194,58 +7311,53 @@ function acAnalysisPaint() {
 
 // Horloge de progression : % monotone plafonné à 95 % tant que la réponse
 // n'est pas arrivée (jamais de 100 % mensonger).
+// ✅ v8.89 — courbe DÉMARRAGE RAPIDE (puissance 0,72) : le % colle au rythme
+// réel d'une analyse (la détection de matière et les premiers blocs arrivent
+// vite) — fini le « 40 % affiché alors que le serveur a déjà fini » ; et le
+// VRAI pourcentage du serveur (aiJob) est adopté dès qu'il dépasse l'enveloppe.
 function acAnalysisTick() {
   if (!acJob.active || acJob.kind !== 'analyse') return;
   const elapsed = Date.now() - (acJob.startedAt || Date.now());
-  const frac = Math.min(0.95, elapsed / AC_ANALYSE_BUDGET_MS);
+  const frac = Math.min(0.95, Math.pow(Math.min(1, elapsed / AC_ANALYSE_BUDGET_MS), 0.72));
   acJob.pct = Math.max(acJob.pct || 0, Math.round(frac * 100));
   acAnalysisPaint();
 }
 function acAnalysisBegin() {
   acJob.startedAt = Date.now();
   if (acAnalysisTimer) clearInterval(acAnalysisTimer);
-  acAnalysisTimer = setInterval(acAnalysisTick, 600);
+  acAnalysisTimer = setInterval(acAnalysisTick, 500);
   acAnalysisTick();
 }
-// Réponse arrivée (succès) → toutes les étapes cochées, 100 %.
+// Réponse arrivée (succès) → toutes les étapes cochées, la barre GLISSE
+// jusqu'à 100 % (rattrapage animé ~800 ms — jamais de saut 40 → 100).
 function acAnalysisMarkAllDone() {
   if (acAnalysisTimer) { clearInterval(acAnalysisTimer); acAnalysisTimer = null; }
-  acJob.pct = 100;
-  document.querySelectorAll('[data-ac-step]').forEach((row) => {
-    row.classList.remove('running');
-    row.classList.add('done');
-  });
-  const pctEl = document.getElementById('acPct');
-  const barEl = document.getElementById('acBarFill');
-  if (pctEl) pctEl.textContent = '100 %';
-  if (barEl) barEl.style.width = '100%';
+  const from = Math.max(1, Math.min(96, acJob.pct || 1));
+  const t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+  const DUR = 800;
+  const now = () => ((window.performance && performance.now) ? performance.now() : Date.now());
+  function frame() {
+    const k = Math.min(1, (now() - t0) / DUR);
+    const eased = 1 - Math.pow(1 - k, 3);
+    acJob.pct = Math.round(from + (100 - from) * eased);
+    acAnalysisPaint();
+    if (k < 1) { requestAnimationFrame(frame); return; }
+    acJob.pct = 100;
+    document.querySelectorAll('[data-ac-step]').forEach((row) => {
+      row.classList.remove('running');
+      row.classList.add('done');
+    });
+    const pctEl = document.getElementById('acPct');
+    const barEl = document.getElementById('acBarFill');
+    const txtEl = document.getElementById('acProgTxt');
+    if (pctEl) pctEl.textContent = '100 %';
+    if (barEl) barEl.style.width = '100%';
+    if (txtEl) txtEl.textContent = 'Analyse terminée — ton résumé arrive';
+  }
+  requestAnimationFrame(frame);
 }
 function acAnalysisStop() {
   if (acAnalysisTimer) { clearInterval(acAnalysisTimer); acAnalysisTimer = null; }
-}
-// « Continuer en arrière-plan » pendant l'ANALYSE : la modale se ferme, la
-// pastille prend le relais, le Wake Lock est demandé (autorisation système
-// : la page ne s'endort pas pendant la génération — demande propriétaire
-// « demander une autorisation de continuer en arrière-plan pour forcer ça »).
-function acWireAnalysisButtons() {
-  $('acBgBtn')?.addEventListener('click', () => {
-    closeModal();
-    __isAddCourseModalOpen = false;
-    try { if (window.ARVEXAWakeLock) window.ARVEXAWakeLock.acquire('analyse'); } catch (e) {}
-    acPillUpdate();
-    showToast('Analyse en arrière-plan — navigue librement, tout continue', 'info', 4500);
-  });
-  $('acCancelBtn')?.addEventListener('click', () => {
-    acAnalysisStop();
-    acJobStop();
-    try { if (window.ARVEXAWakeLock) window.ARVEXAWakeLock.release('analyse'); } catch (e) {}
-    closeModal();
-    __isAddCourseModalOpen = false;
-    acPillUpdate();
-    // honnêteté : l'appel serveur part avec keepalive — la section peut
-    // encore être créée malgré l'arrêt du suivi côté écran.
-    showToast('Suivi arrêté — la section peut encore arriver dans ton cahier', 'info', 5000);
-  });
 }
 
 // À la fin d'une extraction : rouvrir la vérification (même modale si ouverte,
@@ -7518,6 +7630,12 @@ function openAddCourseModal(context) {
   };
 
   const releaseGarde = () => {
+    /* ✅ v8.89 — pendant un processus (extraction/analyse) la modale NE se
+       ferme pas : ni croix, ni clic extérieur — tout se débloque à la fin. */
+    if (window.__ARV_JOB_LOCK__) {
+      try { window.__ARV_JOB_LOCK_MSG__(); } catch (e) {}
+      return;
+    }
     __isAddCourseModalOpen = false;
     try { stopAcDictation(); } catch (e) {}
     // ✅ v8.41 — brouillon de section conservé si l'élève ferme sans soumettre
@@ -7547,10 +7665,35 @@ function openAddCourseModal(context) {
     setSubtitle(ctx
       ? `${secInfo.emoji} ${secInfo.label} — choisis ton moyen d'ajout`
       : 'Choisis comment donner ta leçon — ARVEXA s\'occupe du reste');
-    const resumeHtml = acText.trim().length > 0 ? `
-      <button type="button" class="btn-full secondary" id="acResumeBtn" style="margin-top:2px;">
-        <span class="btn-icon"><i class="fas fa-rotate-left"></i></span>
-        <span class="btn-text">Reprendre ma saisie en cours</span>
+    // ✅ v8.89 — CARTE BROUILLON (fluide et simple) : quand l'élève rouvre
+    // « Ajouter » avec un cours déjà tapé/dicté/photographié, une carte
+    // élégante montre l'APERÇU de son texte (apparition douce, aucun saut
+    // brutal vers un écran de saisie) — un tap pour reprendre.
+    const trimmedText = String(acText || '').trim();
+    let draftAge = '';
+    try {
+      const dm = acDraftLoad();
+      if (dm && dm.updatedAt) {
+        const mins = Math.round((Date.now() - dm.updatedAt) / 60000);
+        draftAge = mins <= 0 ? "à l'instant" : (mins < 60 ? `il y a ${mins} min` : `il y a ${Math.round(mins / 60)} h`);
+      }
+    } catch (e) {}
+    const MODE_LABELS = { texte: 'Texte', photos: 'Photos (OCR)', vocal: 'Dictée vocale', pdf: 'PDF' };
+    let draftModeLabel = '';
+    try { const dm2 = acDraftLoad(); if (dm2 && MODE_LABELS[dm2.mode]) draftModeLabel = MODE_LABELS[dm2.mode]; } catch (e) {}
+    const resumeHtml = trimmedText.length > 0 ? `
+      <button type="button" class="ac-draft-card" id="acResumeBtn">
+        <span class="ac-draft-ico"><i class="fas fa-feather-pointed"></i></span>
+        <span class="ac-draft-body">
+          <span class="ac-draft-title">Reprendre ton brouillon</span>
+          <span class="ac-draft-preview">${escapeHtml(trimmedText.slice(0, 160))}</span>
+          <span class="ac-draft-meta">
+            <span>${acText.length} caractères</span>
+            ${draftModeLabel ? `<span class="sep">·</span><span>${draftModeLabel}</span>` : ''}
+            ${draftAge ? `<span class="sep">·</span><span>${draftAge}</span>` : ''}
+          </span>
+        </span>
+        <span class="ac-draft-arrow">→</span>
       </button>
     ` : '';
     // ✅ v8.41 — « dès que j'appuie sur le bouton ajouter il y aura ce qui a été
@@ -7564,6 +7707,7 @@ function openAddCourseModal(context) {
       </div>
     ` : '';
     acBody.innerHTML = `
+      ${resumeHtml}
       ${queueHtml}
       <div class="mode-grid">
         <button type="button" class="mode-card" data-mode="texte">
@@ -7607,7 +7751,6 @@ function openAddCourseModal(context) {
         // job toujours VIVANT → écran de progression avec les valeurs en direct
         acBusy = true;
         acBody.innerHTML = acProgressScreenHtml(acJob.label || 'Extraction en cours…');
-        acWireProgressButtons(showModeChoice, () => {});
         const pctEl = $('acPct'); const barEl = $('acBarFill'); const txtEl = $('acProgTxt');
         if (pctEl) pctEl.textContent = `${acJob.pct || 0} %`;
         if (barEl) barEl.style.width = `${acJob.pct || 0}%`;
@@ -7716,7 +7859,6 @@ function openAddCourseModal(context) {
 
       acBusy = true;
       acBody.innerHTML = acProgressScreenHtml(`Préparation de ${files.length} image${files.length > 1 ? 's' : ''}…`);
-      acWireProgressButtons(showModeChoice, () => { acBusy = false; });
 
       const myToken = ++acJob.seq;
       acJob.modalToken = myToken;
@@ -7785,7 +7927,6 @@ function openAddCourseModal(context) {
       }
       acBusy = true;
       acBody.innerHTML = acProgressScreenHtml('Lecture du PDF…');
-      acWireProgressButtons(showModeChoice, () => { acBusy = false; });
 
       const myToken = ++acJob.seq;
       acJob.modalToken = myToken;
@@ -8130,10 +8271,10 @@ function openAddCourseModal(context) {
     if (qid) acQueueUpsert({ id: qid, status: 'analysee', text: rawInput });
 
     // ✅ v8.46a — LES ÉTAPES S'AFFICHENT DANS LA MODALE (retour demandé par le
-    // propriétaire) + bouton « Continuer en arrière-plan » EN BAS. La modale
-    // ne se ferme plus d'office : c'est l'élève qui choisit (bouton) — et
-    // s'il quitte la page entière, l'appel keepalive termine côté serveur et
-    // la section est créée quand même.
+    // propriétaire). ✅ v8.89 — la modale reste OUVERTE ET VERROUILLÉE pendant
+    // toute l'analyse : ni fermeture, ni action, ni navigation — les étapes
+    // ne peuvent pas être coupées (fiabilité, zéro requête gaspillée) et
+    // tout se débloque automatiquement quand la section est créée.
     acJob.active = true;
     acJob.kind = 'analyse';
     acJob.cancelled = false;
@@ -8159,18 +8300,12 @@ function openAddCourseModal(context) {
       acQueueUpsert({ id: acJob.qid, status: 'analysee', text: rawInput });
     }
     acPillEnsure();
-    /* ✅ v8.82 — miroir : l'analyse est visible sur toutes les pages ; le
-       VRAI pourcentage arrive du serveur (users/{uid}.aiJob via snapshot). */
-    acMirrorSet({
-      status: 'analyse', kind: 'analyse', pct: 1,
-      label: acJob.label,
-      subject: isSectionCtx ? submitCtx.subject : null,
-      chapterId: isSectionCtx ? submitCtx.chapterId : null,
-      ctxLabel: isSectionCtx ? (SUBJECTS[submitCtx.subject]?.label || '') : '',
-      startedAt: Date.now()
-    });
+    /* ✅ v8.89 — la page est VERROUILLÉE pendant toute l'analyse : les
+       étapes vivent à l'écran, rien ne peut les couper (fiabilité, zéro
+       requête gaspillée) — tout se débloque automatiquement à la fin. */
+    acLockSet(true);
+    acJobWatchdogArm(4 * 60 * 1000);
     acBody.innerHTML = acAnalysisScreenHtml();
-    acWireAnalysisButtons();
     acAnalysisBegin();
 
     try {
@@ -8195,11 +8330,19 @@ function openAddCourseModal(context) {
       acAnalysisMarkAllDone();
       acAnalysisStop();
       acJobStop();
+      /* ✅ v8.89 — on laisse la barre TERMINER son glissement jusqu'à 100 %
+         et l'élève VOIT la fin (les étapes cochées) avant le déverrouillage
+         — plus de « 40 % affiché puis le résumé surgit » */
+      await new Promise((r) => setTimeout(r, 850));
       // ⚡ v8.73a — le compteur de résumés suit la consommation : en mode
       // crédits le serveur renvoie creditRemaining (1 résumé complet = analyse
       // + questionnaires + carte mentale = 1 requête).
+      // ⚡ v8.89 — le solde est PROPAGÉ en temps réel (event) : toutes les
+      // pages et tous les onglets le voient immédiatement, sans relecture
+      // Firebase (sécurité conservée : le serveur reste la seule autorité).
       try {
         if (result && typeof result.creditRemaining === 'number' && !state.isPremium) {
+          try { if (window.ARVEXA_CREDITS) window.ARVEXA_CREDITS.apply(result.creditRemaining, 'resume'); } catch (e0) {}
           const chipV = $('creditsChipValue');
           if (chipV) chipV.textContent = String(result.creditRemaining);
           const chipB = $('creditsChip');
@@ -8208,10 +8351,8 @@ function openAddCourseModal(context) {
       } catch (e) {}
       try { if (window.ARVEXAWakeLock) window.ARVEXAWakeLock.release('analyse'); } catch (e) {}
       if (qid || acJob.qid) acQueueRemove(qid || acJob.qid); // généré → l'entrée sort de la file
-      /* ✅ v8.82 — miroir : job terminé, retiré de la pop-up globale (la
-         vérité « done » vient du serveur via users/{uid}.aiJob). */
-      acMirrorRemove(qid || acJob.qid);
       acDraftClear(); // ✅ v8.83 — le cours est créé : brouillon terminé, on efface
+      acLockSet(false); // ✅ v8.89 — tout se débloque automatiquement
       closeModal();
       __isAddCourseModalOpen = false;
       acPillUpdate();
@@ -8232,14 +8373,13 @@ function openAddCourseModal(context) {
       acAnalysisStop();
       acJobStop();
       try { if (window.ARVEXAWakeLock) window.ARVEXAWakeLock.release('analyse'); } catch (err) {}
+      acLockSet(false); // ✅ v8.89 — l'écran se débloque, l'élève relance
       closeModal();
       __isAddCourseModalOpen = false;
       acPillUpdate();
       // ✅ v8.41 — échec de l'analyse : l'entrée repasse « Prêt » (texte intact),
       // l'élève relance en un tap depuis la file ou la modale rouverte.
       if (qid || acJob.qid) acQueueUpsert({ id: qid || acJob.qid, status: 'done', text: rawInput });
-      /* ✅ v8.82 — miroir : texte toujours prêt, analyse à relancer */
-      acMirrorSet({ id: qid || acJob.qid, status: 'extrait', pct: 100, label: 'Analyse à relancer — ton texte est conservé' });
       if (e.code === 'FREE_SECTION_LIMIT') {
         showPremiumModal();
         applyRoute({ view: 'notebooks', params: {} });
@@ -8315,15 +8455,15 @@ function offerExistingSection(dup) {
 }
 
   // ✅ v8.41 — ordre d'ouverture : un extraction LIVE d'abord (la modale
-  // rouverte via la pastille doit refléter la progression), sinon la saisie
-  // reprise (texte de l'IA / brouillon de section), sinon le choix du mode.
-  // ✅ v8.46a — une ANALYSE en cours se RATTACHE (jamais de redémarrage) :
-  // « dès que je sors et que je rentre ça redémarre la génération » réparé —
-  // la modale rouverte peint les étapes avec le % EN DIRECT du job vivant.
+  // rouverte doit refléter la progression), sinon l'analyse en cours se
+  // RATTACHE (jamais de redémarrage : « dès que je sors et que je rentre
+  // ça redémarre » réparé), sinon l'écran d'accueil de la modale.
+  // ✅ v8.89 — le BROUILLON n'ouvre PLUS brutalement l'écran de vérification :
+  // on montre d'abord l'écran des modes avec une carte élégante « Reprendre
+  // ton brouillon » (aperçu du texte, apparition douce) — fluide et simple.
   if (acJob.active && (acJob.kind === 'photos' || acJob.kind === 'pdf')) {
     acBusy = true;
     acBody.innerHTML = acProgressScreenHtml(acJob.label || 'Extraction en cours…');
-    acWireProgressButtons(showModeChoice, () => {});
     const pctEl = $('acPct'); const barEl = $('acBarFill'); const txtEl = $('acProgTxt');
     if (pctEl) pctEl.textContent = `${acJob.pct || 0} %`;
     if (barEl) barEl.style.width = `${acJob.pct || 0}%`;
@@ -8331,12 +8471,8 @@ function offerExistingSection(dup) {
     acJob.modalToken = ++acJob.seq; // la fin de l'extraction alimentera CETTE modale
   } else if (acJob.active && acJob.kind === 'analyse') {
     acBody.innerHTML = acAnalysisScreenHtml();
-    acWireAnalysisButtons();
     acAnalysisPaint(); // états d'étapes calculés depuis le % du job VIVANT
     acJob.modalToken = ++acJob.seq; // la fin de l'analyse alimentera CETTE modale
-  } else if (resumeText.trim().length > 0) {
-    acMode = 'texte';
-    showVerifyMode();
   } else {
     showModeChoice();
   }
@@ -8416,6 +8552,11 @@ function updatePremiumBadge() {
 // = analyse + extraction + questionnaires + carte mentale = 1 requête.
 // ✅ v8.86 — RÈGLE XOR DU SITE : Premium → SEUL le badge Premium (le compteur
 // est masqué, rien à surveiller) ; non-premium → SEUL le compteur restant.
+// ✅ v8.89 — FIABLE ET EN TEMPS RÉEL : la source prioritaire est le solde
+// PROPAGÉ par les réponses serveur (arvexa-credits.js — zéro lecture
+// Firebase en plus, sécurisé : le serveur reste la seule autorité) ; le
+// Firestore ne sert qu'à semer le stock. La pastille se repeint seule dès
+// qu'une page/onglet consomme une requête (événement arvexa:credits).
 function updateResumeCreditsChip(userData) {
   const chip = $('creditsChipValue');
   const chipBox = $('creditsChip');
@@ -8423,17 +8564,34 @@ function updateResumeCreditsChip(userData) {
   const d = userData || state.userData || {};
   if (state.isPremium) { chipBox.classList.remove('show', 'zero'); return; }
   chipBox.classList.add('show');
-  let expiryMs = 0;
-  if (d.creditsExpiry && d.creditsExpiry.toDate) expiryMs = d.creditsExpiry.toDate().getTime();
-  else if (d.creditsExpiry && d.creditsExpiry.seconds) expiryMs = d.creditsExpiry.seconds * 1000;
-  const expired = expiryMs && expiryMs <= Date.now();
-  const resumeCredits = expired ? 0 : Math.max(0, Number(d.aiCreditsResume || 0));
-  const globalCredits = expired ? 0 : Math.max(0, Number(d.aiCredits || 0));
-  const total = resumeCredits + globalCredits;
+  let total = null;
+  try {
+    if (window.ARVEXA_CREDITS) {
+      window.ARVEXA_CREDITS.seed(d);
+      total = window.ARVEXA_CREDITS.balance('resume');
+    }
+  } catch (e) {}
+  if (total === null || total === undefined) {
+    let expiryMs = 0;
+    if (d.creditsExpiry && d.creditsExpiry.toDate) expiryMs = d.creditsExpiry.toDate().getTime();
+    else if (d.creditsExpiry && d.creditsExpiry.seconds) expiryMs = d.creditsExpiry.seconds * 1000;
+    const expired = expiryMs && expiryMs <= Date.now();
+    const resumeCredits = expired ? 0 : Math.max(0, Number(d.aiCreditsResume || 0));
+    const globalCredits = expired ? 0 : Math.max(0, Number(d.aiCredits || 0));
+    total = resumeCredits + globalCredits;
+  }
   chip.textContent = String(total);
   chipBox.classList.toggle('zero', total === 0);
 }
 window.__arvexaUpdateResumeCredits = updateResumeCreditsChip;
+/* ✅ v8.89 — la pastille suit les consommations de TOUTES les pages et tous
+   les onglets (événement arvexa:credits / storage) : plus jamais un solde
+   en retard qui impose un rafraîchissement de la page. */
+try {
+  if (window.ARVEXA_CREDITS) {
+    window.ARVEXA_CREDITS.bindChip({ valueEl: $('creditsChipValue'), chipEl: $('creditsChip'), page: 'resume' });
+  }
+} catch (e) {}
 
 /* ✅ v8.82 — bouton ↻ universel (arvexa-refresh.js) : la page expose ce
    qu'un rafraîchissement doit faire — vider les caches de vues + repeindre
@@ -8616,6 +8774,9 @@ requireAuth({
           ));
         } catch (e) {}
         state.isPremium = isPremiumUser(state.userData);
+        // ✅ v8.89 — sème le stock de crédits partagé (l'affichage du solde
+        // ne dépend plus d'une relecture serveur réussie)
+        try { if (window.ARVEXA_CREDITS) window.ARVEXA_CREDITS.seed(state.userData); } catch (e) {}
         updatePremiumBadge();
         /* ✅ v8.82 — PROGRESSION RÉELLE DU SERVEUR : le snapshot users/{uid}
            porte aiJob (écrit par api/progress.js au fil de l'analyse). La
@@ -8678,7 +8839,7 @@ function isPremiumUser(data) {
 // d'une session précédente deviennent « Reprendre » (texte partiel conservé).
 try { acQueueSweepOnLoad(); } catch (e) {}
 
-console.log("🚀 ARVEXA — Mon cahier — serveur progress v8.46a (chaîne IA :free vérifiée particle/nemotron/flint + relais — la carte mentale se génère VRAIMENT · toast honnête + relance auto + miroir localStorage : le bouton ne réapparaît plus au retour · étapes d'analyse remises avec Continuer en arrière-plan + Wake Lock + rattachement sans redémarrage · carte accueil compacte et luxueuse)");
+console.log("🚀 ARVEXA — Mon cahier — v8.89 (solde de requêtes TEMPS RÉEL propagé serveur→toutes pages · brouillon en carte fluide · % d'analyse piloté par le serveur + rattrapage animé 100 % · page VERROUILLÉE pendant le processus, arrière-plan et notifications supprimés · pop-up limite fluide, boutons réellement actifs)");
 
 // ✅ v8.0 — SYNC FIREBASE : la carte « Ma progression — révisions officielles »
 // se recalcule quand la progression fusionne/arrive du cloud (autre appareil).
@@ -8689,11 +8850,11 @@ window.addEventListener('arvexa-progress-updated', () => {
 });
 </script>
 <script type="module" src="./arvexa-confirm.js"></script>
-<script type="module" src="./arvexa-paywall.js"></script><!-- ✅ v8.85 — pop-up requêtes uniforme (design déconnexion) -->
+<script type="module" src="./arvexa-paywall.js"></script><!-- ✅ v8.89 — pop-up requêtes uniforme + fluide + boutons toujours actifs (résilient SPA) -->
 <script src="arvexa-modal.js" defer></script>
 <script src="arvexa-data.js"></script>
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
-<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
+<script src="arvexa-credits.js" defer></script><!-- ✅ v8.89 — solde de requêtes TEMPS RÉEL propagé (zéro appel Firebase en plus) -->
   <script>try{ARVData.restore('arv-progress')}catch(e){}</script>
   </body>
 </html>

@@ -754,6 +754,9 @@ function paintProfileInstant() {
     docSWR(doc(db, 'users', state.user.uid), (snap) => {
       const d = (snap && typeof snap.data === 'function') ? (snap.data() || {}) : (snap || {});
       try { localStorage.setItem('arv_user_cache_' + state.user.uid, JSON.stringify({ aiCreditsExam: d.aiCreditsExam || 0, aiCredits: d.aiCredits || 0, premium: d.premium === true })); } catch (e) {}
+      /* ✅ v8.89 — sème le stock partagé : l'affichage du solde ne dépend
+         plus d'une relecture serveur réussie (incident de quota Firestore) */
+      try { if (window.ARVEXA_CREDITS) window.ARVEXA_CREDITS.seed(d); } catch (e) {}
       /* ✅ v8.85 — la classe de l'élève remplace le niveau figé (Terminale) */
       state.classe = String(d.customClass || (window.ARVEXA_CLASSES ? ARVEXA_CLASSES.long(d.classId) : (d.classId || '')) || '').trim();
       paintCredits(d);
@@ -1131,8 +1134,14 @@ async function generateExam() {
     state.remaining = state.duration * 60;
     if (pl.creditMode && typeof pl.creditsRemaining === 'number' && !state.premium) {
       state.credits = pl.creditsRemaining;
+      /* ✅ v8.89 — le solde est PROPAGÉ en temps réel : toutes les pages
+         (Résumé, Chat, Flash Cards) voient immédiatement le nouveau total
+         — zéro relecture Firebase, sécurité conservée. */
+      try { if (window.ARVEXA_CREDITS) window.ARVEXA_CREDITS.apply(pl.creditsRemaining, 'exam'); } catch (e) {}
       const val = $('creditsChipValue');
       if (val) val.textContent = String(pl.creditsRemaining);
+      const chipB = $('creditsChip');
+      if (chipB) chipB.classList.toggle('zero', pl.creditsRemaining <= 0);
     }
     $('examSubjectTxt').textContent = SUBJECTS[state.subject].label;
     showView('view-exam');
@@ -1628,8 +1637,8 @@ window.__arvexaBootReady(() => {
 });
 </script>
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script src="arvexa-credits.js" defer></script><!-- ✅ v8.89 — solde de requêtes TEMPS RÉEL propagé -->
 <script type="module" src="./arvexa-paywall.js"></script><!-- ✅ v8.85 — pop-up requêtes uniforme (design déconnexion) -->
 <script type="module" src="./arvexa-confirm.js"></script>
-<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
 </body>
 </html>

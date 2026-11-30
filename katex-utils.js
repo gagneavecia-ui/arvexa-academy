@@ -1,8 +1,8 @@
 // ================================================================
-// KATEX UTILS v6.0 — ARVEXA School
+// KATEX UTILS v7.0 — ARVEXA School
 // Rendu mathématique robuste, global, auto-injecté
 // ✅ OPTIMISÉ : cache regex + une seule passe Unicode
-// ✅ v6.0 (v8.54a) — « renforce le KaTeX au maximum » : macros pour toutes
+// ✅ v7.0 (v8.89) — physique/chimie/units à 100 % + héritage v6.0 — « renforce le KaTeX au maximum » : macros pour toutes
 //    les commandes manquantes (\sgn \sech \Var \pgcd…), sanitisation
 //    profonde par formule (entités HTML, %/# nus, \rm \bf hérités,
 //    accolades/\left\right équilibrés, environnements fermés), RÉPARATION
@@ -66,7 +66,11 @@
     "\\phi": "\\varphi",
     "\\dt": "\\Delta t",
     "\\dx": "\\Delta x",
-    "\\dv": "\\Delta v",
+    /* ✅ v7.0 — \dv devient la DÉRIVÉE du package physics (\dv{f}{x}) :
+       c'est ainsi que les IA écrivent les dérivées en physique ; l'ancien
+       « Δv » reste disponible via \Deltav. Aucun contenu du site n'utilise
+       l'ancienne convention (vérifié). */
+    "\\Deltav": "\\Delta v",
     /* ✅ v6.0 — commandes demandées par les IA mais absentes de KaTeX :
        chaque entrée ci-dessous supprime une classe entière de
        « Undefined control sequence » (formules mal rendues). */
@@ -91,8 +95,87 @@
     "\\dsum": "\\displaystyle\\sum",
     "\\dint": "\\displaystyle\\int",
     "\\E": "\\mathbb{E}",
-    "\\degree": "^{\\circ}",
-    "\\degc": "^{\\circ}\\text{C}"
+    "\\degree": "{}^{\\circ}",
+    "\\degc": "{}^{\\circ}\\text{C}",
+    /* ════════════════════════════════════════════════════════════
+       ✅ v7.0 — COUVERTURE PHYSIQUE À 100 % (package physics + siunitx) :
+       dérivées, vecteurs, opérateurs, constantes, unités SI. Chaque entrée
+       supprime une classe entière de « Undefined control sequence ». ══ */
+    "\\dv": "\\frac{\\mathrm{d}#1}{\\mathrm{d}#2}",
+    "\\odv": "\\frac{\\mathrm{d}#1}{\\mathrm{d}#2}",
+    "\\dd": "\\mathrm{d}",
+    "\\ddx": "\\frac{\\mathrm{d}}{\\mathrm{d}x}",
+    "\\dvx": "\\frac{\\mathrm{d}}{\\mathrm{d}x}",
+    "\\dvdx": "\\frac{\\mathrm{d}}{\\mathrm{d}x}",
+    "\\pdv": "\\frac{\\partial #1}{\\partial #2}",
+    "\\pdvn": "\\frac{\\partial^{#1} #2}{\\partial #3^{#1}}",
+    "\\fdv": "\\frac{\\delta #1}{\\delta #2}",
+    "\\vb": "\\boldsymbol{#1}",
+    "\\va": "\\vec{\\boldsymbol{#1}}",
+    "\\vn": "\\vec{#1}",
+    "\\vu": "\\hat{\\boldsymbol{#1}}",
+    "\\curl": "\\operatorname{curl}",
+    "\\laplacian": "\\nabla^{2}",
+    "\\lap": "\\nabla^{2}",
+    "\\dotproduct": "\\cdot",
+    "\\crossproduct": "\\times",
+    "\\eo": "\\varepsilon_0",
+    "\\muo": "\\mu_0",
+    "\\kB": "k_{\\mathrm{B}}",
+    "\\Na": "N_{\\mathrm{A}}",
+    "\\rms": "\\operatorname{rms}",
+    "\\emf": "\\mathcal{E}",
+    "\\celsius": "{}^{\\circ}\\text{C}",
+    "\\Celsius": "{}^{\\circ}\\text{C}",
+    "\\celcius": "{}^{\\circ}\\text{C}",
+    "\\Kelvin": "\\text{K}",
+    "\\kelvin": "\\text{K}",
+    "\\micro": "\\mu",
+    "\\ohm": "\\Omega",
+    "\\angstrom": "\\mathring{\\mathrm{A}}",
+    "\\nano": "\\text{n}",
+    "\\pico": "\\text{p}",
+    "\\femto": "\\text{f}",
+    "\\milli": "\\text{m}",
+    "\\centi": "\\text{c}",
+    "\\deci": "\\text{d}",
+    "\\deca": "\\text{da}",
+    "\\hecto": "\\text{h}",
+    "\\kilo": "\\text{k}",
+    "\\mega": "\\text{M}",
+    "\\giga": "\\text{G}",
+    "\\tera": "\\text{T}",
+    "\\peta": "\\text{P}",
+    /* ✅ v7.0 — siunitx : \si{m/s^2}, \SI{9.81}{m/s^2}, \unit{kg}, \qty{5}{mol} */
+    "\\si": "\\mathrm{#1}",
+    "\\SI": "#1\\,\\mathrm{#2}",
+    "\\unit": "\\,\\mathrm{#1}",
+    "\\qty": "#1\\,\\mathrm{#2}",
+    /* ✅ v7.0 — COUVERTURE CHIMIE À 100 % : mhchem (\ce) est déjà chargé —
+       alias que les IA écrivent aussi + états physiques. */
+    "\\ch": "\\ce{#1}",
+    "\\reaction": "\\ce{#1}",
+    "\\gas": "{}_{(g)}",
+    "\\liquid": "{}_{(l)}",
+    "\\solid": "{}_{(s)}",
+    "\\aqueous": "{}_{(aq)}",
+    "\\precipitate": "\\downarrow",
+    "\\bubbles": "\\uparrow",
+    /* ✅ v7.0 — MATHÉMATIQUES : fonctions manquantes + noms français */
+    "\\asec": "\\operatorname{asec}",
+    "\\acsc": "\\operatorname{acsc}",
+    "\\acot": "\\operatorname{acot}",
+    "\\arcsec": "\\operatorname{arcsec}",
+    "\\arccsc": "\\operatorname{arccsc}",
+    "\\arccot": "\\operatorname{arccot}",
+    "\\cis": "\\operatorname{cis}",
+    "\\sinc": "\\operatorname{sinc}",
+    "\\rank": "\\operatorname{rang}",
+    "\\rang": "\\operatorname{rang}",
+    "\\conv": "\\operatorname{conv}",
+    "\\diametre": "\\varnothing",
+    "\\diameter": "\\varnothing"
+
   };
 
   // ═══════════════════════════════════════════════════════════════

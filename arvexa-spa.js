@@ -554,6 +554,17 @@
     e.preventDefault();
     e.__arvSpaHandled = true;
 
+    /* ✅ v8.89 — JOB VERROUILLÉ (demande propriétaire : « la page doit rester
+       bloquée, on ne peut ni fermer ni faire d'action jusqu'à ce que
+       l'extraction termine ») : pendant une extraction/analyse en cours,
+       aucune navigation n'est permise — un tap hors de la fenêtre est
+       refusé avec un message calme, JAMAIS de job coupé ni de requête
+       gaspillée. */
+    if (window.__ARV_JOB_LOCK__) {
+      try { if (typeof window.__ARV_JOB_LOCK_MSG__ === 'function') window.__ARV_JOB_LOCK_MSG__(); } catch (e0) {}
+      return;
+    }
+
     if (fileName(url.pathname).toLowerCase() === (fileName(location.pathname).toLowerCase())) {
       /* même page : refresh doux — scroll haut + rechargement des données
          par la page elle-même via son bouton ↻ si besoin */
@@ -567,6 +578,16 @@
 
   /* ── 6. Retour / avant (popstate) ───────────────────────────────── */
   window.addEventListener('popstate', function (ev) {
+    /* ✅ v8.89 — job verrouillé : le retour navigateur ne quitte PAS la
+       page — on repousse l'URL courante dans l'historique (la vue reste
+       exactement là où elle est) + message calme. */
+    if (window.__ARV_JOB_LOCK__) {
+      try {
+        history.pushState({ arvSpa: true, url: location.pathname + location.search + location.hash }, '', location.href);
+      } catch (e0) {}
+      try { if (typeof window.__ARV_JOB_LOCK_MSG__ === 'function') window.__ARV_JOB_LOCK_MSG__(); } catch (e1) {}
+      return;
+    }
     var target = location.pathname + location.search;
     var isExcl = isExcluded(location.pathname);
     if (isExcl) { window.location.reload(); return; }

@@ -815,6 +815,9 @@
       } catch (e) {}
       if (typeof payload.flashRemaining === 'number') {
         credits = payload.flashRemaining;
+        /* ✅ v8.89 — le solde est PROPAGÉ en temps réel : la pastille des
+           autres pages (Résumé, Épreuves, Chat) suit immédiatement */
+        try { if (window.ARVEXA_CREDITS) window.ARVEXA_CREDITS.apply(payload.flashRemaining, 'flash'); } catch (e) {}
       } else if (payload.premium) {
         premium = true;
       }
@@ -934,8 +937,8 @@
 </script>
 
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script src="arvexa-credits.js" defer></script><!-- ✅ v8.89 — solde de requêtes TEMPS RÉEL propagé -->
 <script type="module" src="./arvexa-paywall.js"></script><!-- ✅ v8.85 — pop-up requêtes uniforme (design déconnexion) -->
 <script type="module" src="./arvexa-confirm.js"></script>
-<script src="arvexa-extract-tracker.js" defer></script><!-- ✅ v8.82 — pop-up extraction/analyse sur toutes les pages -->
 </body>
 </html>

@@ -291,39 +291,93 @@
 
   // ── API uniforme (ne remplace jamais celle d'une page qui l'a déjà)
   if (!ownedByPage) {
-    const titleEl = overlay.querySelector('#arvexaConfirmTitle');
-    const msgEl = overlay.querySelector('#arvexaConfirmMessage');
-    const iconEl = overlay.querySelector('#arvexaConfirmIcon');
-    const iconBox = overlay.querySelector('#arvexaConfirmIconBox');
-    const okBtn = overlay.querySelector('#arvexaConfirmOk');
-    const okText = overlay.querySelector('#arvexaConfirmOkText');
-    const cancelBtn = overlay.querySelector('#arvexaConfirmCancel');
-    const closeBtn = overlay.querySelector('#arvexaConfirmClose');
-
+    /* ✅ v8.89 — RÉSILIENCE SPA : l'échange de page (arvexa-spa.js) remplace
+       le body entier — les éléments capturés ci-dessous devenaient ORPHELINS
+       (déconnectés du document) : la modale de déconnexion ne s'affichait
+       plus ou ses boutons étaient morts. On (re)résout les éléments et on
+       (re)relie les écouteurs À CHAQUE OUVERTURE si besoin. */
     let confirmCallback = null;
     let cancelCallback = null;
     let confirmed = false;
+    let refs = null;
+
+    function rebind(ov) {
+      refs = {
+        titleEl: ov.querySelector('#arvexaConfirmTitle'),
+        msgEl: ov.querySelector('#arvexaConfirmMessage'),
+        iconEl: ov.querySelector('#arvexaConfirmIcon'),
+        iconBox: ov.querySelector('#arvexaConfirmIconBox'),
+        okBtn: ov.querySelector('#arvexaConfirmOk'),
+        okText: ov.querySelector('#arvexaConfirmOkText'),
+        cancelBtn: ov.querySelector('#arvexaConfirmCancel'),
+        closeBtn: ov.querySelector('#arvexaConfirmClose')
+      };
+      refs.cancelBtn.addEventListener('click', closeArvexaConfirm);
+      refs.closeBtn.addEventListener('click', closeArvexaConfirm);
+      refs.okBtn.addEventListener('click', () => {
+        const cb = confirmCallback;
+        confirmed = true;
+        closeArvexaConfirm();
+        if (typeof cb === 'function') cb();
+      });
+      ov.addEventListener('click', (e) => {
+        if (e.target === ov) closeArvexaConfirm();
+      });
+    }
+
+    function acquire() {
+      let ov = document.getElementById('arvexaConfirmModal');
+      if (!ov || !document.contains(ov) || !refs || !document.contains(refs.okBtn)) {
+        try {
+          if (!document.querySelector('style[data-arvexa-confirm]')) {
+            const style = document.createElement('style');
+            style.setAttribute('data-arvexa-confirm', '');
+            style.textContent = CSS;
+            document.head.appendChild(style);
+          }
+          const stale = document.getElementById('arvexaConfirmModal');
+          if (stale && !document.contains(stale)) stale.remove();
+          (document.body || document.documentElement).insertAdjacentHTML('beforeend', MARKUP);
+        } catch (e) {
+          console.error('[ArvexaConfirm] réinjection impossible:', e);
+          return null;
+        }
+        ov = document.getElementById('arvexaConfirmModal');
+        rebind(ov);
+      }
+      return ov;
+    }
 
     window.arvexaConfirm = function (options) {
       options = options || {};
-      titleEl.textContent = options.title || 'Confirmation';
-      msgEl.innerHTML = options.message || 'Es-tu sûr de vouloir continuer ?';
-      iconEl.textContent = options.icon || '⚠️';
-      okText.textContent = options.confirmText || 'Confirmer';
-      cancelBtn.textContent = options.cancelText || 'Annuler';
-      cancelBtn.style.display = options.showCancel === false ? 'none' : '';
+      const ov = acquire();
+      if (!ov) return;
+      refs.titleEl.textContent = options.title || 'Confirmation';
+      refs.msgEl.innerHTML = options.message || 'Es-tu sûr de vouloir continuer ?';
+      refs.iconEl.textContent = options.icon || '⚠️';
+      refs.okText.textContent = options.confirmText || 'Confirmer';
+      refs.cancelBtn.textContent = options.cancelText || 'Annuler';
+      refs.cancelBtn.style.display = options.showCancel === false ? 'none' : '';
       const variant = options.variant === 'primary' ? 'primary' : 'danger';
-      iconBox.className = 'arvexa-confirm-icon-box ' + (variant === 'primary' ? '' : 'danger');
-      okBtn.className = 'arvexa-confirm-btn ' + variant;
+      refs.iconBox.className = 'arvexa-confirm-icon-box ' + (variant === 'primary' ? '' : 'danger');
+      refs.okBtn.className = 'arvexa-confirm-btn ' + variant;
       confirmCallback = options.onConfirm || null;
       cancelCallback = options.onCancel || null;  // ✅ v8.5 — Annuler/Échap/extérieur
       confirmed = false;
-      overlay.classList.add('show');
-      document.body.style.overflow = 'hidden';
+      /* ✅ v8.89 — ouverture toujours fluide (double rAF : la transition
+         s'applique même si la modale vient d'être réinjectée) */
+      ov.classList.remove('show');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          ov.classList.add('show');
+          document.body.style.overflow = 'hidden';
+        });
+      });
     };
 
     function closeArvexaConfirm() {
-      overlay.classList.remove('show');
+      const ov = document.getElementById('arvexaConfirmModal');
+      if (ov) ov.classList.remove('show');
       document.body.style.overflow = '';
       const cb = cancelCallback;
       confirmCallback = null;
@@ -331,20 +385,11 @@
       if (!confirmed && typeof cb === 'function') cb(); // ✅ v8.5 — fermeture sans confirmation
     }
 
-    cancelBtn.addEventListener('click', closeArvexaConfirm);
-    closeBtn.addEventListener('click', closeArvexaConfirm);
-    okBtn.addEventListener('click', () => {
-      const cb = confirmCallback;
-      confirmed = true;
-      closeArvexaConfirm();
-      if (typeof cb === 'function') cb();
-    });
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) closeArvexaConfirm();
-    });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && overlay.classList.contains('show')) closeArvexaConfirm();
+      const ov = document.getElementById('arvexaConfirmModal');
+      if (e.key === 'Escape' && ov && ov.classList.contains('show')) closeArvexaConfirm();
     });
+    acquire();
   }
 
   // ── Déconnexion standard : session nettoyée + redirection auth-choice.html

@@ -1,16 +1,28 @@
 // ================================================================
-// arvexa-paywall.js — ARVEXA School — ✅ v8.85
-// Pop-up « requêtes épuisées / Premium requis » UNIFORME.
+// arvexa-paywall.js — ARVEXA School — ✅ v8.89
+// Pop-up « requêtes épuisées / Premium requis » UNIFORME + FLUIDE.
 //
-// Demande du propriétaire (v8.85) : « les pop-ups de manque de requêtes ou
-// "tu n'es pas premium" doivent être uniformes à celui du bouton de
-// déconnexion — même format, même design, seuls les éléments diffèrent
-// selon la page. »
+// Demande du propriétaire (v8.85) : « les pop-ups de manque de requêtes
+// ou "tu n'es pas premium" doivent être uniformes à celui du bouton de
+// déconnexion — même format, même design, seuls les éléments diffèrent. »
+// Design : copie EXACTE de la modale de confirmation du site
+// (arvexa-confirm.js — modèle de référence index.html/profil.html).
 //
-// Le design est donc une copie EXACTE de la modale de confirmation du
-// site (arvexa-confirm.js — modèle de référence index.html/profil.html) :
-// overlay flouté, carte dégradée bord or, filet doré supérieur, boîte
-// d'icône, titre Playfair, séparateur, message centré, boutons pilule.
+// ✅ v8.89 — demandes du propriétaire :
+//   « Le pop-up quand tu atteins ta limite s'affiche BRUTALEMENT — compare
+//    avec le bouton de déconnexion qui est fluide. Les boutons "Plus tard"
+//    et la croix ne marchent pas. Fermeture en appuyant sur les espaces
+//    vides comme les autres pop-up. Rends-le uniforme et améliore les
+//    éléments intérieurs comme la modale de déconnexion, très class. »
+//
+//   CAUSE RACINE DES BOUTONS MORTS : l'échange SPA (arvexa-spa.js) remplace
+//   le body entier — la modale injectée disparaît, le module ES (évalué une
+//   seule fois par document) ne se ré-exécute pas, et l'ancien garde-fou
+//   `wired` empêchait la re-reliaison des boutons après ré-injection.
+//   → ré-injection + RE-LIAISON À CHAQUE OUVERTURE, jamais de drapeau figé.
+//   → ouverture TOUJOURS animée (double rAF : la transition a le temps de
+//     s'installer — plus jamais d'apparition « brutale »).
+//   → fermeture : croix, « Plus tard », clic sur les espaces vides, Échap.
 //
 // Utilisation :
 //   1. <script type="module" src="./arvexa-paywall.js"></script>
@@ -55,8 +67,8 @@
       width: 100%;
       position: relative;
       overflow: hidden;
-      transform: scale(0.96) translateY(10px);
-      transition: transform 0.3s ease;
+      transform: scale(0.94) translateY(14px);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
       box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(184, 134, 11, 0.08);
     }
     .arvexa-paywall-overlay.show .arvexa-paywall-modal {
@@ -97,6 +109,7 @@
       font-size: 26px;
       color: var(--accent-bright, #E0B84A);
       position: relative;
+      box-shadow: 0 0 0 6px rgba(184, 134, 11, 0.05);
     }
     .arvexa-paywall-title {
       font-size: 22px;
@@ -122,7 +135,7 @@
       line-height: 1.65;
       color: var(--text-dim, #8A8A7A);
       text-align: center;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
       position: relative;
       z-index: 1;
     }
@@ -236,7 +249,7 @@
   const MARKUP = `
     <div class="arvexa-paywall-overlay" id="arvexaPaywallModal" role="dialog" aria-modal="true" aria-labelledby="arvexaPaywallTitle">
       <div class="arvexa-paywall-modal">
-        <button class="arvexa-paywall-close" id="arvexaPaywallClose" aria-label="Fermer">
+        <button class="arvexa-paywall-close" id="arvexaPaywallClose" type="button" aria-label="Fermer">
           <i class="fas fa-times"></i>
         </button>
         <div class="arvexa-paywall-icon-wrap">
@@ -248,7 +261,7 @@
           Recharge tes requêtes ou passe Premium.
         </p>
         <div class="arvexa-paywall-actions">
-          <button class="arvexa-paywall-btn cancel" id="arvexaPaywallCancel">Plus tard</button>
+          <button class="arvexa-paywall-btn cancel" id="arvexaPaywallCancel" type="button">Plus tard</button>
           <a class="arvexa-paywall-btn premium" id="arvexaPaywallSecondary" href="abonnement.html"><i class="fas fa-crown"></i><span id="arvexaPaywallSecondaryText">Premium</span></a>
           <a class="arvexa-paywall-btn primary" id="arvexaPaywallPrimary" href="marketplace.html"><i class="fas fa-bolt"></i><span id="arvexaPaywallPrimaryText">Recharger</span></a>
         </div>
@@ -256,20 +269,38 @@
     </div>
   `;
 
+  /* ── ré-injection RÉ-ENTRANTE : le body de la page peut être remplacé
+     à chaque navigation SPA — la modale est (re)créée à la demande et
+     les écouteurs sont reliés sur les ÉLÉMENTS FRAÎCHIS à chaque fois
+     (plus jamais de drapeau `wired` figé = boutons morts). ── */
   function inject() {
-    if (document.getElementById('arvexaPaywallModal')) return true;
-    try {
-      const style = document.createElement('style');
-      style.setAttribute('data-arvexa-paywall', '');
-      style.textContent = CSS;
-      document.head.appendChild(style);
-      (document.body || document.documentElement).insertAdjacentHTML('beforeend', MARKUP);
-      wire();
-      return true;
-    } catch (e) {
-      console.error('[ArvexaPaywall] injection impossible:', e);
-      return false;
+    let overlay = document.getElementById('arvexaPaywallModal');
+    const styleMissing = !document.querySelector('style[data-arvexa-paywall]');
+    if (!overlay || !document.contains(overlay) || styleMissing) {
+      if (styleMissing) {
+        try {
+          const old = document.querySelector('style[data-arvexa-paywall]');
+          if (old) old.remove();
+          const style = document.createElement('style');
+          style.setAttribute('data-arvexa-paywall', '');
+          style.textContent = CSS;
+          document.head.appendChild(style);
+        } catch (e) { /* le head n'est pas remplacé en pratique */ }
+      }
+      if (!overlay || !document.contains(overlay)) {
+        try {
+          const stale = document.getElementById('arvexaPaywallModal');
+          if (stale && !document.contains(stale)) stale.remove();
+          (document.body || document.documentElement).insertAdjacentHTML('beforeend', MARKUP);
+        } catch (e) {
+          console.error('[ArvexaPaywall] injection impossible:', e);
+          return null;
+        }
+      }
+      overlay = document.getElementById('arvexaPaywallModal');
+      wire(overlay);
     }
+    return overlay;
   }
 
   /* ── Textes par outil (messages COURTS — demande propriétaire) ── */
@@ -297,18 +328,16 @@
     }
   };
 
-  let wired = false;
-  function wire() {
-    if (wired) return;
-    const overlay = document.getElementById('arvexaPaywallModal');
+  function wire(overlay) {
     if (!overlay) return;
-    wired = true;
     const close = () => {
       overlay.classList.remove('show');
       document.body.style.overflow = '';
     };
-    overlay.querySelector('#arvexaPaywallClose').addEventListener('click', close);
-    overlay.querySelector('#arvexaPaywallCancel').addEventListener('click', close);
+    overlay.querySelector('#arvexaPaywallClose')?.addEventListener('click', close);
+    overlay.querySelector('#arvexaPaywallCancel')?.addEventListener('click', close);
+    /* ✅ fermeture en touchant les ESPACES VIDES autour de la carte
+       (comme la modale de déconnexion et toutes les pop-up du site) */
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && overlay.classList.contains('show')) close();
@@ -322,8 +351,8 @@
   window.arvexaPaywall = function (options) {
     const opts = (typeof options === 'string') ? (TASKS[options] || TASKS.exam) : (options || {});
     const preset = (typeof options === 'string') ? (TASKS[options] || TASKS.exam) : {};
-    if (!inject()) return;
-    const overlay = document.getElementById('arvexaPaywallModal');
+    const overlay = inject();
+    if (!overlay) return;
     const t = (k, d) => (opts[k] !== undefined && opts[k] !== null && opts[k] !== '') ? opts[k] : (preset[k] !== undefined ? preset[k] : d);
 
     const iconEl = overlay.querySelector('#arvexaPaywallIcon');
@@ -343,8 +372,19 @@
 
     overlay.querySelector('#arvexaPaywallCancel').textContent = t('cancelText', 'Plus tard');
 
-    overlay.classList.add('show');
-    document.body.style.overflow = 'hidden';
+    /* ✅ v8.89 — OUVERTURE TOUJOURS FLUIDE : la modale peut venir d'être
+       réinjectée (après une navigation SPA) ; si on ajoute .show dans la
+       même frame, le navigateur saute la transition → apparition brutale.
+       Un double rAnimationFrame garantit que le style initial est peint
+       AVANT le .show → fondu + zoom doux, identique à la modale de
+       déconnexion. */
+    overlay.classList.remove('show');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        overlay.classList.add('show');
+        document.body.style.overflow = 'hidden';
+      });
+    });
   };
 
   /* pré-injection dès que le DOM existe (les pages appellent plus tard) */
@@ -353,4 +393,7 @@
   } else {
     inject();
   }
+  /* ✅ v8.89 — après CHAQUE échange SPA, la modale réinjectée immédiatement
+     (prête, stylée, reliée) : l'ouverture suivante est instantanée et fluide */
+  document.addEventListener('arvexa:spa:navigated', () => setTimeout(inject, 0));
 })();
