@@ -65,9 +65,11 @@
      et états fragiles → jamais échangées. */
   var EXCLUDED = {
     'login.html': 1, 'register.html': 1, 'forgot-password.html': 1,
-    'auth-choice.html': 1, 'essai-gratuit.html': 1, 'onboarding.html': 1, '404.html': 1,
-    'formulaires.html': 1, 'probe-products.html': 1, 'arv-ia-demo.html': 1,
-    'demo.html': 1, 'diagnostic.html': 1
+    'auth-choice.html': 1, 'onboarding.html': 1, '404.html': 1,
+    'formulaires.html': 1
+    /* ✅ v8.91 — entrées retirées : probe-products.html (fichier supprimé),
+       essai-gratuit.html / arv-ia-demo.html / demo.html / diagnostic.html
+       (pages de démonstration orphelines en cours de retrait du dépôt). */
   };
 
   /* Scripts qui ne doivent JAMAIS être ré-exécutés (orchestrateurs
