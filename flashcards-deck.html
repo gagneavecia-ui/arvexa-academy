@@ -20,6 +20,10 @@
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="icon" href="icon.png" type="image/png">
   <link rel="stylesheet" href="perf.css">
+  <link rel="stylesheet" href="katex/katex.min.css">
+  <script defer src="katex/katex.min.js"></script>
+  <script defer src="katex/contrib/mhchem.min.js"></script>
+  <script defer src="katex/contrib/auto-render.min.js"></script>
 
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -279,6 +283,35 @@
       $('deckPrev').disabled = deckPos <= 0;
       $('deckNext').disabled = deckPos >= deck.length - 1;
       paintDots();
+      renderMath(); /* ✅ v8.91 — formules scientifiques rendues (KaTeX) */
+    }
+
+    /* ✅ v8.91 — KaTeX sur les cartes : les formules ($...$, $$...$$, \chem)
+       s'affichent comme de vraies formules au lieu d'un texte brut. Tolérant :
+       si KaTeX n'est pas encore chargé, on retente une fois prêt. */
+    let mathPending = false;
+    function renderMath() {
+      if (!window.renderMathInElement) {
+        if (!mathPending) {
+          mathPending = true;
+          window.addEventListener('load', renderMath);
+          document.addEventListener('DOMContentLoaded', renderMath);
+        }
+        return;
+      }
+      ['faceFront', 'faceBack'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        try {
+          renderMathInElement(el, {
+            delimiters: [
+              { left: '$$', right: '$$', display: false },
+              { left: '$', right: '$', display: false }
+            ],
+            throwOnError: false
+          });
+        } catch (e) {}
+      });
     }
 
     function openDeck() {

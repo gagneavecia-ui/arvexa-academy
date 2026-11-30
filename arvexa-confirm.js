@@ -335,8 +335,12 @@
             style.textContent = CSS;
             document.head.appendChild(style);
           }
+          /* ✅ v8.91 — on retire TOUTE modale existante avant réinjection :
+             l'ancienne règle ne la retirait que si elle était déjà détachée,
+             donc deux instances « #arvexaConfirmModal » pouvaient coexister
+             (la confirmation restait invisible derrière la première). */
           const stale = document.getElementById('arvexaConfirmModal');
-          if (stale && !document.contains(stale)) stale.remove();
+          if (stale) stale.remove();
           (document.body || document.documentElement).insertAdjacentHTML('beforeend', MARKUP);
         } catch (e) {
           console.error('[ArvexaConfirm] réinjection impossible:', e);

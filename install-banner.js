@@ -180,7 +180,7 @@
     t1.textContent = 'Installe ARVEXA sur ton \u00e9cran d\u2019accueil';
     var t2 = document.createElement('div');
     t2.className = 'ib-sub';
-    t2.textContent = 'Ouverture directe, plein \u00e9cran et cours disponibles m\u00eame sans Internet.';
+    t2.textContent = 'Ouverture directe, plein \u00e9cran et tes r\u00e9visions toujours \u00e0 port\u00e9e de main.'; /* ✅ v8.91 — plus de promesse hors ligne (SW retiré) */
     txt.appendChild(t1);
     txt.appendChild(t2);
 

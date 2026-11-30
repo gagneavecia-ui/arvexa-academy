@@ -1029,12 +1029,19 @@ module.exports = async function handler(request, response) {
 
     // ═══ Persistance ═══
     let finalConversationId = conversationId;
+    /* ✅ v8.91 — les TÂCHES OUTILS (flash cards, objectif) ne polluent plus
+       l'historique du chat : l'élève ne retrouve dans ARV Assistant que ses
+       VRAIES conversations. Bonus : zéro écriture Firestore pour ces tâches
+       (plans gratuits ménagés). */
+    const skipHistory = isFlashTask || String(body.task || '') === 'objectif';
     try {
-      const conv = await getOrCreateConversation(uid, conversationId, userMessage);
-      finalConversationId = conv.id;
+      if (!skipHistory) {
+        const conv = await getOrCreateConversation(uid, conversationId, userMessage);
+        finalConversationId = conv.id;
 
-      await saveMessage(uid, finalConversationId, 'user', images.length ? userMessage + ' [image jointe]' : userMessage);
-      await saveMessage(uid, finalConversationId, 'assistant', reply);
+        await saveMessage(uid, finalConversationId, 'user', images.length ? userMessage + ' [image jointe]' : userMessage);
+        await saveMessage(uid, finalConversationId, 'assistant', reply);
+      }
     } catch (saveError) {
       console.error('ARV save failed:', saveError.message);
       // On continue quand même, la réponse IA est prête
