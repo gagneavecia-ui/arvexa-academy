@@ -191,7 +191,7 @@
     apply: apply,
     consume: consume,
     bindChip: bindChip,
-    version: '8.89'
+    version: '8.90'
   };
-  console.log('⚡ ARVEXA — credits temps réel v8.89 (solde propagé serveur → toutes pages, zéro appel Firebase en plus)');
+  console.log('⚡ ARVEXA — credits temps réel v8.90 (solde propagé serveur → toutes pages, zéro appel Firebase en plus)');
 })();
