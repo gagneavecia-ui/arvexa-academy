@@ -2102,11 +2102,15 @@
     const establishment = data.establishment || 'Non renseigné';
     // ✅ v8.34 — libellé dynamique : 6ᵉ → Licence 3, classe libre (texte
     // tapé par l'élève) ou Terminale D (legacy v ≤ 8.30).
+    // ✅ v8.88 — doublon retiré : « Terminale D · Terminale D » → « Terminale D »
+    // (legacy terminale_d : libellé court = long → un seul suffit).
     const CL = window.ARVEXA_CLASSES;
+    const clShort = CL ? CL.label(data.classId) : (data.classId || 'Terminale D');
+    const clLong = CL ? CL.long(data.classId) : '';
     const className = (data.classId === 'custom' && data.customClass)
       ? data.customClass
       : (CL
-        ? `${CL.label(data.classId)} · ${CL.long(data.classId)}`
+        ? (clLong && clLong !== clShort ? `${clShort} · ${clLong}` : clShort)
         : (data.classId || 'Terminale D'));
     const createdAt = data.createdAt || null;
     const isPremium = isUserPremium(data);
