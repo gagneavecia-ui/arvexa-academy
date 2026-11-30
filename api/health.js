@@ -289,7 +289,7 @@ export default async function handler(req, res) {
       }
       rulesDeploy = { ok: true, ruleset: rulesetName, release: releaseName, rulesBytes: rulesText.length, attempts };
     } catch (e) {
-      rulesDeploy = { ok: false, error: String(e.message || e).slice(0, 300) };
+      rulesDeploy = { ok: false, error: String(e.message || e).slice(0, 1600) };
     }
   }
 
