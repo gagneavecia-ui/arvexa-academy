@@ -9,6 +9,7 @@
   <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script src="wake-lock.js"></script><script src="arvexa-sidebar.js" defer></script><!-- ✅ v8.62a — menu latéral unifié (barre du haut identique partout) --><script src="arvexa-i18n.js" defer></script>
 <script src="arvx-ai.js" defer></script><!-- ✅ v8.38 — kit IA (OCR photos, pages PDF) pour le bouton Ajouter -->
 <script src="arvexa-sync.js" defer></script><!-- ✅ v8.0 sync Firebase des progressions (par compte) -->
+<script src="arvexa-streak.js" defer></script><!-- ✅ v8.91 — série 🔥 TEMPS RÉEL (flamme Snapchat du tableau de bord) -->
 <title>ARVEXA — Résumé</title>
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
     <link rel="preconnect" href="https://firebaseinstallations.googleapis.com" crossorigin>
@@ -1168,6 +1169,43 @@ main {
   color: var(--text-dim, #8A8A7A);
   margin-top: 4px;
   font-weight: 600;
+}
+
+/* ✅ v8.91 — SÉRIE façon Snapchat : flamme orange vivante, pulse quand
+   l'activité du jour est marquée, délavée si la série est en danger,
+   grise quand il n'y a encore aucune série. */
+.stat-streak {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.stat-streak .stat-num { display: inline; margin-left: -2px; }
+.stat-streak-flame {
+  display: inline-block;
+  font-size: 19px;
+  line-height: 1;
+  filter: grayscale(1) opacity(0.3);
+  transition: filter 0.45s ease, transform 0.45s ease;
+  transform-origin: 50% 60%;
+}
+.stat-streak-flame.lit {
+  filter: none;
+  text-shadow: 0 0 14px rgba(255, 122, 0, 0.55), 0 0 30px rgba(224, 184, 74, 0.28);
+  animation: streakPulse 1.9s ease-in-out infinite;
+}
+.stat-streak-flame.lit.risk {
+  filter: saturate(0.5) brightness(0.9);
+  animation: none;
+  text-shadow: none;
+}
+.stat-streak-flame.zero { filter: grayscale(1) opacity(0.28); }
+@keyframes streakPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.22) rotate(-2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stat-streak-flame.lit { animation: none; }
 }
 
 .stat-chart-wrap {
@@ -3374,71 +3412,8 @@ select:focus-visible,
     .extract-lock-note i { color: var(--accent-bright); flex-shrink: 0; }
     .extract-lock-note b { color: var(--text-light, inherit); font-weight: 600; }
 
-    /* ── ✅ v8.89 — CARTE BROUILLON (fluide et simple) : quand l'élève rouvre
-       « Ajouter » avec un cours déjà saisi/dicté, une carte élégante propose
-       de reprendre — apparition douce, aperçu du texte, jamais brutal. ── */
-    .ac-draft-card {
-      display: flex; align-items: center; gap: 12px;
-      width: 100%; text-align: left;
-      padding: 14px 15px;
-      border-radius: 16px;
-      cursor: pointer;
-      background: linear-gradient(140deg, rgba(184, 134, 11, 0.16), rgba(184, 134, 11, 0.05) 60%);
-      border: 1.5px solid rgba(224, 184, 74, 0.40);
-      animation: acDraftIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-      font-family: inherit; color: inherit;
-    }
-    .ac-draft-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(224, 184, 74, 0.7);
-      box-shadow: 0 10px 26px rgba(184, 134, 11, 0.18);
-    }
-    .ac-draft-card:active { transform: scale(0.985); }
-    .ac-draft-ico {
-      flex-shrink: 0;
-      width: 42px; height: 42px;
-      border-radius: 13px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 17px;
-      background: linear-gradient(135deg, var(--accent-bright, #E0B84A), var(--accent, #B8860B));
-      color: var(--on-gold, #0A0A0A);
-    }
-    .ac-draft-body { flex: 1; min-width: 0; }
-    .ac-draft-title {
-      display: block;
-      font-size: 14px; font-weight: 800;
-      color: var(--text-light, inherit);
-    }
-    .ac-draft-preview {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      margin-top: 4px;
-      font-size: 12px; line-height: 1.45;
-      color: var(--text-dim);
-      word-break: break-word;
-    }
-    .ac-draft-meta {
-      display: flex; align-items: center; gap: 6px;
-      margin-top: 6px;
-      font-size: 11px; font-weight: 600;
-      color: var(--text-muted);
-    }
-    .ac-draft-meta .sep { opacity: 0.5; }
-    .ac-draft-arrow {
-      flex-shrink: 0;
-      font-size: 15px; font-weight: 800;
-      color: var(--accent-bright, #E0B84A);
-    }
-    @keyframes acDraftIn {
-      from { opacity: 0; transform: translateY(10px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .ac-draft-card { animation: none; }
-    }
+    /* ── ✅ v8.91 — CARTE BROUILLON RETIRÉE : le brouillon ouvre directement
+       l'écran de saisie, plus de bouton intermédiaire (CSS supprimé). ── */
 
     /* ── ✅ v8.46a — ÉTAPES DE L'ANALYSE IA (demande propriétaire : « tu remets
        ces étapes et lorsque ces étapes s'affichent tu mets en bas continue en
@@ -4320,13 +4295,62 @@ function renderStatsCard(data) {
       </div>
       <div class="stat-metrics">
         <div class="stat-metric"><span class="stat-num">${summary.totalSections || 0}</span><span class="stat-lbl">Sections</span></div>
+        ${renderStatStreak(data)}
         <div class="stat-metric"><span class="stat-num">${summary.totalChapters || 0}</span><span class="stat-lbl">Chapitres</span></div>
-        <div class="stat-metric"><span class="stat-num">${escapeHtml(studyTime.formatted?.total || '0 min')}</span><span class="stat-lbl">Temps d'étude</span></div>
       </div>
       ${chart}
     </div>
   `;
 }
+
+/* ✅ v8.91 — SÉRIE façon SNAPCHAT (demande propriétaire : « le jour actif ne
+   fonctionne pas → on le rend un peu comme Snapchat ») : flamme 🔥 + nombre
+   de jours consécutifs au MILIEU du tableau de bord (entre Sections et
+   Chapitres). Nombre RÉEL : maximum entre la série serveur (activité
+   Firestore) et la série locale multi-appareils (arvexa-streak.js) — mis à
+   jour TEMPS RÉEL via l'événement 'arvexa-streak-change' (jamais figé).
+   Flamme grise = aucune série ; orange = série vivante ; légèrement
+   délavée = aucun effort encore marqué aujourd'hui (série en danger). */
+function statStreakNow(data) {
+  let s = 0, active = false;
+  try {
+    const d = (data && data.streak) || {};
+    s = Math.max(0, Math.floor(Number(d.current || d.count || 0)));
+  } catch (e) {}
+  try {
+    if (window.ARVEXA_STREAK && typeof ARVEXA_STREAK.get === 'function') {
+      const l = ARVEXA_STREAK.get();
+      if (l && l.count > s) s = l.count;
+      active = !!l.activeToday;
+    }
+  } catch (e) {}
+  return { count: s, activeToday: active };
+}
+function renderStatStreak(data) {
+  const st = statStreakNow(data);
+  const zero = st.count <= 0;
+  const cls = zero ? ' zero' : (st.activeToday ? ' lit' : ' lit risk');
+  const tip = zero ? 'Fais une activité aujourd\'hui pour démarrer ta série'
+    : (st.activeToday ? 'Série vivante — continue demain pour la garder'
+    : 'Révise aujourd\'hui pour ne pas perdre ta série');
+  return `
+    <div class="stat-metric stat-streak" id="statStreak" title="${tip}">
+      <span class="stat-streak-flame${cls}" aria-hidden="true">🔥</span>
+      <span class="stat-num">${st.count}</span><span class="stat-lbl">Série</span>
+    </div>
+  `;
+}
+function refreshStatStreakLive() {
+  const el = document.getElementById('statStreak');
+  if (!el) return;
+  let data = null;
+  try { data = (typeof state !== 'undefined' && state.cache.dashboard) || (typeof dashCacheRead === 'function' ? dashCacheRead() : null) || null; } catch (e) {}
+  const st = statStreakNow(data);
+  const zero = st.count <= 0;
+  const cls = zero ? ' zero' : (st.activeToday ? ' lit' : ' lit risk');
+  el.innerHTML = `<span class="stat-streak-flame${cls}" aria-hidden="true">🔥</span><span class="stat-num">${st.count}</span><span class="stat-lbl">Série</span>`;
+}
+try { window.addEventListener('arvexa-streak-change', refreshStatStreakLive); } catch (e) {}
 
 function dayLabel(dateKey) {
   if (!dateKey) return '';
@@ -7665,37 +7689,10 @@ function openAddCourseModal(context) {
     setSubtitle(ctx
       ? `${secInfo.emoji} ${secInfo.label} — choisis ton moyen d'ajout`
       : 'Choisis comment donner ta leçon — ARVEXA s\'occupe du reste');
-    // ✅ v8.89 — CARTE BROUILLON (fluide et simple) : quand l'élève rouvre
-    // « Ajouter » avec un cours déjà tapé/dicté/photographié, une carte
-    // élégante montre l'APERÇU de son texte (apparition douce, aucun saut
-    // brutal vers un écran de saisie) — un tap pour reprendre.
-    const trimmedText = String(acText || '').trim();
-    let draftAge = '';
-    try {
-      const dm = acDraftLoad();
-      if (dm && dm.updatedAt) {
-        const mins = Math.round((Date.now() - dm.updatedAt) / 60000);
-        draftAge = mins <= 0 ? "à l'instant" : (mins < 60 ? `il y a ${mins} min` : `il y a ${Math.round(mins / 60)} h`);
-      }
-    } catch (e) {}
-    const MODE_LABELS = { texte: 'Texte', photos: 'Photos (OCR)', vocal: 'Dictée vocale', pdf: 'PDF' };
-    let draftModeLabel = '';
-    try { const dm2 = acDraftLoad(); if (dm2 && MODE_LABELS[dm2.mode]) draftModeLabel = MODE_LABELS[dm2.mode]; } catch (e) {}
-    const resumeHtml = trimmedText.length > 0 ? `
-      <button type="button" class="ac-draft-card" id="acResumeBtn">
-        <span class="ac-draft-ico"><i class="fas fa-feather-pointed"></i></span>
-        <span class="ac-draft-body">
-          <span class="ac-draft-title">Reprendre ton brouillon</span>
-          <span class="ac-draft-preview">${escapeHtml(trimmedText.slice(0, 160))}</span>
-          <span class="ac-draft-meta">
-            <span>${acText.length} caractères</span>
-            ${draftModeLabel ? `<span class="sep">·</span><span>${draftModeLabel}</span>` : ''}
-            ${draftAge ? `<span class="sep">·</span><span>${draftAge}</span>` : ''}
-          </span>
-        </span>
-        <span class="ac-draft-arrow">→</span>
-      </button>
-    ` : '';
+    // ✅ v8.91 — CARTE BROUILLON SUPPRIMÉE (demande du propriétaire : « tu
+    // enlèves ce bouton pour juste garder le texte ») : dès que l'élève a
+    // commencé à saisir quelque chose, « Ajouter » tombe DIRECTEMENT sur son
+    // écran de saisie (texte déjà en place) — pas de bouton intermédiaire.
     // ✅ v8.41 — « dès que j'appuie sur le bouton ajouter il y aura ce qui a été
     // ajouté dernièrement mais qui n'a pas été généré » : la file des ajouts
     // récents (extraits mais pas encore analysés) s'affiche en premier.
@@ -7707,7 +7704,6 @@ function openAddCourseModal(context) {
       </div>
     ` : '';
     acBody.innerHTML = `
-      ${resumeHtml}
       ${queueHtml}
       <div class="mode-grid">
         <button type="button" class="mode-card" data-mode="texte">
@@ -7731,7 +7727,6 @@ function openAddCourseModal(context) {
           <span class="mode-desc">Envoie ton cours PDF (max 7 Mo), ARVEXA extrait tout</span>
         </button>
       </div>
-      ${resumeHtml}
     `;
     acBody.querySelectorAll('.mode-card').forEach((card) => {
       card.addEventListener('click', () => {
@@ -7742,7 +7737,6 @@ function openAddCourseModal(context) {
         else if (mode === 'pdf') startPdfPicker();
       });
     });
-    $('acResumeBtn')?.addEventListener('click', () => showVerifyMode());
     // ✅ v8.41 — reprise d'un ajout récent (fait, interrompu ou analyse lancée)
     const acQueueOpen = (id) => {
       const it = acQueueGet(id);
@@ -8352,6 +8346,8 @@ function openAddCourseModal(context) {
       try { if (window.ARVEXAWakeLock) window.ARVEXAWakeLock.release('analyse'); } catch (e) {}
       if (qid || acJob.qid) acQueueRemove(qid || acJob.qid); // généré → l'entrée sort de la file
       acDraftClear(); // ✅ v8.83 — le cours est créé : brouillon terminé, on efface
+      try { if (window.ARVEXA_STREAK && ARVEXA_STREAK.mark) ARVEXA_STREAK.mark(); } catch (e) {} /* ✅ v8.91 — un vrai travail = la série flambe */
+      try { refreshStatStreakLive(); } catch (e) {} /* ✅ v8.91 — la flamme du tableau de bord s'allume à l'instant */
       acLockSet(false); // ✅ v8.89 — tout se débloque automatiquement
       closeModal();
       __isAddCourseModalOpen = false;
@@ -8473,6 +8469,11 @@ function offerExistingSection(dup) {
     acBody.innerHTML = acAnalysisScreenHtml();
     acAnalysisPaint(); // états d'étapes calculés depuis le % du job VIVANT
     acJob.modalToken = ++acJob.seq; // la fin de l'analyse alimentera CETTE modale
+  } else if (acDraftRestored && String(acText || '').trim().length > 0) {
+    /* ✅ v8.91 — le brouillon ouvre DIRECTEMENT l'écran de saisie (plus de
+       bouton « Reprendre ton brouillon ») : l'élève qui a déjà tapé/dicté
+       quelque chose retombe sur SA saisie en un seul geste. */
+    showVerifyMode();
   } else {
     showModeChoice();
   }
@@ -8842,7 +8843,7 @@ function isPremiumUser(data) {
 // d'une session précédente deviennent « Reprendre » (texte partiel conservé).
 try { acQueueSweepOnLoad(); } catch (e) {}
 
-console.log("🚀 ARVEXA — Mon cahier — v8.89 (solde de requêtes TEMPS RÉEL propagé serveur→toutes pages · brouillon en carte fluide · % d'analyse piloté par le serveur + rattrapage animé 100 % · page VERROUILLÉE pendant le processus, arrière-plan et notifications supprimés · pop-up limite fluide, boutons réellement actifs)");
+console.log("🚀 ARVEXA — Mon cahier — v8.91 (SW retiré — données toujours fraîches · brouillon → saisie DIRECTE sans bouton · série 🔥 façon Snapchat TEMPS RÉEL au tableau de bord · solde de requêtes propagé · page verrouillée pendant l'analyse, déblocage automatique)");
 
 // ✅ v8.0 — SYNC FIREBASE : la carte « Ma progression — révisions officielles »
 // se recalcule quand la progression fusionne/arrive du cloud (autre appareil).

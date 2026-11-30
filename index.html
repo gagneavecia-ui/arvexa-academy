@@ -26,7 +26,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <script src="analytics.js"></script>
   <script src="register-sw.js" defer></script>
-  <script src="arvexa-precache.js" defer></script><!-- ✅ v8.75 — téléchargement complet à la 1ʳᵉ visite : le bureau n'est présenté qu'après -->
+  <!-- ✅ v8.91 — arvexa-precache.js RETIRÉ : plus de Service Worker, les élèves voient toujours les vraies données -->
 
   <script src="register-fcm-sw.js" defer></script>
   <script src="exam-date.js"></script>
@@ -1500,10 +1500,12 @@
     /* ✅ v8.51a — PORTES « DONNÉES COMPLÈTES ». __arvexaReady('profile' |
        'badges' | 'parcours' | 'precache') est appelé par chaque sous-système
        QUAND sa peinture est terminée ; le splash ne sort que les quatre
-       fermées. ✅ v8.75 — la porte 'precache' (arvexa-precache.js) reste
-       fermée tant que le téléchargement complet des pages n'est pas fini
-       (1ʳᵉ visite) : le bureau n'est présenté qu'après. */
-    var G = window.__ARVEXA_GATES__ = { profile: false, badges: false, parcours: false, precache: false, __out: false };
+       fermées. ✅ v8.91 — 'precache' est désormais ouverte d'office :
+       Service Worker et précachage retirés (toujours les vraies données). */
+    var G = window.__ARVEXA_GATES__ = { profile: false, badges: false, parcours: false, precache: true, __out: false };
+    /* ✅ v8.91 — la porte 'precache' est OUVERTE D'OFFICE : le précachage /
+       Service Worker ont été retirés (données toujours fraîches), plus
+       aucune attente de téléchargement complet à la 1ʳᵉ visite. */
     function gatesDone() { return G.profile && G.badges && G.parcours && G.precache; }
     function tryDismiss() {
       var sp = document.getElementById('appSplash');

@@ -291,7 +291,22 @@
 
     function boot() {
       let data = null;
-      try { data = JSON.parse(localStorage.getItem(DECK_KEY) || 'null'); } catch (e) {}
+      /* ✅ v8.91 — bibliothèque : un paquet précis peut être ouvert par son
+         identifiant (?deck=...) depuis « Mes paquets enregistrés » ; sans
+         identifiant, on retombe sur le DERNIER paquet généré (comportement
+         historique conservé). */
+      let deckId = '';
+      try { deckId = new URLSearchParams(window.location.search).get('deck') || ''; } catch (e) {}
+      if (deckId) {
+        try {
+          const lib = JSON.parse(localStorage.getItem('arvexa_flash_library_v1') || '[]');
+          const found = Array.isArray(lib) ? lib.find((d) => d && d.id === deckId) : null;
+          if (found && Array.isArray(found.cards)) data = found;
+        } catch (e) {}
+      }
+      if (!data) {
+        try { data = JSON.parse(localStorage.getItem(DECK_KEY) || 'null'); } catch (e) {}
+      }
       if (data && Array.isArray(data.cards) && data.cards.length) {
         deck = data.cards;
         deckPos = 0;

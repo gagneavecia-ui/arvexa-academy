@@ -3161,16 +3161,9 @@ function loadContent() {
       } else if (navigator.serviceWorker.controller) {
         setTimeout(prefetchParts, 1200);
       } else {
-        let prefetchStarted = false;
-        const startPrefetchOnce = () => {
-          if (prefetchStarted) return;
-          prefetchStarted = true;
-          setTimeout(prefetchParts, 600);
-        };
-        try {
-          navigator.serviceWorker.addEventListener('controllerchange', startPrefetchOnce, { once: true });
-          navigator.serviceWorker.ready.then(() => setTimeout(startPrefetchOnce, 800)).catch(() => startPrefetchOnce());
-        } catch (e) { startPrefetchOnce(); }
+        /* ✅ v8.91 — plus de Service Worker : démarrage DIRECT du préchargement
+           (l'ancien code attendait un contrôleur qui ne viendra plus jamais). */
+        setTimeout(prefetchParts, 1200);
       }
       renderPart();
     })

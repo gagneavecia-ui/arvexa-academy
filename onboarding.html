@@ -452,9 +452,12 @@
     .info-card .info-value.gold { color: var(--accent-bright); }
 
     /* ============================================================
-       SUBJECTS
+       COMMENT ÇA MARCHE (✅ v8.91 — aucune matière listée : demande du
+       propriétaire : « je ne veux pas de trace de matière, il y en a trop
+       et je ne connais pas le niveau de chaque personne »)
        ============================================================ */
-    .subjects-title {
+    .how-title {
+      width: 100%;
       font-size: 11px;
       font-weight: 700;
       color: var(--text-muted);
@@ -464,72 +467,52 @@
       text-align: center;
     }
 
-    .subjects-list {
+    .how-steps {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 6px;
-      margin-bottom: 22px;
-    }
-
-    .subject-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 14px;
-      border-radius: 20px;
-      background: rgba(184, 134, 11, 0.06);
-      border: 1px solid rgba(184, 134, 11, 0.1);
-      color: var(--accent-bright);
-      font-size: 11.5px;
-      font-weight: 600;
-      transition: var(--transition-fast);
-      white-space: nowrap;
-    }
-
-    .subject-chip:hover {
-      background: rgba(184, 134, 11, 0.12);
-      transform: translateY(-1px);
-    }
-
-    .subject-chip i {
-      font-size: 11px;
-      opacity: 0.9;
-    }
-
-    /* ============================================================
-       ✅ v8.89 — TOUTES LES MATIÈRES, TOUS LES DOMAINES (refonte A→Z)
-       ============================================================ */
-    .subject-group {
+      flex-direction: column;
+      gap: 9px;
       width: 100%;
-      margin-bottom: 12px;
-      animation: obRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+      margin-bottom: 16px;
+      animation: obRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
     }
-    .subject-group:nth-child(2) { animation-delay: 0.06s; }
-    .subject-group:nth-child(3) { animation-delay: 0.12s; }
-    .subject-group:nth-child(4) { animation-delay: 0.18s; }
-    .subject-group-label {
+
+    .how-step {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin: 0 0 8px;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(224, 184, 74, 0.14);
+    }
+
+    .how-num {
+      flex-shrink: 0;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+      color: #0A0A0A;
       font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .subject-group-label i { color: var(--accent-bright); font-size: 11px; }
-    .subject-group-label::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: linear-gradient(90deg, rgba(184, 134, 11, 0.25), transparent);
+
+    .how-ico {
+      flex-shrink: 0;
+      width: 38px; height: 38px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+      color: var(--accent-bright);
+      background: rgba(184, 134, 11, 0.14);
+      border: 1px solid rgba(224, 184, 74, 0.26);
     }
-    .subject-group .subjects-list {
-      margin-bottom: 0;
-      justify-content: flex-start;
-    }
+
+    .how-txt { display: flex; flex-direction: column; min-width: 0; }
+    .how-txt b { font-size: 13.5px; color: var(--text-light); }
+    .how-txt span { font-size: 11.5px; color: var(--text-dim); margin-top: 2px; }
     .domains-note {
       display: flex;
       align-items: flex-start;
@@ -608,7 +591,7 @@
       to { opacity: 1; transform: translateY(0); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .subject-group, .domains-note, .tools-grid { animation: none; }
+      .how-steps, .domains-note, .tools-grid { animation: none; }
     }
 
     /* ============================================================
@@ -929,49 +912,31 @@
           </div>
         </div>
 
-        <!-- ✅ v8.89 — SUBJECTS : TOUTES les matières et TOUS les domaines
-             (la page n'affichait que 4 matières — le site en couvre 16 ici,
-             et accepte en réalité tout type de matière et de domaine) -->
-        <div class="subjects-title">Toutes les matières, tous les domaines</div>
-        <div class="subject-group">
-          <div class="subject-group-label"><i class="fas fa-atom"></i> Sciences</div>
-          <div class="subjects-list">
-            <span class="subject-chip"><i class="fas fa-square-root-variable"></i> Mathématiques</span>
-            <span class="subject-chip"><i class="fas fa-bolt"></i> Physique</span>
-            <span class="subject-chip"><i class="fas fa-flask"></i> Chimie</span>
-            <span class="subject-chip"><i class="fas fa-dna"></i> SVT</span>
-            <span class="subject-chip"><i class="fas fa-laptop-code"></i> Informatique</span>
-            <span class="subject-chip"><i class="fas fa-gears"></i> Technologie</span>
+        <!-- ✅ v8.91 — AUCUNE MATIÈRE LISTÉE (demande du propriétaire) :
+             l'onboarding montre COMMENT ÇA MARCHE et ouvre TOUTES les
+             portes — le site accepte toute matière, tout niveau, tout
+             domaine, sans jamais deviner celui de l'élève à sa place. -->
+        <div class="how-title">Comment ça marche</div>
+        <div class="how-steps">
+          <div class="how-step">
+            <span class="how-num">1</span>
+            <span class="how-ico"><i class="fas fa-cloud-arrow-up"></i></span>
+            <span class="how-txt"><b>Donne ton cours</b><span>Texte, photo, PDF ou voix — comme tu veux</span></span>
           </div>
-        </div>
-        <div class="subject-group">
-          <div class="subject-group-label"><i class="fas fa-landmark"></i> Lettres &amp; Sciences humaines</div>
-          <div class="subjects-list">
-            <span class="subject-chip"><i class="fas fa-book"></i> Français</span>
-            <span class="subject-chip"><i class="fas fa-brain"></i> Philosophie</span>
-            <span class="subject-chip"><i class="fas fa-earth-africa"></i> Histoire</span>
-            <span class="subject-chip"><i class="fas fa-map"></i> Géographie</span>
-            <span class="subject-chip"><i class="fas fa-scale-balanced"></i> Éducation civique</span>
+          <div class="how-step">
+            <span class="how-num">2</span>
+            <span class="how-ico"><i class="fas fa-wand-magic-sparkles"></i></span>
+            <span class="how-txt"><b>ARVEXA le met en forme</b><span>Résumé clair, rangé dans la bonne matière</span></span>
           </div>
-        </div>
-        <div class="subject-group">
-          <div class="subject-group-label"><i class="fas fa-language"></i> Langues</div>
-          <div class="subjects-list">
-            <span class="subject-chip"><i class="fas fa-globe"></i> Anglais</span>
-            <span class="subject-chip"><i class="fas fa-globe"></i> Espagnol</span>
-            <span class="subject-chip"><i class="fas fa-globe"></i> Allemand</span>
-          </div>
-        </div>
-        <div class="subject-group">
-          <div class="subject-group-label"><i class="fas fa-chart-pie"></i> Économie &amp; Arts</div>
-          <div class="subjects-list">
-            <span class="subject-chip"><i class="fas fa-coins"></i> Économie &amp; Gestion</span>
-            <span class="subject-chip"><i class="fas fa-palette"></i> Arts &amp; Musique</span>
+          <div class="how-step">
+            <span class="how-num">3</span>
+            <span class="how-ico"><i class="fas fa-bolt"></i></span>
+            <span class="how-txt"><b>Révise et progresse</b><span>Épreuves corrigées, flash cards, ta courbe monte</span></span>
           </div>
         </div>
         <div class="domains-note">
           <i class="fas fa-infinity"></i>
-          <p><b>Et tout autre domaine aussi :</b> ton cahier accepte <span class="gold">toute matière, tout niveau, tout domaine</span> — donne ton cours (texte, photo, PDF ou voix) et l'IA détecte la discipline et range tout à sa place, du collège à l'université.</p>
+          <p><b>Toutes tes matières, tous tes domaines :</b> ton cahier accepte <span class="gold">toute matière, tout niveau, tout domaine</span> — ARVEXA reconnaît la discipline de ton cours et range tout à sa place, du collège à l'université.</p>
         </div>
 
         <!-- BUTTON -->

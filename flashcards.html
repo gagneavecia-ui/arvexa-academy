@@ -271,6 +271,58 @@
     html[data-theme="light"] .arvx-label{color:rgba(80,72,52,.8)}
     @keyframes fcBootSpin{to{transform:rotate(360deg)}}
     @media (prefers-reduced-motion:reduce){.arvx-ring{animation-duration:1.8s}}
+
+    /* ── ✅ v8.91 — BIBLIOTHÈQUE « Mes paquets » : chaque paquet généré est
+       conservé PAR MATIÈRE — quitter la page ne le perd plus. ── */
+    .lib-block { display: flex; flex-direction: column; gap: 12px; }
+    .lib-subjects { display: flex; flex-wrap: wrap; gap: 8px; }
+    .lib-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 14px; border-radius: 999px;
+      border: 1px solid rgba(224, 184, 74, 0.28); background: rgba(184, 134, 11, 0.10);
+      color: var(--text-light); font: 700 12.5px/1 Inter, sans-serif;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .lib-chip:hover { border-color: rgba(224, 184, 74, 0.55); background: rgba(184, 134, 11, 0.18); transform: translateY(-1px); }
+    .lib-chip.active {
+      background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+      color: #0A0A0A; border-color: transparent; box-shadow: 0 4px 14px rgba(184, 134, 11, 0.32);
+    }
+    .lib-chip .n { font-size: 11px; opacity: 0.75; font-weight: 800; }
+    .lib-decks { display: flex; flex-direction: column; gap: 9px; }
+    .lib-deck {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 14px; border-radius: 14px;
+      border: 1px solid rgba(224, 184, 74, 0.22); background: rgba(20, 20, 20, 0.72);
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .lib-deck:hover { border-color: rgba(224, 184, 74, 0.5); transform: translateY(-1px); }
+    .lib-deck-ico {
+      width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+      background: rgba(184, 134, 11, 0.14); border: 1px solid rgba(224, 184, 74, 0.3); color: var(--accent-bright);
+    }
+    .lib-deck-body { flex: 1; min-width: 0; }
+    .lib-deck-title {
+      display: block; font: 800 13.5px/1.3 Inter, sans-serif; color: var(--text-light);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .lib-deck-meta { display: block; font: 600 11px/1.4 Inter, sans-serif; color: var(--text-dim); margin-top: 3px; }
+    .lib-del {
+      flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255, 80, 80, 0.25); background: rgba(255, 80, 80, 0.07);
+      color: #ff7a7a; cursor: pointer; transition: all 0.18s ease;
+    }
+    .lib-del:hover { background: rgba(255, 80, 80, 0.16); }
+    .lib-del.confirm { background: #ff5a5a; color: #fff; border-color: transparent; }
+    .lib-empty {
+      font: 600 12.5px/1.6 Inter, sans-serif; color: var(--text-dim); text-align: center;
+      padding: 18px 12px; border: 1px dashed rgba(224, 184, 74, 0.22); border-radius: 14px;
+    }
+    html[data-theme="light"] .lib-deck { background: rgba(255, 255, 255, 0.9); }
+    html[data-theme="light"] .lib-deck-title { color: #262019; }
+    html[data-theme="light"] .lib-chip { color: #262019; }
   </style>
 <script src="arvexa-applock.js" defer></script>
 </head>
@@ -400,6 +452,13 @@
       <div class="gen-note">Tu peux quitter la page : la requête n'est débitée qu'à la réussite.</div>
     </div>
 
+    <!-- ═══ ✅ v8.91 — MES PAQUETS PAR MATIÈRE (plus rien n'est perdu) ═══ -->
+    <div class="section-title" id="titleLibrary"><i class="fas fa-folder-open"></i> Mes paquets enregistrés <span class="count" id="libCount"></span></div>
+    <div class="step-block lib-block" id="libraryBlock">
+      <div class="lib-subjects" id="libSubjects"></div>
+      <div class="lib-decks" id="libDecks"></div>
+    </div>
+
     <div class="empty-state" id="emptyState" style="display:none">
       <div class="empty-ico"><i class="fas fa-book-open"></i></div>
       <div class="empty-title">Aucun cours ajouté pour l'instant</div>
@@ -449,6 +508,7 @@
 
   /* ── État ── */
   const DECK_KEY = 'arvexa_flash_deck_v1';
+  const LIB_KEY = 'arvexa_flash_library_v1';
   const COURSES_CACHE = 'arvexa_flash_courses_v1';
   const SUBJECT_META = {
     mathematiques: { label: 'Mathématiques', emoji: '📐' }, physique: { label: 'Physique', emoji: '⚡' },
@@ -816,6 +876,13 @@
           savedAt: Date.now()
         }));
       } catch (e) {}
+      /* ✅ v8.91 — le paquet entre dans la BIBLIOTHÈQUE (par matière) : même si
+         l'élève quitte la page ou génère un autre paquet ensuite, celui-ci
+         reste retrouvable dans « Mes paquets enregistrés ». */
+      try {
+        libAdd({ subject: selSubject, subjectLabel: SUBJECT_META[selSubject]?.label || selSubject, chapterTitle: courseLabel, savedAt: Date.now(), cards: cards });
+        renderLibrary();
+      } catch (e) {}
       if (typeof payload.flashRemaining === 'number') {
         credits = payload.flashRemaining;
         /* ✅ v8.89 — le solde est PROPAGÉ en temps réel : la pastille des
@@ -905,12 +972,108 @@
     toast('Cours et solde rafraîchis', true);
   });
 
+  /* ── ✅ v8.91 — BIBLIOTHÈQUE LOCALE « Mes paquets » ──
+     Chaque paquet généré est conservé (max 60, les plus anciens sortent) :
+     l'élève choisit sa matière et retrouve TOUS ses paquets — quitter la
+     page ne perd plus rien. Tout est local : zéro lecture Firestore. */
+  function libLoad() {
+    try { const v = JSON.parse(localStorage.getItem(LIB_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function libSave(list) {
+    try { localStorage.setItem(LIB_KEY, JSON.stringify(list.slice(-60))); } catch (e) {}
+  }
+  function libAdd(deck) {
+    const list = libLoad();
+    list.push(Object.assign({ id: 'dk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, deck));
+    libSave(list);
+  }
+  function libRemove(id) {
+    libSave(libLoad().filter((d) => d.id !== id));
+  }
+  function libRelTime(ts) {
+    try {
+      const mins = Math.round((Date.now() - Number(ts || 0)) / 60000);
+      if (mins <= 0) return "à l'instant";
+      if (mins < 60) return 'il y a ' + mins + ' min';
+      const h = Math.round(mins / 60);
+      if (h < 24) return 'il y a ' + h + ' h';
+      return new Date(Number(ts)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    } catch (e) { return ''; }
+  }
+  let libSelSubject = null;
+  function renderLibrary() {
+    const subjWrap = $('libSubjects'); const deckWrap = $('libDecks'); const cnt = $('libCount');
+    if (!subjWrap || !deckWrap) return;
+    const decks = libLoad().slice().reverse(); // récents d'abord
+    const bySubject = new Map();
+    decks.forEach((d) => {
+      const k = d.subject || '_';
+      if (!bySubject.has(k)) bySubject.set(k, { label: d.subjectLabel || 'Autre', decks: [] });
+      bySubject.get(k).decks.push(d);
+    });
+    if (cnt) cnt.textContent = decks.length ? String(decks.length) : '';
+    if (!decks.length) {
+      subjWrap.innerHTML = '';
+      deckWrap.innerHTML = '<div class="lib-empty">Aucun paquet enregistré pour l\'instant — génère ton premier paquet ci-dessus : il restera ici, même si tu quittes la page.</div>';
+      return;
+    }
+    if (!libSelSubject || !bySubject.has(libSelSubject)) libSelSubject = bySubject.keys().next().value;
+    subjWrap.innerHTML = Array.from(bySubject.entries()).map(([k, v]) =>
+      `<button type="button" class="lib-chip${k === libSelSubject ? ' active' : ''}" data-lib-subject="${esc(k)}">${esc(v.label)} <span class="n">${v.decks.length}</span></button>`).join('');
+    const cur = bySubject.get(libSelSubject) || { decks: [] };
+    deckWrap.innerHTML = cur.decks.map((d) => `
+      <div class="lib-deck" data-lib-open="${esc(d.id)}" role="button" tabindex="0" aria-label="Ouvrir le paquet ${esc(d.chapterTitle || '')}">
+        <span class="lib-deck-ico"><i class="fas fa-clone"></i></span>
+        <span class="lib-deck-body">
+          <span class="lib-deck-title">${esc(d.chapterTitle || 'Paquet')}</span>
+          <span class="lib-deck-meta">${(d.cards || []).length} carte${(d.cards || []).length > 1 ? 's' : ''} · ${libRelTime(d.savedAt)}</span>
+        </span>
+        <button type="button" class="lib-del" data-lib-del="${esc(d.id)}" aria-label="Supprimer ce paquet"><i class="fas fa-trash-can"></i></button>
+      </div>`).join('');
+  }
+  function wireLibrary() {
+    const subjWrap = $('libSubjects'); const deckWrap = $('libDecks');
+    if (!subjWrap || !deckWrap) return;
+    subjWrap.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lib-subject]');
+      if (!b) return;
+      libSelSubject = b.dataset.libSubject;
+      renderLibrary();
+    });
+    deckWrap.addEventListener('click', (e) => {
+      const del = e.target.closest('[data-lib-del]');
+      if (del) {
+        e.stopPropagation();
+        if (!del.classList.contains('confirm')) {
+          del.classList.add('confirm');
+          del.innerHTML = '<i class="fas fa-check"></i>';
+          setTimeout(() => { try { del.classList.remove('confirm'); del.innerHTML = '<i class="fas fa-trash-can"></i>'; } catch (e2) {} }, 2600);
+          return;
+        }
+        libRemove(del.dataset.libDel);
+        renderLibrary();
+        toast('Paquet supprimé', true);
+        return;
+      }
+      const row = e.target.closest('[data-lib-open]');
+      if (row) window.location.href = 'flashcards-deck.html?deck=' + encodeURIComponent(row.dataset.libOpen);
+    });
+    deckWrap.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const row = e.target.closest('[data-lib-open]');
+      if (row) window.location.href = 'flashcards-deck.html?deck=' + encodeURIComponent(row.dataset.libOpen);
+    });
+  }
+  wireLibrary();
+  renderLibrary();
+
   /* ── Auth ── */
   window.ARVSkel && ARVSkel.gate('courses');
   window.ARVSkel && ARVSkel.gate('balance');
   onAuthStateChanged(auth, (user) => {
     sections = readCoursesCache();
     paintFlow();
+    renderLibrary();
     try { if (window.__arvexaBootHide) window.__arvexaBootHide(); } catch (e) {}
     if (!user) { $('creditsChipValue').textContent = '—'; window.ARVSkel && ARVSkel.settled('balance'); return; }
     loadSectionCourses(user.uid);
@@ -924,6 +1087,7 @@
   });
   document.addEventListener('arvexa:spa:navigated', () => {
     paintFlow();
+    renderLibrary();
     const u = auth.currentUser;
     if (u) loadSectionCourses(u.uid);
   });
@@ -936,7 +1100,7 @@
     toast('Cours et solde rafraîchis', true);
   };
 
-  console.log('🃏 ARVEXA — Mes Flash Cards v8.85 : flux 2 étapes (matière → chapitre) + page dédiée aux cartes');
+  console.log('🃏 ARVEXA — Mes Flash Cards v8.91 : flux 2 étapes + BIBLIOTHÈQUE par matière (paquets conservés, plus rien perdu)');
 </script>
 
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
