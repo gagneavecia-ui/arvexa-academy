@@ -702,6 +702,15 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ─── ✅ v9.4 — Codes de rechargement (cartes « crédit » ARVEXA) ───
+    // Générés par la console admin (SDK admin), consommés UNIQUEMENT par
+    // l'API serveur /api/recharger-code (transaction : un code = une fois).
+    // Le SDK web ne peut NI lire NI écrire : impossible de fabriquer un
+    // code ou de détourner celui d'un autre élève.
+    match /recharge_codes/{codeId} {
+      allow read, write: if false;
+    }
+
     // ─── Candidatures ambassadeur : création/lecture par le candidat ──
     match /ambassadorApplications/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;

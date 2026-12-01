@@ -572,6 +572,108 @@
     }
 
     /* ═══════════════════════════════════════════════════════════════
+       ✅ v9.4 — CODE DE RECHARGEMENT : bouton + modale uniforme du site
+       (même langage visuel que la modale d'abonnement : Playfair + or,
+       liseré doré, aucun backdrop-filter — règle anti ghosting v9.0).
+       ═══════════════════════════════════════════════════════════════ */
+    .balance-code-row { margin-top: 14px; }
+    .code-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 12px 16px; min-height: 46px;
+      border-radius: 13px; cursor: pointer;
+      font-family: inherit; font-size: 13.5px; font-weight: 700;
+      color: var(--accent-bright);
+      background: rgba(224,184,74,.08);
+      border: 1px solid rgba(224,184,74,.30);
+      transition: var(--transition);
+    }
+    .code-btn:hover { background: rgba(224,184,74,.15); border-color: rgba(224,184,74,.5); }
+    .code-btn:active { transform: scale(.985); }
+    .code-btn i { font-size: 14px; }
+
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,.85);
+      z-index: 300; display: none;
+      align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.show { display: flex; animation: fadeIn .25s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal {
+      background: var(--bg-card, rgba(20,20,20,.9));
+      border: 1px solid var(--card-border, rgba(184,134,11,.2));
+      border-radius: 20px;
+      padding: 28px 24px;
+      max-width: 420px; width: 100%;
+      max-height: 90vh; overflow-y: auto;
+      position: relative;
+      box-shadow: 0 20px 60px rgba(0,0,0,.6);
+      animation: slideUp .28s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 1px; border-radius: 20px 20px 0 0;
+      background: linear-gradient(90deg, transparent, rgba(224,184,74,.55), transparent);
+      z-index: 2;
+    }
+    .modal .close-btn {
+      position: absolute; top: 12px; right: 16px;
+      background: none; border: none;
+      color: var(--text-muted); font-size: 20px;
+      cursor: pointer; transition: var(--transition-fast);
+      z-index: 3;
+    }
+    .modal .close-btn:hover { color: var(--text-light); }
+    .modal .modal-title {
+      font-size: 20px; font-weight: 700;
+      font-family: 'Playfair Display', serif;
+      color: var(--text-light); margin-bottom: 4px;
+    }
+    .modal .modal-title span { color: var(--accent-bright); }
+    .modal .modal-sub { font-size: 13px; color: var(--text-dim); margin-bottom: 20px; line-height: 1.55; }
+
+    .recharge-box { background: rgba(224,184,74,.03); border: 1px solid rgba(224,184,74,.12); border-radius: 12px; padding: 16px; }
+    .recharge-box .form-group { margin-bottom: 14px; }
+    .recharge-box .form-group label {
+      display: block; font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px;
+    }
+    .recharge-input {
+      width: 100%; padding: 13px 14px;
+      background: rgba(0,0,0,.30);
+      border: 1px solid rgba(224,184,74,.22);
+      border-radius: 11px;
+      color: var(--text-light);
+      font-family: 'Courier New', monospace;
+      font-size: 17px; font-weight: 700; letter-spacing: 2.5px;
+      text-align: center; text-transform: uppercase;
+      outline: none; transition: var(--transition-fast);
+    }
+    .recharge-input:focus { border-color: rgba(224,184,74,.55); box-shadow: 0 0 0 3px rgba(224,184,74,.10); }
+    .recharge-input::placeholder { color: var(--text-muted); letter-spacing: 2.5px; }
+
+    .recharge-msg { display: none; font-size: 12.5px; line-height: 1.5; padding: 10px 12px; border-radius: 9px; margin-bottom: 12px; }
+    .recharge-msg.show { display: block; }
+    .recharge-msg.error { background: rgba(192,57,43,.10); border: 1px solid rgba(192,57,43,.30); color: var(--danger-light, #E07A5F); }
+    .recharge-msg.success { background: rgba(45,125,90,.12); border: 1px solid rgba(45,125,90,.35); color: var(--success-light, #3AB67E); }
+
+    .recharge-go {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 13px 18px; min-height: 48px;
+      border-radius: 12px; border: none; cursor: pointer;
+      font-family: inherit; font-size: 14.5px; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+      color: #0A0A0A;
+      box-shadow: 0 4px 20px rgba(184,134,11,.25);
+      transition: var(--transition);
+    }
+    .recharge-go:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(184,134,11,.35); }
+    .recharge-go:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    .recharge-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 12px; text-align: center; line-height: 1.5; }
+
+    /* ═══════════════════════════════════════════════════════════════
        ✅ v8.61a — MODE CLAIR COMPLET (demande du propriétaire : « les
        nouvelles pages ne sont pas adaptées au mode clair »). Les couleurs
        sombres codées en dur de la boutique sont redéfinies sur la palette
@@ -579,6 +681,17 @@
        Les éléments pilotés par variables s'adaptent déjà via arvexa-ui.css.
        ═══════════════════════════════════════════════════════════════ */
     html[data-theme="light"] body { background: radial-gradient(ellipse at top, #FFFFFF 0%, #F5F1E8 58%); }
+
+    /* ✅ v9.4 — mode clair : bouton code + modale de rechargement */
+    html[data-theme="light"] .code-btn { background: rgba(184,134,11,.08); border-color: rgba(184,134,11,.35); color: #5A4A10; }
+    html[data-theme="light"] .code-btn:hover { background: rgba(184,134,11,.16); }
+    html[data-theme="light"] .modal { background: rgba(255,255,255,.96); border-color: rgba(184,134,11,.30); }
+    html[data-theme="light"] .modal .modal-title { color: #1A1A1A; }
+    html[data-theme="light"] .modal .modal-sub { color: #5A5A4A; }
+    html[data-theme="light"] .recharge-box { background: rgba(184,134,11,.05); border-color: rgba(184,134,11,.25); }
+    html[data-theme="light"] .recharge-input { background: rgba(255,255,255,.85); border-color: rgba(184,134,11,.35); color: #1A1A1A; }
+    html[data-theme="light"] .recharge-msg.error { color: #8C2318; }
+    html[data-theme="light"] .recharge-msg.success { color: #1B5E20; }
 
     html[data-theme="light"] .header { background: rgba(255,255,255,.94); border-bottom: 1px solid rgba(184,134,11,.24); box-shadow: 0 4px 18px rgba(122,90,8,.08); }
 
@@ -947,6 +1060,14 @@
       </div>
       <div class="balance-extra" id="balanceExtra"></div>
       <div class="balance-expiry" id="balanceExpiry">Bienvenue : 5 requêtes offertes par outil (Résumé · Examens · Flash Cards). Les packs prennent le relais.</div>
+      <!-- ✅ v9.4 — CODE DE RECHARGEMENT : l'élève qui a payé via WhatsApp
+           reçoit de l'équipe un code (comme une carte de crédit téléphone).
+           Un bouton simple → une modale du site avec UN champ + Recharger. -->
+      <div class="balance-code-row">
+        <button class="code-btn" id="openRecharge" type="button" title="Entrer le code reçu de l'équipe ARVEXA">
+          <i class="fas fa-ticket"></i> J'ai un code de rechargement
+        </button>
+      </div>
     </div>
 
     <!-- ═══ COMMENT ÇA MARCHE (⚡ v8.72a — élément manquant de la boutique) ═══ -->
@@ -1222,6 +1343,32 @@
     Achat unique, sans engagement.
   </p>
 
+  <!-- ═══ ✅ v9.4 — MODALE DE RECHARGEMENT PAR CODE (modèle uniforme du site) ═══
+       Un seul champ + un seul bouton « Recharger ». Le code est vérifié par
+       le serveur (/api/recharger-code) : un code = une fois, la réserve
+       cible et la validité viennent du doc du code — jamais du client. -->
+  <div class="modal-overlay" id="rechargeOverlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rechargeTitle">
+      <button class="close-btn" id="rechargeClose" type="button" aria-label="Fermer">
+        <i class="fas fa-times"></i>
+      </button>
+      <div class="modal-title" id="rechargeTitle">Recharger <span>avec un code</span></div>
+      <div class="modal-sub">Entre le code que l'équipe ARVEXA t'a donné après ton paiement — comme une carte de crédit téléphone.</div>
+      <div class="recharge-box">
+        <div class="form-group">
+          <label for="rechargeInput">Code de rechargement</label>
+          <input type="text" id="rechargeInput" class="recharge-input" placeholder="ARV-XXXX-XXXX"
+                 autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" inputmode="text">
+        </div>
+        <div class="recharge-msg" id="rechargeMsg"></div>
+        <button class="recharge-go" id="rechargeGo" type="button">
+          <i class="fas fa-bolt"></i> Recharger
+        </button>
+        <div class="recharge-hint">Un code ne s'utilise qu'une seule fois. Il crédite ta réserve immédiatement.</div>
+      </div>
+    </div>
+  </div>
+
 <script type="importmap">
 {
   "imports": {
@@ -1237,7 +1384,7 @@
     getAuth, onAuthStateChanged
   } from "firebase/auth";
   import {
-    collection, doc, getDoc, getDocs, getFirestore
+    collection, doc, getDoc, getDocs, getFirestore, updateDoc, addDoc, serverTimestamp
   } from "firebase/firestore";
 
   const firebaseConfig = {
@@ -1439,13 +1586,108 @@
   // Liens manuels WhatsApp des abonnements (mis à jour avec l'email dès la connexion)
   const manualMonthly = document.getElementById('manualMonthly');
   const manualAnnual = document.getElementById('manualAnnual');
+
+  /* ═══ ✅ v9.4 — PACKS : « Manuel » = DEMANDE ENREGISTRÉE + WHATSAPP DIRECT ═══
+     Principe du propriétaire (même chaîne que l'abonnement manuel) :
+     « dès que tu appuies sur Manuel ça enregistre la demande et ça te
+     dirige directement sur mon WhatsApp avec le message prérempli —
+     SANS formulaire, sans rien te demander de plus. »
+     → la demande vit dans users/{uid}.manualPackRequest + une notification
+       admin (la console la liste, l'active dès le paiement) ;
+     → puis WhatsApp s'ouvre EXACTEMENT comme avant (message prérempli). */
+  let packRequestInFlight = false;
+
+  function showBanner(text) {
+    const b = $('bannerSuccess');
+    const t = $('bannerSuccessText');
+    if (!b || !t) return;
+    t.textContent = text;
+    b.classList.add('show');
+    clearTimeout(showBanner._timer);
+    showBanner._timer = setTimeout(() => b.classList.remove('show'), 6000);
+  }
+
+  function manualWhatsAppForCard(card) {
+    return manualWhatsApp(card.dataset.title || 'Pack', card.dataset.price || '');
+  }
+
+  /* 1) Enregistre la demande du pack (best-effort, en arrière-plan) :
+     users/{uid}.manualPackRequest + notification console admin. */
+  async function recordPackRequest(user, card) {
+    const packId = card.dataset.pack || '';
+    const title = card.dataset.title || 'Pack';
+    const price = Number(card.dataset.price) || 0;
+    const requestId = 'ARV-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        manualPackRequest: {
+          packId,
+          title,
+          price,
+          requestId,
+          status: 'pending',
+          email: user.email || '',
+          updatedAt: new Date().toISOString()
+        }
+      });
+    } catch (e) {
+      /* Le réseau peut trembler : WhatsApp s'ouvre quand même — la
+         demande reste traçable via le message prérempli. */
+      console.warn('Enregistrement demande pack :', e.message);
+      return;
+    }
+    try {
+      await addDoc(collection(db, 'admin_notifications'), {
+        kind: 'pack_request',
+        title: '🛒 Nouvelle demande de pack',
+        message: `${title} · ${price.toLocaleString('fr-FR')} FCFA — ${user.email || user.uid}`,
+        userUid: user.uid,
+        userEmail: user.email || '',
+        userName: user.displayName || user.email || '',
+        packId,
+        packTitle: title,
+        price,
+        requestId,
+        type: 'warning',
+        read: false,
+        createdAt: serverTimestamp()
+      });
+    } catch (e) { console.warn('Notification admin :', e.message); }
+    showBanner('Demande enregistrée ✓ — termine ta demande sur WhatsApp.');
+  }
+
+  /* 2) Le tap sur « Manuel » : WhatsApp s'ouvre DIRECTEMENT (ancre
+     native target=_blank — jamais bloquée, l'onglet courant reste vivant)
+     pendant que la demande s'enregistre en arrière-plan. */
+  function wirePackManual(a) {
+    const card = a.closest('.pack-card');
+    if (!card) return;
+    a.addEventListener('click', (e) => {
+      const user = auth.currentUser;
+      if (!user) {
+        /* Pas connecté : on demande la connexion (comme pour l'Auto). */
+        e.preventDefault();
+        try { sessionStorage.setItem('redirectAfterLogin', 'marketplace.html'); } catch (err) {}
+        window.location.href = 'login.html';
+        return;
+      }
+      recordPackRequest(user, card);
+    });
+  }
+
   function refreshManualLinks() {
     if (manualMonthly) manualMonthly.href = manualWhatsApp('Abonnement Premium Mensuel', '3 000');
     if (manualAnnual) manualAnnual.href = manualWhatsApp('Abonnement Premium Annuel', '18 000');
-    /* ✅ v8.77a — liens manuels des 9 packs (titre + prix relus sur la carte) */
+    /* ✅ v8.77a — liens manuels des 9 packs (titre + prix relus sur la carte)
+       ✅ v9.4 — un tap ENREGISTRE la demande PUIS WhatsApp s'ouvre
+       directement avec le message prérempli (sans formulaire). */
     document.querySelectorAll('.pack-card.row[data-pack] .pk-manual').forEach((a) => {
       const card = a.closest('.pack-card');
-      if (card) a.href = manualWhatsApp(card.dataset.title || 'Pack', card.dataset.price || '');
+      if (card) a.href = manualWhatsAppForCard(card);
+      if (a.dataset.wired !== '1') {
+        a.dataset.wired = '1';
+        wirePackManual(a);
+      }
     });
   }
   refreshManualLinks();
@@ -1585,6 +1827,130 @@
     if (window.ARVEXA_REFRESH && window.ARVEXA_REFRESH.run) { window.ARVEXA_REFRESH.run(); return; }
     if (window.__arvexaRefresh) window.__arvexaRefresh();
   });
+
+  /* ═══ ✅ v9.4 — MODALE DE RECHARGEMENT PAR CODE ═══
+     « Comme lorsque tu achètes du crédit : on te donne une carte qui
+     contient un code, dès que tu saisis le code tu valides directement
+     la somme que tu as achetée et tu es crédité. »
+     Un seul champ + un seul bouton « Recharger ». Le serveur vérifie le
+     code (transaction Firestore : un code = une fois) et crédite la
+     réserve cible du pack — jamais depuis le client. */
+  const rechargeOverlay = $('rechargeOverlay');
+  const rechargeInput = $('rechargeInput');
+  const rechargeMsg = $('rechargeMsg');
+  const rechargeGo = $('rechargeGo');
+  let rechargeBusy = false;
+
+  const RECHARGE_ERRORS = {
+    code_vide: 'Entre le code à 11 caractères reçu de l\'équipe.',
+    code_invalide: 'Ce code n\'existe pas. Vérifie les caractères (pas de 0/O ni 1/I) et réessaie.',
+    code_deja_utilise: 'Ce code a déjà été utilisé — chaque code ne sert qu\'une fois.',
+    session_invalide: 'Session expirée — reconnecte-toi puis réessaie.',
+    non_connecte: 'Connecte-toi pour recharger ton solde.',
+    rate_limited: 'Trop d\'essais — attends quelques secondes et réessaie.',
+    server_error: 'Serveur momentanément indisponible — réessaie dans un instant.',
+    method_not_allowed: 'Erreur de configuration — réessaie plus tard.'
+  };
+
+  function rechargeShowMsg(kind, text) {
+    if (!rechargeMsg) return;
+    rechargeMsg.className = 'recharge-msg show ' + kind;
+    rechargeMsg.textContent = text;
+  }
+  function rechargeClearMsg() {
+    if (!rechargeMsg) return;
+    rechargeMsg.className = 'recharge-msg';
+    rechargeMsg.textContent = '';
+  }
+
+  function openRechargeModal() {
+    if (!auth.currentUser) {
+      try { sessionStorage.setItem('redirectAfterLogin', 'marketplace.html'); } catch (e) {}
+      window.location.href = 'login.html';
+      return;
+    }
+    rechargeClearMsg();
+    if (rechargeInput) rechargeInput.value = '';
+    if (rechargeOverlay) {
+      rechargeOverlay.classList.add('show');
+      rechargeOverlay.setAttribute('aria-hidden', 'false');
+      setTimeout(() => { if (rechargeInput) rechargeInput.focus(); }, 120);
+    }
+  }
+  function closeRechargeModal() {
+    if (rechargeOverlay) {
+      rechargeOverlay.classList.remove('show');
+      rechargeOverlay.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  async function submitRecharge() {
+    if (rechargeBusy) return;
+    const user = auth.currentUser;
+    if (!user) { openRechargeModal(); return; }
+    const raw = rechargeInput ? rechargeInput.value : '';
+    const normalized = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!normalized) {
+      rechargeShowMsg('error', RECHARGE_ERRORS.code_vide);
+      if (rechargeInput) rechargeInput.focus();
+      return;
+    }
+    rechargeBusy = true;
+    if (rechargeGo) {
+      rechargeGo.disabled = true;
+      rechargeGo.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Vérification…';
+    }
+    rechargeClearMsg();
+    try {
+      const idToken = await user.getIdToken(true);
+      const res = await fetch('/api/recharger-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+        body: JSON.stringify({ code: normalized })
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && data.ok) {
+        const added = data.added || {};
+        const total = data.balance ? data.balance.total : null;
+        rechargeShowMsg('success', `✓ Rechargé ! +${added.credits} requête${added.credits > 1 ? 's' : ''}${total != null ? ` — solde : ${total}` : ''}`);
+        /* Le solde temps réel se propage à tout le site (pastilles résumé,
+           épreuves, flash cards) sans rafraîchissement : miroir dans le
+           cache utilisateur partagé + graine du module crédits s'il est là. */
+        try {
+          const pageFieldByPage = { resume: 'aiCreditsResume', exam: 'aiCreditsExam', flash: 'aiCreditsFlash', chat: 'aiCreditsChat', global: 'aiCredits' };
+          const target = pageFieldByPage[added.creditPage] || 'aiCredits';
+          let cached = {};
+          try { cached = JSON.parse(localStorage.getItem('arvexa_user_data') || '{}') || {}; } catch (e) {}
+          cached[target] = (Number(cached[target]) || 0) + (Number(added.credits) || 0);
+          if (data.balance && data.balance.expiryMs) cached.creditsExpiry = { seconds: Math.floor(data.balance.expiryMs / 1000) };
+          cached._cachedAt = Date.now();
+          try { localStorage.setItem('arvexa_user_data', JSON.stringify(cached)); } catch (e) {}
+          if (window.ARVEXA_CREDITS && window.ARVEXA_CREDITS.seed) window.ARVEXA_CREDITS.seed(cached);
+        } catch (e) { /* best-effort */ }
+        refreshBalance();
+        refreshLibrary();
+        setTimeout(closeRechargeModal, 1800);
+      } else {
+        const errCode = data && data.error ? data.error : 'server_error';
+        rechargeShowMsg('error', RECHARGE_ERRORS[errCode] || RECHARGE_ERRORS.server_error);
+      }
+    } catch (e) {
+      rechargeShowMsg('error', RECHARGE_ERRORS.server_error);
+    } finally {
+      rechargeBusy = false;
+      if (rechargeGo) {
+        rechargeGo.disabled = false;
+        rechargeGo.innerHTML = '<i class="fas fa-bolt"></i> Recharger';
+      }
+    }
+  }
+
+  if ($('openRecharge')) $('openRecharge').addEventListener('click', openRechargeModal);
+  if ($('rechargeClose')) $('rechargeClose').addEventListener('click', closeRechargeModal);
+  if (rechargeGo) rechargeGo.addEventListener('click', submitRecharge);
+  if (rechargeInput) rechargeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitRecharge(); } });
+  if (rechargeInput) rechargeInput.addEventListener('input', () => { rechargeClearMsg(); });
+  if (rechargeOverlay) rechargeOverlay.addEventListener('click', (e) => { if (e.target === rechargeOverlay) closeRechargeModal(); });
 </script>
 <script src="register-sw.js" defer></script>
 <script src="install-banner.js" defer></script>
