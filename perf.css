@@ -14,8 +14,8 @@ body:has(#greetingText) .notif-card,
 body:has(#greetingText) .subject-chip,
 body:has(#greetingText) .next-card,
 body:has(#greetingText) .tip-card {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 body:has(#greetingText) .glow,
@@ -32,8 +32,8 @@ body:has(#greetingText) .glow-3 {
 body:has(#generateBtn) .panel,
 body:has(#generateBtn) .notion-card,
 body:has(#generateBtn) .global-block {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 body:has(#generateBtn) .glow,
@@ -51,8 +51,8 @@ body:has(#userFullName) .profile-card,
 body:has(#userFullName) .stat-item,
 body:has(#userFullName) .badge-item,
 body:has(#userFullName) .info-row {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 body:has(#userFullName) .glow,
@@ -73,8 +73,8 @@ body:has(#userFullName) .glow-3 {
 body:has(#subjectHero) .chapter-card,
 body:has(#subjectHero) .chapter-info,
 body:has(#subjectHero) .progress-wrap {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 /* ⚠️ On NE TOUCHE PAS à .subject-hero (contient un ::after décoratif) */
@@ -95,8 +95,8 @@ body:has(#subjectHero) .glow-3 {
 body:has(#cardsView) .chapter-info,
 body:has(#cardsView) .chapter-progress,
 body:has(#cardsView) .part-card {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 body:has(#cardsView) .glow,
@@ -116,8 +116,8 @@ body:has(#generateButton) .quiz-question,
 body:has(#generateButton) .quiz-option,
 body:has(#generateButton) .metric,
 body:has(#generateButton) .exercise-card {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 body:has(#generateButton) .glow,
@@ -137,8 +137,8 @@ body:has(#subscribeBtn) .benefits-grid .item,
 body:has(#subscribeBtn) .premium-info-card,
 body:has(#subscribeBtn) .premium-benefits,
 body:has(#subscribeBtn) .pending-info-card {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 body:has(#subscribeBtn) .glow,
@@ -155,8 +155,8 @@ body:has(#subscribeBtn) .glow-3 {
 body:has(#notifList) .notif-card,
 body:has(#notifList) .skeleton-card,
 body:has(#notifList) .empty-state {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 body:has(#notifList) .glow,
@@ -176,8 +176,8 @@ body:has(#tabs) .f-card,
 body:has(#tabs) .modal,
 body:has(#tabs) .modal-formula-box,
 body:has(#tabs) .search-input {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 body:has(#tabs) .glow,
@@ -194,8 +194,8 @@ body:has(#examsContainer) .exam-item,
 body:has(#examsContainer) .panel,
 body:has(#examsContainer) .summary-card,
 body:has(#examsContainer) .custom-select-trigger {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 body:has(#examsContainer) .glow,
@@ -213,8 +213,8 @@ body:has(#view-notebooks) .subject-card,
 body:has(#view-notebooks) .list-item,
 body:has(#view-notebooks) .list-item-icon,
 body:has(#view-notebooks) .streak-card {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -223,8 +223,8 @@ body:has(#view-notebooks) .streak-card {
 body:has(#pilotGrid) .stat-card,
 body:has(#pilotGrid) .conseil-block,
 body:has(#pilotGrid) .action-item {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 body:has(#pilotGrid) .glow,
@@ -248,8 +248,8 @@ body:has(#loadPlanButton) .metric-card,
 body:has(#loadPlanButton) .encouragement-card,
 body:has(#loadPlanButton) .action-link,
 body:has(#loadPlanButton) .alert-item {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -257,13 +257,13 @@ body:has(#loadPlanButton) .alert-item {
    ⚠️ ATTENTION : grille CSS complexe, on touche UNIQUEMENT le détail
    ═══════════════════════════════════════════════════════════════ */
 body:has(#ptable) .detail-panel {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 body:has(#ptable) .detail-overlay {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -279,8 +279,8 @@ body:has(#contentWrapper) .block,
 body:has(#contentWrapper) .formula-block,
 body:has(#contentWrapper) .qa-item,
 body:has(#contentWrapper) .qcm-item {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 /* Glows réduits (ils sont fixés derrière, pas dans le scroll) */
@@ -298,8 +298,8 @@ body:has(#contentWrapper) .glow-2 {
    ═══════════════════════════════════════════════════════════════ */
 body:has(.tool-card.featured.premium) .tool-card,
 body:has(.tool-card.featured.premium) .section-head {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  
+  
 }
 
 body:has(.tool-card.featured.premium) .glow,

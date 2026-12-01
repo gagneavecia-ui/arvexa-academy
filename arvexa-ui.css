@@ -444,7 +444,7 @@ dialog, dialog * {
   justify-content: space-between; gap: 12px; min-height: 60px;
   padding: calc(10px + var(--safe-top, 0px)) 16px 10px;
   background: rgba(var(--rgb-veil), 0.92);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+   
   border-bottom: 1px solid rgba(224, 184, 74, 0.10);
 }
 :where(header.header)::after {

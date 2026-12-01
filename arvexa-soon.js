@@ -22,7 +22,7 @@
     + 'border:1px solid rgba(224,184,74,0.35);box-shadow:0 12px 34px rgba(0,0,0,0.45);'
     + 'color:#F5F0E8;font-family:Inter,system-ui,sans-serif;font-size:13.5px;font-weight:600;'
     + 'letter-spacing:0.01em;opacity:0;pointer-events:none;'
-    + 'transition:opacity .22s ease,transform .22s ease;backdrop-filter:blur(10px);}'
+    + 'transition:opacity .22s ease,transform .22s ease;}'
     + '.arvx-soon-toast.show{opacity:1;transform:translate(-50%,0);}'
     + '.arvx-soon-toast .ico{font-size:16px;line-height:1;}'
     + '.arvx-soon-toast .txt{overflow-wrap:anywhere;}'

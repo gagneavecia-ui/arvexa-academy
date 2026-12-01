@@ -129,7 +129,7 @@
 
       padding:calc(10px + var(--safe-top)) 16px 10px;background:rgba(var(--rgb-veil), .92);
 
-      backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+      
 
       border-bottom:1px solid rgba(184,134,11,.06);gap:12px;min-height:56px}
 
@@ -188,7 +188,7 @@
 
     .search-input{width:100%;padding:11px 14px 11px 38px;border-radius:12px;border:1px solid var(--card-border);
 
-      background:var(--bg-card);backdrop-filter:blur(10px);color:var(--text-light);font-size:13px;
+      background:var(--bg-card);color:var(--text-light);font-size:13px;
 
       font-family:var(--font-body);outline:none;transition:var(--transition)}
 
@@ -244,7 +244,7 @@
 
     /* FORMULA CARD */
 
-    .f-card{background:var(--bg-card);backdrop-filter:blur(10px);border:1px solid var(--card-border);
+    .f-card{background:var(--bg-card);border:1px solid var(--card-border);
 
       border-radius:16px;padding:14px 16px;position:relative;overflow:hidden;transition:var(--transition);
 
@@ -388,9 +388,9 @@
 
     /* MODAL */
 
-    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(12px);
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);
 
-      -webkit-backdrop-filter:blur(12px);z-index:1000;display:flex;align-items:flex-end;justify-content:center;
+      z-index:1000;display:flex;align-items:flex-end;justify-content:center;
 
       padding:0;opacity:0;visibility:hidden;transition:all .3s cubic-bezier(.25,1,.5,1)}
 
@@ -594,7 +594,7 @@
 
     .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);
 
-      padding:12px 20px;border-radius:12px;background:var(--bg-card);backdrop-filter:blur(16px);
+      padding:12px 20px;border-radius:12px;background:var(--bg-card);
 
       border:1px solid var(--card-border);color:var(--text-light);font-size:13px;z-index:3000;
 

@@ -52,7 +52,7 @@
     'background:rgba(0,0,0,.6);z-index:99;opacity:0;transition:opacity .3s ease;}',
     '#arvxSidebarOverlay.active{display:block;opacity:1;}',
     '#arvxSidebar{position:fixed;top:0;left:-280px;width:280px;height:100vh;',
-    'background:rgba(var(--rgb-veil),0.97);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);',
+    'background:rgba(var(--rgb-veil),0.97);',
     'border-right:1px solid rgba(224,184,74,.06);',
     'padding:calc(24px + var(--safe-top,0px)) 16px calc(24px + var(--safe-bottom,0px));',
     'display:flex;flex-direction:column;z-index:100;overflow-y:auto;',

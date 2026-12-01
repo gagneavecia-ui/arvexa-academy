@@ -64,7 +64,7 @@
 
     /* HEADER */
     .header{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
-      padding:10px 16px;background:rgba(var(--rgb-veil), .92);backdrop-filter:blur(12px);
+      padding:10px 16px;background:rgba(var(--rgb-veil), .92);
       border-bottom:1px solid rgba(184,134,11,.06);gap:12px;min-height:56px}
     .header-left{display:flex;align-items:center;gap:12px}
     /* ✅ v8.62a — barre du haut unifiée : bouton menu ☰ */
@@ -93,12 +93,12 @@
     .search-wrap{flex:1;position:relative}
     .search-wrap i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:13px;pointer-events:none}
     .search-input{width:100%;padding:10px 12px 10px 36px;border-radius:12px;border:1px solid rgba(var(--rgb-soft), .06);
-      background:var(--bg-card);backdrop-filter:blur(10px);color:var(--text-light);font-size:13px;
+      background:var(--bg-card);color:var(--text-light);font-size:13px;
       font-family:'Inter',sans-serif;outline:none;transition:var(--transition)}
     .search-input::placeholder{color:var(--text-muted)}
     .search-input:focus{border-color:rgba(184,134,11,.2)}
     .exam-toggle{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;
-      border:1px solid rgba(var(--rgb-soft), .06);background:var(--bg-card);backdrop-filter:blur(10px);
+      border:1px solid rgba(var(--rgb-soft), .06);background:var(--bg-card);
       color:var(--text-dim);font-size:12px;font-weight:600;cursor:pointer;transition:var(--transition);
       /* ✅ v8.22 — nowrap retiré : revient à la ligne si le libellé est long */
       white-space:normal;font-family:'Inter',sans-serif;max-width:100%}
@@ -170,7 +170,7 @@
        ============================================================ */
     .detail-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;opacity:0;
       pointer-events:none;transition:opacity .3s ease;
-      backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+      }
     .detail-overlay.open{opacity:1;pointer-events:auto}
 
     .detail-panel{position:fixed;bottom:0;left:0;right:0;z-index:101;

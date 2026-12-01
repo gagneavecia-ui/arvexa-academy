@@ -60,7 +60,7 @@ service cloud.firestore {
       // legacy terminale_d), exam (bepc/bac/''), customClass (texte libre)
       // et série (A/C/D) bornés QUAND PRÉSENTS : register.html les écrit
       // toujours à l'inscription, mais les créations minimales legacy
-      // (arvexa-country.js persistCountry, whatsapp.html si profil absent)
+      // (sélection persistée par la page, whatsapp.html si profil absent)
       // restent valides. 'terminale_d' est conservé pour la compatibilité
       // des comptes v ≤ 8.30 (login.html).
       allow create: if isOwner(userId)

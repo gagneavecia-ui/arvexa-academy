@@ -13,12 +13,6 @@ Ce dossier est la livraison finale destinée à Vercel/Firebase. Il contient une
 - Planificateur Premium via `planificateur.html` et `/api/planner`.
 - Règles Firestore et Storage incluses.
 
-## Fichiers de référence
-
-- `AUTH-FLOW.md` : parcours Auth et états de session.
-- `SECURITY-AUDIT.md` : risques et corrections.
-- `CORRECTIONS.md` : liste des modifications.
-- `DEPLOYMENT.md` : configuration Vercel/Firebase et tests production.
 
 ## Sécurité
 

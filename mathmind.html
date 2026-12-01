@@ -129,9 +129,9 @@
        ============================================================ */
     .sidebar-overlay{
       display:none;position:fixed;inset:0;z-index:98;
-      background:rgba(0,0,0,.68);opacity:0;visibility:hidden;
+      background:rgba(0, 0, 0, 0.97);opacity:0;visibility:hidden;
       transition:opacity .3s ease,visibility .3s ease;
-      -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+      
     }
     .sidebar-overlay.active{display:block;opacity:1;visibility:visible}
     .sidebar{
@@ -140,7 +140,7 @@
       padding:calc(22px + var(--safe-top)) 14px calc(18px + var(--safe-bottom));
       overflow-y:auto;
       background:rgba(var(--rgb-veil), .985);
-      -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+      
       border-right:1px solid rgba(184,134,11,.09);
       transition:left .32s cubic-bezier(.25,1,.5,1);
     }
@@ -229,7 +229,7 @@
       min-height:var(--header-height);
       padding:calc(9px + var(--safe-top)) 16px 9px;
       background:rgba(var(--rgb-veil), .91);
-      -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+      
       border-bottom:1px solid rgba(184,134,11,.075);
     }
     .header-left{display:flex;align-items:center;gap:11px;min-width:0}
@@ -281,7 +281,7 @@
     @keyframes viewIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
     .card{
       background:var(--bg-card);
-      -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+      
       border:1px solid var(--card-border);border-radius:var(--radius);
       padding:18px;
       transition:var(--transition);
@@ -460,7 +460,7 @@
       min-height:235px;overflow:hidden;padding:15px;scroll-margin-top:90px;
       border:1px solid var(--card-border);border-radius:16px;
       background:var(--bg-card);
-      -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+      
       transition:var(--transition);
     }
     .chapter-card::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,var(--accent),transparent 78%);opacity:.8}
@@ -565,7 +565,7 @@
     .library-card{
       position:relative;overflow:hidden;padding:15px;
       border:1px solid var(--card-border);border-radius:16px;background:var(--bg-card);
-      -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+      
       transition:var(--transition);
     }
     .library-card:hover{border-color:var(--card-border-hover)}
@@ -863,7 +863,7 @@
     .modal-overlay{
       position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
       padding:18px;background:rgba(0,0,0,.84);
-      -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+      
       animation:fadeIn .25s ease both;
     }
     @keyframes fadeIn{from{opacity:0}to{opacity:1}}
@@ -918,7 +918,7 @@
     /* ============================================================
        FOOTER / BOTTOM NAV
        ============================================================ */
-    .footer{margin-top:auto;padding:17px 16px 13px;border-top:1px solid rgba(184,134,11,.065);background:rgba(var(--rgb-veil), .5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+    .footer{margin-top:auto;padding:17px 16px 13px;border-top:1px solid rgba(184,134,11,.065);background:rgba(var(--rgb-veil), .5);}
     .footer-content{max-width:980px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
     .footer-logo{font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:1px;color:var(--text-light)}
     .footer-logo span{color:var(--accent-bright);font-style:italic}
@@ -973,7 +973,7 @@
         display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;
         padding:7px 6px calc(7px + var(--safe-bottom));
         background:rgba(var(--rgb-veil), .96);
-        -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+        
         border-top:1px solid rgba(184,134,11,.1);
         transition:transform .3s cubic-bezier(.25,1,.5,1);
       }
