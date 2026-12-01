@@ -13,8 +13,11 @@
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { notifyTelegramBestEffort, escapeMarkdown } from './_telegram.mjs';
 
-// ⚡ COMMISSION PARRAINAGE : 10 % du montant payé crédité à l'ambassadeur
+// ⚡ COMMISSION PARRAINAGE (modèle de la vidéo programme ambassadeur) :
+// 10 % du montant payé sur le PREMIER abonnement du filleul,
+// 20 % dès les RENOUVELLEMENTS (2ᵉ paiement et suivants).
 const REFERRAL_COMMISSION_RATE = 0.10;
+const REFERRAL_COMMISSION_RENEWAL = 0.20;
 
 /**
  * Active un paiement confirmé :
@@ -127,6 +130,9 @@ export async function activateCheckout(db, pendingRef, pending, paidAmount, meta
   }
 
   // ⚡ CONVERSION PARRAINAGE : créditer la commission de l'ambassadeur
+  // ✅ v9.5 — modèle de la vidéo : 10 % sur le PREMIER abonnement du
+  // filleul, 20 % sur les RENOUVELLEMENTS (le doc referrals/{uid} garde
+  // l'historique — status « converted » = déjà converti une fois).
   try {
     const freshSnap = await userRef.get();
     const referredBy = freshSnap.data()?.referredBy;
@@ -135,25 +141,32 @@ export async function activateCheckout(db, pendingRef, pending, paidAmount, meta
         .where('code', '==', referredBy).limit(1).get();
       if (!ambSnap.empty) {
         const ambDoc = ambSnap.docs[0];
-        const commission = Math.round(paidAmount * REFERRAL_COMMISSION_RATE);
-        const batchRef = db.batch();
         const referralRef = db.collection('referrals').doc(pending.uid);
         const referralSnap = await referralRef.get();
+        const alreadyConverted = referralSnap.exists && referralSnap.data()?.status === 'converted';
+        const rate = alreadyConverted ? REFERRAL_COMMISSION_RENEWAL : REFERRAL_COMMISSION_RATE;
+        const commission = Math.round(paidAmount * rate);
+        const batchRef = db.batch();
         if (referralSnap.exists) {
           batchRef.update(referralRef, {
             status: 'converted',
             convertedAt: FieldValue.serverTimestamp(),
-            amountPaid: paidAmount
+            amountPaid: paidAmount,
+            amountPaidTotal: FieldValue.increment(paidAmount),
+            commissionEarned: FieldValue.increment(commission),
+            payments: FieldValue.increment(1),
+            commissionRate: rate
           });
         }
         batchRef.update(ambDoc.ref, {
-          'stats.converted': FieldValue.increment(1),
+          'stats.converted': alreadyConverted ? FieldValue.increment(0) : FieldValue.increment(1),
           earnings: FieldValue.increment(commission),
           totalEarned: FieldValue.increment(commission),
           updatedAt: FieldValue.serverTimestamp()
         });
         await batchRef.commit();
-        console.log('👑 Conversion parrainage :', pending.uid, '→', referredBy, `(+${commission} F)`);
+        console.log('👑 Conversion parrainage :', pending.uid, '→', referredBy,
+          `(${alreadyConverted ? 'renouvellement 20 %' : 'premier 10 %'}) +${commission} F`);
       }
     }
   } catch (refError) {

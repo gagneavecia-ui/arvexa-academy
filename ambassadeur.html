@@ -421,27 +421,162 @@
     .level-row .req { color: var(--text-dim); font-size: 11.5px; }
 
     /* ===== v8.57a — CTA de fin de dashboard (Gérer ma promo / Marketplace) ===== */
+    /* ═══ ✅ v9.5 — CTA MARKETPLACE AGRANDI ET CONFORTABLE (même style que
+       le market-cta de la page abonnement : carte dorée, reflet balayant,
+       icône XXL, chevron animé) ═══ */
     .amb-cta {
-      display: flex; align-items: center; gap: 13px; text-decoration: none;
-      padding: 16px 16px; border-radius: 18px; margin-top: 14px;
-      background: linear-gradient(150deg, rgba(224,184,74,.12), rgba(20,20,20,.85));
-      border: 1px solid rgba(224,184,74,.32);
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; gap: 15px; text-decoration: none;
+      padding: 20px 18px; border-radius: 20px; margin-top: 16px;
+      background: linear-gradient(135deg, rgba(224,184,74,.20), rgba(184,134,11,.10) 42%, rgba(20,20,20,.92));
+      border: 1px solid rgba(224,184,74,.45);
+      box-shadow: 0 12px 34px rgba(184,134,11,.16), inset 0 1px 0 rgba(224,184,74,.25);
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    .amb-cta::before {
+      content: ''; position: absolute; top: 0; bottom: 0; left: -70%; width: 46%;
+      background: linear-gradient(105deg, transparent, rgba(224,184,74,.13), transparent);
+      transform: skewX(-18deg); animation: ambSheen 5.6s ease-in-out infinite; pointer-events: none;
+    }
+    @keyframes ambSheen { 0%, 55% { left: -70%; } 85%, 100% { left: 130%; } }
+    @media (prefers-reduced-motion: reduce) { .amb-cta::before { animation: none; } }
+    .amb-cta:hover, .amb-cta:focus-visible {
+      border-color: rgba(224,184,74,.7); transform: translateY(-2px);
+      box-shadow: 0 16px 42px rgba(184,134,11,.24);
     }
 
-    .amb-cta .crown { width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center; font-size: 17px;
-      background: linear-gradient(135deg, var(--accent-bright), var(--accent)); color: var(--bg-dark); }
+    .amb-cta .crown { width: 52px; height: 52px; border-radius: 16px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 21px;
+      background: linear-gradient(135deg, var(--accent-bright), var(--accent)); color: var(--bg-dark);
+      box-shadow: 0 8px 20px rgba(224,184,74,.32); }
 
     .amb-cta-body { flex: 1; min-width: 0; }
 
-    .amb-cta-body h3 { font-size: 14.5px; font-weight: 800; color: var(--text-light); }
+    .amb-cta-body h3 { font-size: 16px; font-weight: 800; color: var(--text-light); }
 
-    .amb-cta-body p { font-size: 11.5px; color: var(--text-dim); margin-top: 3px; line-height: 1.45; }
+    .amb-cta-body p { font-size: 12.5px; color: var(--text-dim); margin-top: 4px; line-height: 1.5; }
 
-    .amb-cta .arrow { color: var(--accent-bright); font-size: 13px; flex-shrink: 0; }
+    .amb-cta .arrow { color: var(--accent-bright); font-size: 16px; flex-shrink: 0; transition: transform .18s ease; }
+    .amb-cta:hover .arrow, .amb-cta:focus-visible .arrow { transform: translateX(4px); }
+
+    html[data-theme="light"] .amb-cta {
+      background: linear-gradient(135deg, rgba(184,134,11,.15), rgba(255,255,255,.94) 45%);
+      border: 1px solid rgba(184,134,11,.35);
+      box-shadow: 0 10px 30px rgba(122,90,8,.12);
+    }
 
     /* ===== ✅ v8.58a — GÉRER MA PROMO (section inline du dashboard, ex-ma-promo.html) ===== */
     .promo-section { margin-top: 26px; }
+
+    /* ═══ ✅ v9.5 — PROCESSUS VIDÉO : mandat, solde/retrait, gains par mois,
+       formation + attestation, responsable ARVEXA ═══ */
+    .mandat {
+      display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px;
+      margin-bottom: 10px; padding: 6px 12px; border-radius: 999px;
+      background: rgba(224,184,74,.12); border: 1px solid rgba(224,184,74,.35);
+      color: var(--accent-bright); font-size: 11.5px; font-weight: 700;
+    }
+    .mandat span { color: var(--text-dim); font-weight: 500; }
+
+    .solde-row {
+      display: flex; align-items: center; gap: 12px;
+      margin-top: 14px; padding: 14px 16px; border-radius: 16px;
+      background: rgba(224,184,74,.10); border: 1px solid rgba(224,184,74,.30);
+    }
+    .solde-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .solde-lbl { font-size: 11px; font-weight: 700; color: var(--accent-bright); letter-spacing: .3px; text-transform: uppercase; }
+    .solde-info > b { font-size: 20px; color: var(--text-light); font-family: 'Playfair Display', serif; }
+    .solde-sub { font-size: 11px; color: var(--text-dim); }
+    .withdraw-btn {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px;
+      padding: 11px 18px; border-radius: 13px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, #25D366, #128C7E); color: #fff;
+      font-size: 13px; font-weight: 800; text-decoration: none;
+      box-shadow: 0 6px 16px rgba(37,211,102,.28);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .withdraw-btn:hover, .withdraw-btn:focus-visible { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(37,211,102,.36); }
+    .withdraw-btn.disabled { background: rgba(255,255,255,.06); color: var(--text-dim); box-shadow: none; cursor: not-allowed; }
+
+    .gains-months {
+      margin-top: 14px; padding: 16px 18px 12px; border-radius: 18px;
+      background: var(--bg-card); border: 1px solid var(--border);
+    }
+    .gains-months h3 { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-light); margin: 0 0 12px; }
+    .gains-months h3 i { color: var(--accent-bright); }
+    .gains-months h3 span { color: var(--text-dim); font-size: 11px; font-weight: 500; }
+    .gm-bars { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; height: 120px; }
+    .gm-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+    .gm-val { font-size: 9.5px; color: var(--accent-bright); font-weight: 700; white-space: nowrap; }
+    .gm-bar {
+      width: 100%; max-width: 34px; border-radius: 8px 8px 3px 3px;
+      background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+      box-shadow: 0 3px 10px rgba(224,184,74,.25);
+    }
+    .gm-lbl { font-size: 10px; color: var(--text-dim); text-transform: capitalize; }
+
+    .formation-card {
+      margin-top: 14px; padding: 18px 16px; border-radius: 18px;
+      background: var(--bg-card); border: 1px solid var(--border);
+    }
+    .formation-card h3 { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-light); margin: 0 0 12px; }
+    .formation-card h3 i { color: var(--accent-bright); }
+    .fm-item {
+      display: flex; align-items: flex-start; gap: 11px; width: 100%; text-align: left;
+      padding: 11px 12px; margin-bottom: 8px; border-radius: 13px; cursor: pointer;
+      background: rgba(255,255,255,.03); border: 1px solid var(--border-soft);
+      transition: border-color .15s ease, background .15s ease;
+    }
+    .fm-item:hover, .fm-item:focus-visible { border-color: rgba(224,184,74,.45); }
+    .fm-check { flex-shrink: 0; font-size: 17px; color: var(--text-dim); margin-top: 1px; }
+    .fm-item.done .fm-check { color: #3AB67E; }
+    .fm-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .fm-body b { font-size: 12.5px; color: var(--text-light); }
+    .fm-item.done .fm-body b { color: #3AB67E; }
+    .fm-body span { font-size: 11.5px; color: var(--text-dim); line-height: 1.45; }
+    .attest {
+      display: flex; align-items: center; gap: 11px;
+      margin-top: 4px; padding: 12px 14px; border-radius: 13px;
+      background: rgba(255,255,255,.03); border: 1px dashed var(--border-soft);
+    }
+    .attest > i { font-size: 20px; color: var(--text-dim); }
+    .attest.ready { border-style: solid; border-color: rgba(224,184,74,.5); background: rgba(224,184,74,.10); }
+    .attest.ready > i { color: var(--accent-bright); }
+    .attest-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .attest-body b { font-size: 12.5px; color: var(--text-light); }
+    .attest-body span { font-size: 11px; color: var(--text-dim); }
+    .attest-btn {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 14px; border-radius: 11px; text-decoration: none;
+      background: linear-gradient(135deg, #25D366, #128C7E); color: #fff; font-size: 12px; font-weight: 800;
+    }
+    .attest-wait { flex-shrink: 0; font-size: 11px; color: var(--text-dim); padding: 6px 10px; border-radius: 9px; background: rgba(255,255,255,.04); }
+    .fm-hint { margin-top: 8px; font-size: 10.5px; color: var(--text-muted); }
+
+    .resp-card {
+      display: flex; align-items: center; gap: 13px;
+      margin-top: 14px; padding: 15px 16px; border-radius: 18px;
+      background: var(--bg-card); border: 1px solid var(--border);
+    }
+    .resp-ico {
+      width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 17px;
+      background: linear-gradient(135deg, var(--accent-bright), var(--accent)); color: var(--bg-dark);
+    }
+    .resp-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .resp-body b { font-size: 13px; color: var(--text-light); }
+    .resp-body span { font-size: 11.5px; color: var(--text-dim); line-height: 1.45; }
+    .resp-btn {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+      padding: 10px 15px; border-radius: 12px; text-decoration: none;
+      background: linear-gradient(135deg, #25D366, #128C7E); color: #fff; font-size: 12.5px; font-weight: 800;
+    }
+
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .resp-card { flex-wrap: wrap; }
+      .resp-btn { width: 100%; justify-content: center; }
+    }
 
     .promo-sec-title {
       display: flex; align-items: center; gap: 8px;
@@ -1001,10 +1136,14 @@
       <div class="hero">
         <div class="hero-crown"><i class="fas fa-crown"></i></div>
         <h2>Deviens Ambassadeur</h2>
-        <p class="lead">Partage ARVEXA autour de toi. Pour chaque abonnement payé par un élève que tu as
-        invité, tu gagnes <b style="color:var(--accent-bright)">10 % de commission</b> — automatiquement, dès la confirmation du paiement.</p>
+        <!-- ✅ v9.5 — modèle de la vidéo programme ambassadeur : commission sur
+             le 1ᵉʳ abonnement PUIS renouvellements, retrait dès 500 FCFA. -->
+        <p class="lead">Partage ARVEXA autour de toi. Pour chaque élève que tu invites, tu gagnes
+        <b style="color:var(--accent-bright)">10 % sur son premier abonnement</b> puis
+        <b style="color:var(--accent-bright)">20 % dès ses renouvellements</b> — automatiquement, dès la confirmation du paiement.</p>
         <div class="perks">
-          <div class="perk"><i class="fas fa-coins"></i><b>10 %</b><span>de commission</span></div>
+          <div class="perk"><i class="fas fa-coins"></i><b>10 %</b><span>puis 20 % sur les renouvellements</span></div>
+          <div class="perk"><i class="fas fa-wallet"></i><b>500 F</b><span>retrait dès 500 FCFA</span></div>
           <div class="perk"><i class="fas fa-link"></i><b>Lien</b><span>personnel 30 j</span></div>
           <div class="perk"><i class="fas fa-medal"></i><b>Rangs</b><span>bronze → platine</span></div>
         </div>
@@ -1361,7 +1500,17 @@
 
   // ══════════════════════════════════════════════════════════════════
   // DASHBOARD AMBASSADEUR
+  // ✅ v9.5 — PROCESSUS DE LA VIDÉO (programme ambassadeur) : badge de
+  // mandat, solde + bouton « Retirer » (dès 500 FCFA, via WhatsApp),
+  // taux de conversion, gains par mois, formation 3 modules + attestation,
+  // responsable ARVEXA joignable sur WhatsApp. Le design existant reste.
   // ══════════════════════════════════════════════════════════════════
+  const WITHDRAW_MIN = 500;
+  const FORMATION_MODULES = [
+    { t: 'Découvre ARVEXA', d: 'Les outils à montrer à tes camarades : Question du jour, cours, examens corrigés.' },
+    { t: 'Partager ton lien', d: 'Où et quand partager ton lien d\u2019invitation (groupes de classe, vendredi soir).' },
+    { t: 'Convertir tes filleuls', d: 'Accompagne tes inscrits jusqu\u2019au premier abonnement — ta commission part de là.' }
+  ];
   async function renderDashboard(amb, uid) {
     const code = String(amb.code || '');
     const link = `${window.location.origin}/ambassadeur.html?ref=${code}`;
@@ -1385,12 +1534,57 @@
     const totalEarned = Math.round(Number(amb.totalEarned || earnings));
     const rank = converted >= 50 ? 'Platine 👑' : converted >= 15 ? 'Or 🥇' : converted >= 5 ? 'Argent 🥈' : 'Bronze 🥉';
 
+    /* ✅ v9.5 — une SEULE lecture users/{uid} : nom + formation (modules
+       suivis) + partage avec « Gérer ma promo » (zéro lecture en plus). */
+    let uData = {};
+    try {
+      const uSnap = await getDoc(doc(db, 'users', uid), { source: 'server' });
+      uData = uSnap.exists() ? uSnap.data() : {};
+    } catch (e) { /* hors-ligne : cache */ }
+    const userName = uData.firstName || uData.fullName || amb.fullName || 'Ambassadeur';
+    const formation = Array.isArray(uData.ambFormation) ? uData.ambFormation.map(Boolean) : [false, false, false];
+    const fmtCount = formation.filter(Boolean).length;
+
+    /* ✅ v9.5 — Gains par mois (commissions créditées, par mois, 6 derniers) */
+    const monthMap = {};
+    referrals.forEach((r) => {
+      if (r.status !== 'converted') return;
+      const t = r.convertedAt?.toDate?.()
+        || (r.convertedAt?.seconds ? new Date(r.convertedAt.seconds * 1000) : null);
+      if (!t) return;
+      const k = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`;
+      monthMap[k] = (monthMap[k] || 0) + Math.round(Number(r.commissionEarned || 0));
+    });
+    const gainsMonths = Object.keys(monthMap).sort().slice(-6).map((k) => {
+      const d = new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, 1);
+      return { label: d.toLocaleDateString('fr-FR', { month: 'short' }), value: monthMap[k] };
+    });
+    const gmMax = Math.max(1, ...gainsMonths.map((m) => m.value));
+
+    /* ✅ v9.5 — Mandat (badge de la vidéo) + taux de conversion */
+    const appr = amb.approvedAt?.toDate?.()
+      || (amb.approvedAt?.seconds ? new Date(amb.approvedAt.seconds * 1000) : null);
+    const mandatStr = appr ? appr.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
+    const badgeLine = [amb.establishment, amb.promoName].filter(Boolean).join(' · ');
+    const convRate = signups > 0 ? Math.round((converted / signups) * 100) + ' %' : '—';
+
+    /* ✅ v9.5 — Tout passe par WhatsApp : retrait des gains + responsable */
+    const phone = (window.ARVEXA_CONTACT && window.ARVEXA_CONTACT.phoneRaw) || '22774872082';
+    const withdrawTxt = encodeURIComponent(
+      `👑 Demande de retrait — Ambassadeur ARVEXA\n` +
+      `Code : ${code}\n` +
+      `Nom : ${userName}${amb.email ? ' (' + amb.email + ')' : ''}\n` +
+      `Solde disponible : ${earnings.toLocaleString('fr-FR')} FCFA\n` +
+      `Merci d'envoyer mes gains sur mon Mobile Money.`
+    );
+
     mainArea.replaceChildren();
     const wrap = document.createElement('div');
     wrap.innerHTML = `
       <div class="dash-hero">
-        <div class="rank">Rang ${rank} · Commission 10 %</div>
-        <h2>Salut, Ambassadeur 👑</h2>
+        <div class="rank">Rang ${rank} · Commission 10 % puis 20 %</div>
+        ${badgeLine || mandatStr ? `<div class="mandat">${badgeLine ? `<i class="fas fa-award"></i> ${esc(badgeLine)}` : '<i class="fas fa-award"></i> Ambassadeur ARVEXA'}${mandatStr ? ` <span>· mandat en cours depuis le ${esc(mandatStr)}</span>` : ''}</div>` : ''}
+        <h2>Salut, ${esc(userName)} 👑</h2>
         <p>Ton code personnel et ton lien d'invitation :</p>
         <div class="code-box">
           <div style="min-width:0">
@@ -1403,12 +1597,65 @@
           <button class="share-btn wa" id="shareWa"><i class="fab fa-whatsapp"></i> Partager sur WhatsApp</button>
           <button class="share-btn copy" id="shareCopy"><i class="fas fa-copy"></i> Copier</button>
         </div>
+        <div class="solde-row">
+          <div class="solde-info">
+            <span class="solde-lbl"><i class="fas fa-wallet"></i> Solde disponible</span>
+            <b>${earnings.toLocaleString('fr-FR')} FCFA</b>
+            <span class="solde-sub">total gagné : ${totalEarned.toLocaleString('fr-FR')} FCFA · retrait dès ${WITHDRAW_MIN} FCFA, par WhatsApp</span>
+          </div>
+          ${earnings >= WITHDRAW_MIN
+            ? `<a class="withdraw-btn" id="withdrawBtn" href="https://wa.me/${phone}?text=${withdrawTxt}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Retirer</a>`
+            : `<button class="withdraw-btn disabled" disabled title="Retrait dès ${WITHDRAW_MIN} FCFA"><i class="fas fa-wallet"></i> Retirer</button>`}
+        </div>
       </div>
       <div class="stats-grid">
         <div class="stat-card"><i class="fas fa-hand-pointer"></i><b>${clicks}</b><span>visites de ton lien</span></div>
         <div class="stat-card"><i class="fas fa-user-plus"></i><b>${signups}</b><span>élèves inscrits</span></div>
         <div class="stat-card"><i class="fas fa-crown"></i><b>${converted}</b><span>abonnements convertis</span></div>
-        <div class="stat-card earnings"><i class="fas fa-coins"></i><b>${earnings.toLocaleString('fr-FR')} FCFA</b><span>gains disponibles · total gagné : ${totalEarned.toLocaleString('fr-FR')} FCFA — retraits mobile money bientôt disponibles</span></div>
+        <div class="stat-card"><i class="fas fa-percent"></i><b>${convRate}</b><span>des inscrits sont passés au payant</span></div>
+      </div>
+      ${gainsMonths.length ? `
+      <div class="gains-months">
+        <h3><i class="fas fa-chart-column"></i> Gains par mois <span>(FCFA)</span></h3>
+        <div class="gm-bars">
+          ${gainsMonths.map((m) => `
+          <div class="gm-col">
+            <div class="gm-val">${m.value > 0 ? m.value.toLocaleString('fr-FR') : ''}</div>
+            <div class="gm-bar" style="height:${Math.max(6, Math.round((m.value / gmMax) * 100))}%"></div>
+            <div class="gm-lbl">${esc(m.label)}</div>
+          </div>`).join('')}
+        </div>
+      </div>` : ''}
+      <div class="formation-card">
+        <h3><i class="fas fa-graduation-cap"></i> Formation & attestation</h3>
+        <div id="formationList">
+          ${FORMATION_MODULES.map((m, i) => `
+          <button type="button" class="fm-item ${formation[i] ? 'done' : ''}" data-mod="${i}">
+            <span class="fm-check"><i class="fas ${formation[i] ? 'fa-circle-check' : 'fa-circle'}"></i></span>
+            <span class="fm-body"><b>${i + 1}. ${esc(m.t)}</b><span>${esc(m.d)}</span></span>
+          </button>`).join('')}
+        </div>
+        <div class="attest ${fmtCount >= FORMATION_MODULES.length ? 'ready' : ''}" id="attestBox">
+          <i class="fas fa-award"></i>
+          <div class="attest-body">
+            <b>Attestation d'ambassadeur</b>
+            <span>${fmtCount >= FORMATION_MODULES.length
+              ? 'Formation complète — ton attestation est prête !'
+              : `${fmtCount}/${FORMATION_MODULES.length} modules suivis · disponible à la fin de ta formation`}</span>
+          </div>
+          ${fmtCount >= FORMATION_MODULES.length
+            ? `<a class="attest-btn" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent(`👑 Bonjour ! Ma formation ambassadeur est complète (${FORMATION_MODULES.length}/${FORMATION_MODULES.length} modules). Je demande mon attestation d'ambassadeur ARVEXA. Code : ${code}`)}"><i class="fab fa-whatsapp"></i> Demander</a>`
+            : '<span class="attest-wait">En cours</span>'}
+        </div>
+        <div class="fm-hint">Touche un module pour le marquer comme suivi — ta progression est enregistrée sur ton compte.</div>
+      </div>
+      <div class="resp-card">
+        <div class="resp-ico"><i class="fas fa-headset"></i></div>
+        <div class="resp-body">
+          <b>Ton responsable ARVEXA</b>
+          <span>Une question, ton retrait, ton attestation — il te répond sur WhatsApp. Pas de fausses promesses.</span>
+        </div>
+        <a class="resp-btn" target="_blank" rel="noopener" href="https://wa.me/${phone}?text=${encodeURIComponent('👑 Bonjour ! Je suis ambassadeur ARVEXA (' + code + ') et je voudrais échanger avec mon responsable.')}"><i class="fab fa-whatsapp"></i> Écrire</a>
       </div>
       <div class="mission-card">
         <h3>Missions qui rapportent</h3>
@@ -1440,11 +1687,46 @@
       </a>`;
     mainArea.appendChild(wrap);
 
-    // ✅ v8.58a — « Gérer ma promo » vit DANS la page ambassadeur (demande du
-    // propriétaire : « pas dans la page du menu, dans la page ambassadeur, qui
-    // va apparaître une fois qu'on valide son titre d'ambassadeur »). La
-    // section se charge dans #promoBody selon l'état de l'utilisateur.
-    loadPromoSection({ uid });
+    /* ✅ v9.5 — « Gérer ma promo » : les données du compte sont déjà lues
+       ici — on les passe sans relecture Firestore. */
+    loadPromoSection({ uid }, uData, userName);
+
+    /* ✅ v9.5 — Formation : marquer un module comme suivi (champ non
+       sensible de SON compte — autorisé par les règles Firestore). */
+    wrap.querySelectorAll('.fm-item').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const i = Number(btn.dataset.mod);
+        if (formation[i]) return;
+        formation[i] = true;
+        btn.classList.add('done');
+        const check = btn.querySelector('.fm-check i');
+        if (check) check.className = 'fas fa-circle-check';
+        try {
+          await setDoc(doc(db, 'users', uid), { ambFormation: formation }, { merge: true });
+        } catch (e) { /* hors-ligne : l'état local reste */ }
+        const done = formation.filter(Boolean).length;
+        const box = $('attestBox');
+        if (box) {
+          if (done >= FORMATION_MODULES.length) {
+            box.classList.add('ready');
+            const span = box.querySelector('.attest-body span');
+            if (span) span.textContent = 'Formation complète — ton attestation est prête !';
+            const wait = box.querySelector('.attest-wait');
+            if (wait) {
+              const linkEl = document.createElement('a');
+              linkEl.className = 'attest-btn';
+              linkEl.target = '_blank'; linkEl.rel = 'noopener';
+              linkEl.href = `https://wa.me/${phone}?text=${encodeURIComponent(`👑 Bonjour ! Ma formation ambassadeur est complète (${FORMATION_MODULES.length}/${FORMATION_MODULES.length} modules). Je demande mon attestation d'ambassadeur ARVEXA. Code : ${code}`)}`;
+              linkEl.innerHTML = '<i class="fab fa-whatsapp"></i> Demander';
+              wait.replaceWith(linkEl);
+            }
+          } else {
+            const span = box.querySelector('.attest-body span');
+            if (span) span.textContent = `${done}/${FORMATION_MODULES.length} modules suivis · disponible à la fin de ta formation`;
+          }
+        }
+      });
+    });
 
     const waText = encodeURIComponent(
       `👑 Rejoins ARVEXA avec mon lien ambassadeur : cours, quiz, examens corrigés et un tuteur ARVEXA — tout dans ton téléphone.\n${link}`
@@ -1468,17 +1750,24 @@
   // Créer l'espace · composer messages/PDF/exercices · fil · membres · gains.
   // ══════════════════════════════════════════════════════════════════
 
-  async function loadPromoSection(user) {
+  // ✅ v9.5 — signature élargie : (user, preData, preName) — quand le
+  // dashboard ambassadeur a DÉJÀ lu users/{uid}, on réutilise ses données
+  // (zéro lecture Firestore en plus, budget Firebase protégé).
+  async function loadPromoSection(user, preData, preName) {
     const body = $('promoBody');
     if (!body) return;
     body.innerHTML = window.ARVXLoader
       ? window.ARVXLoader.html('Chargement…')
       : '<div class="arvx-loader"><div class="arvx-ring" style="animation:arvxSpin 0.9s linear infinite"></div><div class="arvx-label">Chargement…</div></div>';
     let uData = {};
-    try {
-      const snap = await getDoc(doc(db, 'users', user.uid));
-      uData = snap.exists() ? snap.data() : {};
-    } catch (e) { /* hors-ligne : cache */ }
+    if (preData && typeof preData === 'object') {
+      uData = preData;
+    } else {
+      try {
+        const snap = await getDoc(doc(db, 'users', user.uid), { source: 'server' });
+        uData = snap.exists() ? snap.data() : {};
+      } catch (e) { /* hors-ligne : cache */ }
+    }
     // ✅ vérification d'appartenance : si le responsable nous a retirés,
     // on se détache soi-même (il ne peut pas écrire dans NOTRE doc users).
     if (uData.promoId && uData.promoRole === 'member') {
@@ -1490,7 +1779,7 @@
         }
       } catch (e) { /* hors-ligne : on garde le fil en cache */ }
     }
-    const userName = uData.firstName || uData.fullName || 'Élève';
+    const userName = uData.firstName || uData.fullName || preName || 'Élève';
     if (uData.promoId && uData.promoRole === 'owner') renderPromoOwner(body, user, String(uData.promoId));
     else if (uData.promoId && uData.promoRole === 'member') renderPromoMemberInline(body, user, String(uData.promoId), userName);
     else renderPromoChoice(body, user, userName);

@@ -187,7 +187,9 @@ export default async function handler(req, res) {
         code, credits, newBalance, newExpiry,
         title: code.title || (pack ? pack.title : 'Pack de requêtes'),
         creditPage: code.creditPage || (pack ? pack.creditPage : null),
-        price: Number(code.price) || (pack ? pack.price : 0)
+        price: Number(code.price) || (pack ? pack.price : 0),
+        email: uData.email || '',
+        fullName: [uData.firstName, uData.lastName].filter(Boolean).join(' ') || uData.email || ''
       };
     });
 
@@ -200,6 +202,10 @@ export default async function handler(req, res) {
 
     // ─── 4. Traçabilité : bibliothèque de l'élève + alerte Telegram ───
     const prettyCode = result.code.code || normalized;
+    const uEmailSafe = result.email || authEmail || '';
+    const uNameSafe = result.fullName || uEmailSafe;
+    const uEmail = uEmailSafe || authEmail || '';
+    const uName = uNameSafe || uEmail;
     try {
       await userRef.collection('purchases').doc('code-' + normalized).set({
         kind: 'credits',
@@ -216,6 +222,37 @@ export default async function handler(req, res) {
         reference: prettyCode
       });
     } catch (e) { console.warn('recharger-code : purchase non archivée :', e.message); }
+
+    /* ✅ v9.5 — CHIFFRE D'AFFAIRES (audit finances du propriétaire : « un
+       élève achète des requêtes à 300 FCFA, je valide son rechargement,
+       le chiffre d'affaires n'a pas été crédité »). La console admin lit
+       la collection RACINE `purchases` — le rechargement par code y
+       était JAMAIS archivé (seulement la bibliothèque de l'élève), donc
+       chaque recharge réussie restait invisible dans les finances.
+       Désormais : la vente passe dans le CA, méthode « Code », avec
+       l'email de l'élève, le montant du pack et la référence du code. */
+    try {
+      await db.collection('purchases').add({
+        kind: 'credits',
+        uid: authUid,
+        email: uEmail,
+        fullName: uName,
+        packId: result.code.packId || null,
+        title: result.title,
+        credits: result.credits,
+        creditPage: result.creditPage || 'global',
+        validityDays: result.code.validityDays || 30,
+        amount: result.price,
+        method: 'code',
+        methodLabel: 'Code de rechargement',
+        status: 'granted',
+        source: 'code',
+        activatedBy: 'code_recharge',
+        reference: prettyCode,
+        note: 'Rechargement par code (carte ARV-XXXX-XXXX)',
+        createdAt: FieldValue.serverTimestamp()
+      });
+    } catch (e) { console.warn('recharger-code : CA (purchases racine) non archivé :', e.message); }
 
     try {
       await userRef.collection('notifications').add({

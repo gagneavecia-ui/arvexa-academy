@@ -1888,7 +1888,9 @@ async function fetchQuota() {
        quotidiennes sont supprimées — demande du propriétaire). La pastille
        affiche la RÉSERVE CHAT du compte (crédits Marketplace + anciens
        packs hérités) ; le serveur consomme 1 crédit par message. */
-    const pSnap = await getDoc(doc(db, 'users', state.user.uid));
+    /* ✅ v9.5 — LECTURE SERVEUR FORCÉE (audit compteur figé) : le solde
+       vient toujours du serveur, jamais de la copie locale du SDK. */
+    const pSnap = await getDoc(doc(db, 'users', state.user.uid), { source: 'server' });
     const p = pSnap.exists() ? pSnap.data() : {};
     // ✅ v8.89 — sème le stock partagé : l'affichage reste juste même si une
     // autre page vient de consommer une requête (incident Firestore inclus)

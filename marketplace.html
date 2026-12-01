@@ -1762,7 +1762,13 @@
       return;
     }
     try {
-      const snap = await getDoc(doc(db, 'users', user.uid));
+      /* ✅ v9.5 — LECTURE SERVEUR FORCÉE (audit compteur figé : « j'achète
+         des requêtes dans la page admis, le compteur de la marketplace ne
+         se met pas à jour même si je rafraîchis »). getDoc sans option
+         peut resservir la copie cache du SDK → { source: 'server' }
+         garantit le vrai solde Firestore à chaque ouverture/refresh,
+         exactement comme l'accueil (refreshDashboard). */
+      const snap = await getDoc(doc(db, 'users', user.uid), { source: 'server' });
       renderBalance(snap.exists() ? snap.data() : {});
       try { if (window.ARVSkel) ARVSkel.settled('balance'); } catch (e) {}
     } catch (e) {
@@ -1805,7 +1811,9 @@
   function refreshBalance() {
     const user = auth.currentUser;
     if (!user) return;
-    getDoc(doc(getFirestore(app), 'users', user.uid)).then((snap) => {
+    /* ✅ v9.5 — même correction : le ↻ et les retours de paiement relisent
+       TOUJOURS le SERVEUR (jamais la copie locale du SDK). */
+    getDoc(doc(getFirestore(app), 'users', user.uid), { source: 'server' }).then((snap) => {
       renderBalance(snap.exists() ? snap.data() : {});
       try { if (window.ARVSkel) ARVSkel.settled('balance'); } catch (e) {}
     }).catch(() => {

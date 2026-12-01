@@ -937,7 +937,8 @@
     const user = auth.currentUser;
     if (!user) { chip.classList.remove('show'); badge.classList.remove('visible'); return; }
     try {
-      const snap = await getDoc(doc(db, 'users', user.uid));
+      /* ✅ v9.5 — LECTURE SERVEUR FORCÉE (audit compteur figé) */
+      const snap = await getDoc(doc(db, 'users', user.uid), { source: 'server' });
       const d = snap.exists() ? snap.data() : {};
       premium = isPremiumUser(d);
       if (premium) {
