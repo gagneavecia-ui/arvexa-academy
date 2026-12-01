@@ -1259,8 +1259,23 @@
     btn.disabled = true;
     btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Envoi…';
     try {
+      // ✅ v9.3 — nom + email embarqués dans la candidature : la console
+      // admin peut afficher les demandes SANS re-lire users/{uid}
+      // (économie de lectures Firestore à chaque ouverture de la vue).
+      let __appFullName = 'Élève ARVEXA';
+      let __appEmail = user.email || '';
+      try {
+        const __uSnap = await getDoc(doc(db, 'users', user.uid));
+        if (__uSnap.exists()) {
+          const __u = __uSnap.data() || {};
+          __appFullName = __u.fullName || [__u.firstName, __u.lastName].filter(Boolean).join(' ') || __appFullName;
+          if (__u.email) __appEmail = __u.email;
+        }
+      } catch (e) { /* nom par défaut */ }
       await setDoc(doc(db, 'ambassadorApplications', user.uid), {
         uid: user.uid,
+        fullName: __appFullName,
+        email: __appEmail,
         phone: e164,
         phoneNational: digits.substring(0, 15),
         countryIso: COUNTRY.iso,

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   ARVEXA — ARVEXA-SPA.JS (✅ v8.82 — transitions fluides + garde-fou)
+   ARVEXA — ARVEXA-SPA.JS (✅ v9.3 — sortie = accueil + Résumé réparé)
    NAVIGATION SANS CHARGEMENT — coquille SPA sur pages réelles same-origin
    ═══════════════════════════════════════════════════════════════════
    Demande du propriétaire : « ajoute SPA pour garantir plus la rapidité
@@ -318,6 +318,17 @@
 
   try { history.scrollRestoration = 'manual'; } catch (e) {}
 
+  /* ✅ v9.3 — PROFONDEUR DE NAVIGATION : chaque entrée d'historique créée
+     par la coquille porte `idx` (profondeur). L'entrée de départ du
+     document est amorcée à 0. En popstate, comparer l'idx de l'entrée
+     CIBLE à la profondeur courante indique si l'élève recule ou avance —
+     même quand l'entrée n'a pas été écrite par la coquille (pages qui
+     poussent leurs propres états null : hash du Résumé, onglets…). */
+  try {
+    history.replaceState({ arvSpa: 1, url: location.pathname + location.search, idx: 0 }, '', location.href);
+    window.__arvSpaDepth = 0;
+  } catch (e) {}
+
   function currentHref() { return location.pathname + location.search; }
 
   function adoptHead(newDoc) {
@@ -481,9 +492,12 @@
        latéral…) voient la BONNE page pour surligner le lien actif. */
     try {
       if (opts.push) {
-        history.pushState({ arvSpa: 1, url: url.href }, '', url.href);
+        var nxt = (window.__arvSpaDepth || 0) + 1;
+        history.pushState({ arvSpa: 1, url: url.href, idx: nxt, scrollY: 0 }, '', url.href);
+        window.__arvSpaDepth = nxt;
       } else {
-        history.replaceState({ arvSpa: 1, url: url.href }, '', url.href);
+        history.replaceState({ arvSpa: 1, url: url.href, idx: (opts.idx !== undefined ? opts.idx : (window.__arvSpaDepth || 0)) }, '', url.href);
+        window.__arvSpaDepth = (opts.idx !== undefined ? opts.idx : (window.__arvSpaDepth || 0));
       }
     } catch (e) {}
 
@@ -513,11 +527,18 @@
        son splash par CSS en plus de la suppression physique). */
     try { document.documentElement.classList.add('arv-return'); } catch (e) {}
     postPass(newDoc, function () {
-      /* scroll : en haut pour une nouvelle page, restauré pour retour/avant */
+      /* ✅ v9.3 — scroll : TOUJOURS instantané. L'accueil déclare
+         `html { scroll-behavior: smooth }` : un `scrollTo(0, y)` simple
+         y devenait une ANIMATION (le « pivotement » vers le bouton que
+         le propriétaire voyait en revenant d'une page). behavior:'instant'
+         court-circuite le CSS — et pour l'accueil on ne restaure JAMAIS
+         la position sauvegardée : le retour arrive en haut. */
       try {
-        if (opts.push) window.scrollTo(0, 0);
-        else window.scrollTo(0, opts.scrollY || 0);
-      } catch (e) {}
+        if (opts.push) window.scrollTo({ top: 0, behavior: 'instant' });
+        else window.scrollTo({ top: opts.topOverride ? 0 : (opts.scrollY || 0), behavior: 'instant' });
+      } catch (e) {
+        try { window.scrollTo(0, opts.push || opts.topOverride ? 0 : (opts.scrollY || 0)); } catch (e2) {}
+      }
 
       /* focus : sorti de l'élément actif (détruit avec l'ancien body) */
       try {
@@ -628,7 +649,42 @@
     swapTo(url, { push: true });
   }, false);
 
-  /* ── 6. Retour / avant (popstate) ───────────────────────────────── */
+  /* ── 6. Retour / avant (popstate) ─────────────────────────────────
+     ✅ v9.3 — RÈGLE « SORTIR = REVENIR À L'ACCUEIL » (demande du
+     propriétaire) :
+       · Depuis N'IMPORTE QUELLE page (abonnement, marketplace, outils…),
+         le retour — bouton retour du téléphone ou de l'écran — ramène
+         directement à la page d'accueil, jamais à la page intermédiaire
+         d'où l'élève venait.
+       · EXCEPTION voulue : le Résumé (arv-progress.html) gère SA propre
+         hiérarchie par hash (leçon → section → chapitre → matière →
+         accueil du Résumé) ; une sortie du Résumé ramène ensuite à
+         l'accueil du site.
+       · Changement de hash SEUL (même page, même query) : on ne
+         re-télécharge PAS la page — le routeur interne (hashchange)
+         peint la vue. C'est ce qui supprimait les « rafraîchissements »
+         et les duplications vus sur le Résumé.
+       · Le retour vers l'accueil arrive TOUJOURS EN HAUT de la page,
+         sans pivotement (scroll instantané, position sauvegardée ignorée). */
+  /* ✅ v9.3 — suivi continu de l'URL (path + search) : les pages poussent
+     leurs propres entrées d'historique (hash du Résumé, onglets ?tab=…)
+     — on enveloppe pushState/replaceState pour connaître à tout instant
+     la page « courante » et reconnaître un changement DE HASH SEUL. */
+  try {
+    window.__arvSpaUrl = location.pathname + location.search;
+    var _ps = history.pushState, _rs = history.replaceState;
+    history.pushState = function () {
+      var r = _ps.apply(history, arguments);
+      try { window.__arvSpaUrl = location.pathname + location.search; } catch (e) {}
+      return r;
+    };
+    history.replaceState = function () {
+      var r = _rs.apply(history, arguments);
+      try { window.__arvSpaUrl = location.pathname + location.search; } catch (e) {}
+      return r;
+    };
+  } catch (e) {}
+
   window.addEventListener('popstate', function (ev) {
     /* ✅ v8.89 — job verrouillé : le retour navigateur ne quitte PAS la
        page — on repousse l'URL courante dans l'historique (la vue reste
@@ -643,15 +699,53 @@
     var target = location.pathname + location.search;
     var isExcl = isExcluded(location.pathname);
     if (isExcl) { window.location.reload(); return; }
-    if (ev.state && ev.state.arvSpa && ev.state.url) {
-      try {
-        var u = new URL(ev.state.url, location.href);
-        swapTo(u, { push: false, scrollY: ev.state.scrollY || scrollMemory[target] || 0 });
-        return;
-      } catch (e) {}
+
+    /* page courante AVANT le popstate (le suivi n'est pas mis à jour par
+       le navigateur — seulement par push/replaceState et par nous) */
+    var wasUrl = window.__arvSpaUrl || target;
+    var wasFile = fileName(wasUrl.split('?')[0]).toLowerCase();
+    var wasSearch = wasUrl.indexOf('?') >= 0 ? wasUrl.slice(wasUrl.indexOf('?')) : '';
+
+    var prevDepth = window.__arvSpaDepth || 0;
+    var newIdx = (ev.state && typeof ev.state.idx === 'number') ? ev.state.idx : null;
+
+    /* ✅ v9.3 — HASH SEUL (hiérarchie du Résumé : leçon → section →
+       chapitre → matière → accueil du Résumé) : AUCUN échange — le
+       routeur interne (hashchange) peint la vue. C'est ici qu'on
+       supprime les « rafraîchissements » et duplications du Résumé :
+       avant, chaque retour interne re-téléchargeait la page entière
+       PUIS la vue se redessinait par-dessus. */
+    if (fileName(location.pathname).toLowerCase() === wasFile && location.search === wasSearch) {
+      window.__arvSpaDepth = (newIdx !== null) ? newIdx : prevDepth;
+      window.__arvSpaUrl = target;
+      return;
     }
-    /* entrée hors-SPA (page ouverte nativement) → recharge natif */
-    swapTo(new URL(target, location.href), { push: false, scrollY: scrollMemory[target] || 0 });
+
+    var forward = (newIdx !== null && newIdx > prevDepth);
+    window.__arvSpaDepth = (newIdx !== null) ? newIdx : prevDepth;
+
+    if (forward) {
+      /* ✅ avance (après un ou plusieurs retours) : page réelle restaurée,
+         position de scroll retrouvée */
+      swapTo(new URL(target, location.href), { push: false, idx: newIdx, scrollY: ev.state.scrollY || scrollMemory[target] || 0 });
+      return;
+    }
+
+    /* ── RETOUR ── */
+    var isHome = fileName(location.pathname).toLowerCase() === 'index.html' || location.pathname === '/';
+    if (isHome) {
+      /* retour VERS l'accueil : toujours EN HAUT de la page, sans
+         pivotement ; si l'accueil était déjà la page courante (retour
+         de plus après un autre retour), rien à faire. */
+      if (wasFile === 'index.html' || wasUrl === '/' || wasUrl === '/index.html') return;
+      swapTo(new URL(target, location.href), { push: false, scrollY: 0, topOverride: true, idx: (newIdx === null ? 0 : newIdx) });
+      return;
+    }
+
+    /* ✅ v9.3 — retour vers une AUTRE page (ex. marketplace → abonnement,
+       outils → accueil…) : règle du propriétaire « sortir d'une page =
+       revenir à l'accueil » — on ramène directement à l'accueil, en haut. */
+    swapTo(new URL('/index.html', location.href), { push: false, scrollY: 0, topOverride: true, idx: 0 });
   });
 
   /* ✅ v8.82 — retour bfcache (persisted) : la page réapparaît TELLE
@@ -666,7 +760,7 @@
 
   /* ── 7. Marqueurs globaux + API publique ────────────────────────── */
   window.__ARV_SPA__ = {
-    version: '8.84a',
+    version: '9.3',
     prefetch: function (u) { try { prefetch(new URL(u, location.href).href); } catch (e) {} },
     navigate: function (u) {
       try { swapTo(new URL(u, location.href), { push: true }); } catch (e) { window.location.href = u; }
