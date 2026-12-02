@@ -152,8 +152,16 @@ export default async function handler(req, res) {
 
       // Crédit : réserve dédiée du pack, validité CUMULÉE à la fin du pack
       // courant (exactement comme le webhook SasPay — api/_credits.js).
+      // ✅ v9.7 — les codes créés AVANT la division par page (ou créés sans
+      // creditPage) retombaient dans la réserve globale → « Ancien forfait »
+      // au lieu de la réserve de l'outil acheté. Désormais le creditPage du
+      // CATALOGUE fait toujours foi en secours : un code « resume-5 » crédite
+      // la réserve Résumé, même si le document du code est ancien.
       const validityDays = Math.max(1, Math.floor(Number(code.validityDays) || (pack ? pack.validityDays : 30)));
-      const pageField = PAGE_FIELD[code.creditPage] || null;
+      const pageKey = ['resume', 'chat', 'exam', 'flash'].includes(String(code.creditPage || ''))
+        ? String(code.creditPage)
+        : (pack ? pack.creditPage : null);
+      const pageField = PAGE_FIELD[pageKey] || null;
       let expiryMs = 0;
       if (uData?.creditsExpiry?.toDate) expiryMs = uData.creditsExpiry.toDate().getTime();
       else if (uData?.creditsExpiry?.seconds) expiryMs = uData.creditsExpiry.seconds * 1000;
@@ -186,7 +194,10 @@ export default async function handler(req, res) {
         outcome: 'ok',
         code, credits, newBalance, newExpiry,
         title: code.title || (pack ? pack.title : 'Pack de requêtes'),
-        creditPage: code.creditPage || (pack ? pack.creditPage : null),
+        /* ✅ v9.7 — le creditPage EFFECTIF (code validé, sinon catalogue) :
+           la traçabilité (bibliothèque élève + console Finances) montre la
+           réserve réellement créditée, pas une valeur héritée brute. */
+        creditPage: pageKey || null,
         price: Number(code.price) || (pack ? pack.price : 0),
         email: uData.email || '',
         fullName: [uData.firstName, uData.lastName].filter(Boolean).join(' ') || uData.email || ''

@@ -375,20 +375,55 @@
 
     /* ✅ v8.65a — OFFRES CLASSÉES PAR PAGE (demande du propriétaire : « dans la
        page market les offres il faut les classer : examens, résumés, questions »).
-       Têtes de groupe pleine largeur, comme la page abonnement. */
-    .packs-grid .cp-group-head {
-      grid-column: 1 / -1; display: flex; align-items: center; gap: 8px;
-      font-size: 13.5px; font-weight: 800; color: var(--accent-bright);
-      margin-top: 8px; padding-top: 2px;
+       ✅ v9.7 — NOMS DE CATÉGORIE STYLÉS (demande du propriétaire : « le nom
+       de chaque catégorie tu l'as pas stylé, c'est écrit de base — style-le
+       comme les autres, comme au niveau du premium ») : chaque tête de
+       catégorie devient une BANNIÈRE PREMIUM du même langage visuel que les
+       cartes et le badge « Populaire » — fond doré dégradé, liseré doré,
+       pastille d'icône en dégradé or, titre en Playfair Display + sous-titre. */
+    .cp-group-head {
+      grid-column: 1 / -1; display: flex; align-items: center; gap: 11px;
+      margin-top: 12px; padding: 10px 13px;
+      position: relative; overflow: hidden;
+      background: linear-gradient(135deg, rgba(224,184,74,.13), rgba(224,184,74,.045));
+      border: 1px solid rgba(224,184,74,.26);
+      border-radius: 14px;
     }
 
-    .packs-grid .cp-group-head:first-child { margin-top: 0; }
+    .cp-group-head::after { content: ''; position: absolute; width: 120px; height: 120px; right: -40px; top: -50px; background: radial-gradient(circle, rgba(224,184,74,.14), transparent 65%); pointer-events: none; }
 
-    .packs-grid .cp-group-head .cp-group-ico { font-size: 16px; }
+    .cp-group-head:first-child { margin-top: 0; }
 
-    .packs-grid .cp-group-head .cp-group-count {
-      margin-left: auto; font-size: 11px; font-weight: 700; color: var(--text-dim);
+    .cp-group-head .cp-group-ico {
+      width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: var(--bg-dark);
+      background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+      box-shadow: 0 3px 12px rgba(224,184,74,.25);
     }
+
+    .cp-group-head .cp-group-txt { flex: 1; min-width: 0; }
+
+    .cp-group-head .cp-group-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 15.5px; font-weight: 800; letter-spacing: .2px;
+      color: var(--text-light);
+      text-shadow: 0 2px 12px rgba(224,184,74,.14);
+    }
+
+    .cp-group-head .cp-group-sub {
+      display: block; font-size: 10px; font-weight: 600;
+      letter-spacing: .3px; color: var(--text-dim); margin-top: 1px;
+    }
+
+    .cp-group-head .cp-group-count {
+      margin-left: auto; flex-shrink: 0;
+      font-size: 8.5px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase;
+      color: var(--bg-dark); background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+      padding: 3px 8px; border-radius: 999px;
+    }
+
+    .cp-group-head .cp-group-count:empty { display: none; }
 
     .pack-card {
       position: relative; overflow: hidden;
@@ -1103,7 +1138,14 @@
     <div class="section-title"><i class="fas fa-bolt"></i> Packs de requêtes <span>1 requête = tout le processus</span></div>
     <div class="packs-list" id="packsGrid">
 
-      <div class="cp-group-head"><span class="cp-group-ico">📄</span> Résumé — ta page Résumé</div>
+      <div class="cp-group-head">
+        <span class="cp-group-ico"><i class="fas fa-graduation-cap"></i></span>
+        <span class="cp-group-txt">
+          <span class="cp-group-name">Résumé</span>
+          <span class="cp-group-sub">Ta page Résumé — cours complets</span>
+        </span>
+        <span class="cp-group-count">3 offres</span>
+      </div>
 
       <div class="pack-card row" data-pack="resume-1" data-title="Résumé · 1 requête" data-price="300">
         <div class="pack-row-top">
@@ -1153,7 +1195,14 @@
         </div>
       </div>
 
-      <div class="cp-group-head"><span class="cp-group-ico">📝</span> Examens — ta page Épreuves</div>
+      <div class="cp-group-head">
+        <span class="cp-group-ico"><i class="fas fa-stopwatch"></i></span>
+        <span class="cp-group-txt">
+          <span class="cp-group-name">Examens</span>
+          <span class="cp-group-sub">Ta page Épreuves — épreuve + correction</span>
+        </span>
+        <span class="cp-group-count">3 offres</span>
+      </div>
 
       <div class="pack-card row" data-pack="exam-1" data-title="Examen · 1 requête" data-price="350">
         <div class="pack-row-top">
@@ -1203,7 +1252,14 @@
         </div>
       </div>
 
-      <div class="cp-group-head"><span class="cp-group-ico">🃏</span> Flash Cards — le Réviseur ARV</div>
+      <div class="cp-group-head">
+        <span class="cp-group-ico"><i class="fas fa-layer-group"></i></span>
+        <span class="cp-group-txt">
+          <span class="cp-group-name">Flash Cards</span>
+          <span class="cp-group-sub">Le Réviseur ARV — paquets de cartes</span>
+        </span>
+        <span class="cp-group-count">3 offres</span>
+      </div>
 
       <div class="pack-card row" data-pack="flash-1" data-title="Flash Cards · 1 requête" data-price="200">
         <div class="pack-row-top">
@@ -1431,6 +1487,18 @@
     if (hasPremium && !end) return true;
     return false;
   }
+
+  /* ✅ v9.7 — COMPTEURS FIDÈLES AU VRAI SOLDE UTILISABLE (demande du
+     propriétaire : « j'ai plus de 31 requêtes au total mais le compteur
+     reste figé à 0 … quand j'achète ça ne monte pas — tu corriges ») :
+     chaque compteur affiche CE QUE L'OUTIL PEUT DÉPENSER — réserve
+     DÉDIÉE de la page + réserve COMMUNE héritée (aiCredits) — exactement
+     comme le serveur (api/_credits.js : readCreditsBalance = pageCredits
+     + globalCredits) et comme les pastilles des pages Résumé / Épreuves /
+     Flash Cards (ARVEXA_CREDITS.balance = page + global). Résultat : les
+     requêtes achetées — quelle que soit la poche créditée — font MONTER
+     le compteur immédiatement (snapshot Firestore temps réel ci-dessous
+     + événements arvexa:credits), jamais figé à 0. */
   function renderBalance(data) {
     let expiryMs = 0;
     if (data?.creditsExpiry?.toDate) expiryMs = data.creditsExpiry.toDate().getTime();
@@ -1443,6 +1511,7 @@
     const legacy = expired ? 0 : Math.max(0, Number(data?.aiCredits || 0));
     const total = resume + chat + exam + flash + legacy;
     const premium = isPremiumData(data);
+    const usable = (pocket) => Math.max(0, Number(pocket || 0)) + legacy;
 
     const chipEl = $('creditsChip');
     /* ✅ v8.87 — RÈGLE XOR DU SITE DANS LA BARRE DU HAUT : Premium → SEUL le
@@ -1461,11 +1530,13 @@
         chipEl.classList.toggle('zero', total <= 0);
       }
     }
-    $('cntResume').textContent = premium ? '∞' : String(resume);
-    $('cntExam').textContent = premium ? '∞' : String(exam);
-    $('cntFlash').textContent = premium ? '∞' : String(flash);
+    $('cntResume').textContent = premium ? '∞' : String(usable(resume));
+    $('cntExam').textContent = premium ? '∞' : String(usable(exam));
+    $('cntFlash').textContent = premium ? '∞' : String(usable(flash));
 
-    // Poches secondaires : réserve Chat (anciens packs) + réserve globale héritée
+    // Poches secondaires : réserve Chat (anciens packs) + réserve commune
+    // héritée (déjà INCLUSE dans les trois compteurs ci-dessus — d'où le
+    // libellé explicite « valable sur les 3 outils »).
     const extra = $('balanceExtra');
     extra.replaceChildren();
     const pills = [];
@@ -1473,7 +1544,7 @@
       pills.push('👑 Premium actif — tout est illimité (chat, résumés, examens, flash cards)');
     } else {
       if (chat > 0) pills.push(`💬 Chat <b>${chat}</b>`);
-      if (legacy > 0) pills.push(`⚡ Anciens packs <b>${legacy}</b>`);
+      if (legacy > 0) pills.push(`⚡ Réserve commune <b>${legacy}</b> · valable sur les 3 outils`);
     }
     pills.forEach((html) => {
       const pill = document.createElement('span');
@@ -1496,6 +1567,28 @@
       $('balanceExpiry').textContent = 'Bienvenue : 5 requêtes offertes par outil (Résumé · Examens · Flash Cards). Les packs prennent le relais.';
     }
   }
+
+  /* ✅ v9.7 — REPAINT INSTANTANÉ (événements arvexa:credits) : quand une
+     requête est CONSOMMÉE sur une autre page (Résumé, Épreuves, Flash
+     Cards, chat…) ou créditée dans un AUTRE onglet, les compteurs de la
+     boutique bougent IMMÉDIATEMENT — zéro attente Firestore, zéro
+     rafraîchissement manuel. La pochettes locales (ARVEXA_CREDITS) sont
+     tenues à jour par le serveur lui-même à chaque réponse. */
+  try {
+    window.addEventListener('arvexa:credits', () => {
+      const st = (window.ARVEXA_CREDITS && window.ARVEXA_CREDITS.snapshot) ? window.ARVEXA_CREDITS.snapshot() : null;
+      if (!st) return;
+      renderBalance({
+        premium: st.premium,
+        aiCreditsResume: st.resume,
+        aiCreditsExam: st.exam,
+        aiCreditsFlash: st.flash,
+        aiCreditsChat: st.chat,
+        aiCredits: st.global,
+        creditsExpiry: st.expiryMs ? { seconds: st.expiryMs / 1000 } : null
+      });
+    });
+  } catch (e) { /* environnement très ancien : le snapshot Firestore suffit */ }
 
   // ─── Packs : catalogue statique — branchement des boutons ───
   // ✅ v8.77a — les 9 offres sont ÉCRITES dans la page (peinture instantanée,
@@ -2018,6 +2111,7 @@
 <script src="register-sw.js" defer></script>
 <script src="install-banner.js" defer></script>
 <script src="arvexa-data.js"></script>
+<script src="arvexa-credits.js" defer></script><!-- ✅ v9.7 — solde de requêtes TEMPS RÉEL : la boutique sème le stock partagé (seed) et repeigne ses compteurs instantanément sur les événements arvexa:credits (achat validé, consommation sur une autre page, autre onglet) -->
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
   <script>try{ARVData.restore('marketplace')}catch(e){}</script>
   </body>

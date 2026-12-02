@@ -163,6 +163,29 @@
     if (e.key === STORE_KEY || e.key === null) emit('*', null);
   });
 
+  /* ── ✅ v9.7 — INSTANTANÉ DU STOCK LOCAL : toutes les poches + premium +
+     expiration, pour que chaque page (Marketplace, accueil…) repeigne ses
+     compteurs IMMÉDIATEMENT sur l'événement « arvexa:credits » — même
+     quand la consommation a eu lieu sur une AUTRE page/onglet, sans
+     attendre la moindre relecture Firestore. ── */
+  function snapshot() {
+    var s = readStore();
+    if (!s || Object.keys(s).length === 0) return null;
+    var expMs = Number(s.expiryMs || 0);
+    var expired = !!(expMs && expMs <= Date.now());
+    return {
+      premium: !!s.premium,
+      expired: expired,
+      expiryMs: expMs,
+      resume: expired ? 0 : Math.max(0, Number(s.resume || 0)),
+      exam: expired ? 0 : Math.max(0, Number(s.exam || 0)),
+      flash: expired ? 0 : Math.max(0, Number(s.flash || 0)),
+      chat: expired ? 0 : Math.max(0, Number(s.chat || 0)),
+      global: expired ? 0 : Math.max(0, Number(s.global || 0)),
+      updatedAt: Number(s.updatedAt || 0)
+    };
+  }
+
   /* ── PASTILLES : repeint un chip et le tient à jour automatiquement ──
      bindChip({ valueEl, chipEl, page, isPremium }) — retourne paint(). */
   function bindChip(opts) {
@@ -191,7 +214,8 @@
     apply: apply,
     consume: consume,
     bindChip: bindChip,
-    version: '8.90'
+    snapshot: snapshot,
+    version: '9.7'
   };
-  console.log('⚡ ARVEXA — credits temps réel v8.90 (solde propagé serveur → toutes pages, zéro appel Firebase en plus)');
+  console.log('⚡ ARVEXA — credits temps réel v9.7 (solde propagé serveur → toutes pages, zéro appel Firebase en plus)');
 })();

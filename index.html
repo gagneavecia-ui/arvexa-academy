@@ -1183,6 +1183,25 @@
     .ps-stat span { font-size: 9.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--text-dim, #8A8A7A); }
     .ps-lacune { display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; color: var(--accent-bright, #E0B84A); background: rgba(var(--rgb-soft, 224, 184, 74), .08); border: 1px dashed rgba(var(--rgb-soft, 224, 184, 74), .30); border-radius: 11px; padding: 7px 10px; overflow-wrap: anywhere; }
     .ps-lacune i { flex-shrink: 0; }
+    /* ============================================================
+       ✅ v9.7 — CARTE « TON PARCOURS » FIXE (demande du propriétaire :
+       « la carte ton parcours, à chaque fois qu'on rentre dans une page
+       et qu'on revient à la page d'accueil ça se charge — on la rend
+       fixe, ça ne bouge pas ; les données changent bien sûr ») :
+       · la phrase RÉSERVE toujours 2 lignes (1 ligne ↔ 2 lignes = même
+         hauteur, plus aucun déplacement du contenu en dessous) ;
+       · la puce lacune garde SA place en permanence (visibility, jamais
+         display:none) → la hauteur de la carte est constante ;
+       · un script inline juste sous la carte applique le DERNIER rendu
+         connu (localStorage arv_parcours_paint_v1) PENDANT le parse :
+         la carte naît avec ses vraies valeurs — plus jamais de
+         « Ton parcours se prépare… » ni de rechargement visible, que ce
+         soit au chargement complet ou en retour SPA. Les données
+         vivantes (cache local + getSmartCard) la repeignent derrière.
+       ============================================================ */
+    .ps-phrase { min-height: 3em; }
+    .ps-lacune { visibility: hidden; }
+    .ps-lacune.ps-on { visibility: visible; }
 
     /* ============================================================
        INSTALLATION PWA
@@ -1849,10 +1868,50 @@
               <span class="ps-bar"><span class="ps-bar-fill" id="psBarFill" style="width:0%"></span></span>
               <span class="ps-pct" id="psPct">…</span>
             </div>
-            <div class="ps-lacune" id="psLacune" style="display:none"><i class="fas fa-crosshairs"></i><span id="psLacuneTxt"></span></div>
+            <div class="ps-lacune" id="psLacune"><i class="fas fa-crosshairs"></i><span id="psLacuneTxt"></span></div>
             <div class="ps-cta" id="psCtaEl"><span><i class="fas fa-location-dot"></i> <span id="psCta">Ouvrir le Résumé</span></span><i class="fas fa-arrow-right"></i></div>
           </div>
         </div>
+        <script>
+          /* ✅ v9.7 — CARTE FIXE (demande du propriétaire : « rendre la carte
+             fixe, ça ne bouge pas, les données changent bien sûr ») : ce
+             script tourne PENDANT le parse du body — chargement complet OU
+             adoption SPA — et applique le DERNIER rendu exact de la carte
+             (mémorisé par parcours.js à chaque peinture). La carte naît donc
+             avec ses vraies valeurs : zéro « Ton parcours se prépare… »,
+             zéro saut de hauteur, zéro effet de rechargement au retour sur
+             l'accueil. Les données vivantes repeignent derrière (cache
+             local, puis getSmartCard serveur). Aucune dépendance : si le
+             stock est absent (tout premier jour), la carte statique reste
+             telle quelle et parcours.js la peint normalement. */
+          (function () {
+            var d = null;
+            try { d = JSON.parse(localStorage.getItem('arv_parcours_paint_v1') || 'null'); } catch (e) {}
+            if (!d || typeof d !== 'object' || !d.phrase) return;
+            /* Garde anti-croisement par compte (même logique que parcours.js) */
+            var uid = '';
+            try {
+              if (window.__ARVEXA_CURRENT_UID) uid = window.__ARVEXA_CURRENT_UID;
+              else { var ses = JSON.parse(localStorage.getItem('arvexa_session') || 'null'); uid = (ses && ses.uid) || ''; }
+            } catch (e) {}
+            if (d.uid && uid && d.uid !== uid) return;
+            var byId = function (id) { return document.getElementById(id); };
+            var examTxt = byId('psExamTxt'), examEl = byId('psExam');
+            if (examTxt && d.examTxt) examTxt.textContent = d.examTxt;
+            if (examEl && d.examTxt) examEl.style.display = '';
+            var phrase = byId('psPhrase');
+            if (phrase && d.phrase) phrase.innerHTML = d.phrase;
+            var stT = byId('psStatTime'); if (stT && d.time) stT.textContent = d.time;
+            var stS = byId('psStatStreak'); if (stS && d.streak) stS.textContent = d.streak;
+            var stN = byId('psStatSections'); if (stN && d.sections) stN.textContent = String(d.sections);
+            var fill = byId('psBarFill'); if (fill && d.bar != null) fill.style.width = d.bar + '%';
+            var pctEl = byId('psPct'); if (pctEl && d.pct) { pctEl.textContent = d.pct; pctEl.style.display = ''; }
+            var lacEl = byId('psLacune'), lacTxt = byId('psLacuneTxt');
+            if (lacEl) { if (d.lacV) lacEl.classList.add('ps-on'); }
+            if (lacTxt && d.lacV && d.lacT) lacTxt.textContent = d.lacT;
+            var ctaTxt = byId('psCta'); if (ctaTxt && d.cta) ctaTxt.textContent = d.cta;
+          })();
+        </script>
 
         <!-- ============================================================
              BLOC 4 — OUTILS

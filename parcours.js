@@ -389,8 +389,80 @@
     return true;
   }
 
+  /* ✅ v9.7 — INSTANTANÉ DE PEINTURE (carte « FIXE ») — demande du
+     propriétaire : « la carte ton parcours, à chaque fois qu'on revient à
+     l'accueil ça se charge ; on va rendre la carte fixe, ça ne bouge pas —
+     mais les données changent bien sûr ».
+     PRINCIPE : chaque peinture mémorise le rendu EXACT (chaînes déjà
+     calculées). Au retour sur l'accueil — chargement complet OU navigation
+     SPA — un script inline de index.html applique cet instantané PENDANT
+     le parse du body : la carte naît avec ses vraies valeurs (plus jamais
+     « Ton parcours se prépare… » ni de saut de hauteur), puis les données
+     vivantes (cache local + getSmartCard) la repeignent derrière, sans
+     reconstruction du DOM. */
+  var PAINT_KEY = 'arv_parcours_paint_v1';
+
+  function savePaintSnapshot(d, ph, pct, lacT) {
+    var byId = function (id) { return document.getElementById(id); };
+    try {
+      localStorage.setItem(PAINT_KEY, JSON.stringify({
+        uid: __smartUid(), at: Date.now(),
+        examTxt: (byId('psExamTxt') || {}).textContent || '',
+        phrase: ph.html || '',
+        time: (byId('psStatTime') || {}).textContent || '',
+        streak: (byId('psStatStreak') || {}).textContent || '',
+        sections: (byId('psStatSections') || {}).textContent || '',
+        bar: (pct != null ? pct : 0),
+        pct: (pct != null ? pct + ' %' : ''),
+        lacV: !!(d && d.lacune && d.lacune.title),
+        lacT: lacT || '',
+        cta: ph.cta || '',
+        href: ph.href || 'arv-progress.html'
+      }));
+    } catch (e) {}
+  }
+
+  function applyPaintSnapshot() {
+    var el = document.getElementById('parcoursCard');
+    if (!el) return false;
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(PAINT_KEY) || 'null'); } catch (e) {}
+    if (!d || typeof d !== 'object' || !d.phrase) return false;
+    var uid = __smartUid();
+    if (d.uid && uid && d.uid !== uid) return false; /* autre compte : jamais adopté */
+    var byId = function (id) { return document.getElementById(id); };
+    var examTxt = byId('psExamTxt'), examEl = byId('psExam');
+    if (examTxt && d.examTxt) examTxt.textContent = d.examTxt;
+    if (examEl && d.examTxt) examEl.style.display = '';
+    var phrase = byId('psPhrase');
+    if (phrase && d.phrase) phrase.innerHTML = d.phrase;
+    var stT = byId('psStatTime'); if (stT && d.time) stT.textContent = d.time;
+    var stS = byId('psStatStreak'); if (stS && d.streak) stS.textContent = d.streak;
+    var stN = byId('psStatSections'); if (stN && d.sections) stN.textContent = String(d.sections);
+    var fill = byId('psBarFill'); if (fill && d.bar != null) fill.style.width = d.bar + '%';
+    var pctEl = byId('psPct');
+    if (pctEl && d.pct) { pctEl.textContent = d.pct; pctEl.style.display = ''; }
+    var lacEl = byId('psLacune'), lacTxt = byId('psLacuneTxt');
+    if (lacEl) lacEl.classList.toggle('ps-on', !!d.lacV);
+    if (lacTxt && d.lacV && d.lacT) lacTxt.textContent = d.lacT;
+    var ctaTxt = byId('psCta'); if (ctaTxt && d.cta) ctaTxt.textContent = d.cta;
+    if (d.href) __psHref = d.href;
+    return true;
+  }
+  window.ARVEXA_PARCOURS_SNAPSHOT = { apply: applyPaintSnapshot };
+  /* ✅ v9.7 — TRUE si le dernier rendu connu a été appliqué à cette carte :
+     quand le cache intelligent local est vide (autre appareil, cache
+     purgé…), on ne JAMAIS repeindre par-dessus avec la phrase d'accueil
+     par défaut — la carte reste FIXE avec ses vraies valeurs, les données
+     fraîches de getSmartCard prendront le relais. */
+  var __psSnapApplied = false;
+
   function updateSmartCard(el, d) {
     if (!el) return;
+    /* ✅ v9.7 — CARTE FIXE : aucune donnée locale ET un instantané déjà
+       appliqué → on ne touche à rien (pas de retour à « Ton parcours se
+       prépare… » qui ferait « recharger » la carte au retour accueil). */
+    if (!d && __psSnapApplied) return;
     var ph = smartPhrase(d || {});
     var study = (d && d.study) || {};
     var summary = (d && d.summary) || {};
@@ -444,17 +516,24 @@
     if (fill) fill.style.width = (pct != null ? pct : 0) + '%';
     var pctEl = byId('psPct');
     if (pctEl) {
+      /* ✅ v9.7 — plus de display:none : la carte garde SA structure
+         constante (fixe), seule la valeur change. */
       pctEl.textContent = pct != null ? pct + ' %' : '—';
-      pctEl.style.display = pct != null ? '' : 'none';
+      pctEl.style.display = '';
     }
 
     /* ✅ v8.53a — chip LACUNE (détectée par getSmartCard : le chapitre qui
-       reçoit le moins de temps par section) affiché en dur sur la carte. */
+       reçoit le moins de temps par section) affiché en dur sur la carte.
+       ✅ v9.7 — CARTE FIXE : la puce réserve DÉSORMAIS sa place
+       (visibility, jamais display:none) → la hauteur de la carte est
+       constante, rien ne « saute » au retour sur l'accueil. */
     var lacEl = byId('psLacune'), lacTxt = byId('psLacuneTxt');
-    if (lacEl) lacEl.style.display = (lac && lac.title) ? '' : 'none';
-    if (lacTxt && lac && lac.title) {
-      lacTxt.textContent = 'Lacune : ' + lac.title
+    if (lacEl) lacEl.classList.toggle('ps-on', !!(lac && lac.title));
+    var lacT = '';
+    if (lac && lac.title) {
+      lacT = 'Lacune : ' + lac.title
         + (lac.studyMinutes != null ? ' — ' + fmtMinLocal(lac.studyMinutes) + ' pour ' + (lac.sectionsCount || 0) + ' section' + ((lac.sectionsCount || 1) > 1 ? 's' : '') : '');
+      if (lacTxt) lacTxt.textContent = lacT;
     }
 
     var ctaTxt = byId('psCta');
@@ -465,12 +544,20 @@
       wrap.__psBound = true;
       wrap.addEventListener('click', function () { window.location.href = __psHref; });
     }
+
+    /* ✅ v9.7 — mémorise le rendu exact pour la prochaine arrivée sur
+       l'accueil (script inline index.html) — carte fixe, données vivantes. */
+    savePaintSnapshot(d, ph, pct, lacT);
   }
 
   function renderIndexCard() {
     var el = document.getElementById('parcoursCard');
     injectCss(); /* classes pc-* partagées (inertes sur l'index : le style ps-* y est déjà statique) */
     if (el) el.classList.add('parcours-card', 'pc-wrap');
+    /* ✅ v9.7 — peinture immédiate du DERNIER rendu connu (aucun « … »,
+       aucune carte qui « se charge ») — puis valeurs du cache local, puis
+       données vivantes getSmartCard en fond. */
+    __psSnapApplied = applyPaintSnapshot();
     updateSmartCard(el, readSmartCache());
     /* ✅ v8.51a — PORTE PARCOURS : la carte est peinte (valeurs à jour) →
        la porte « parcours » du splash peut se fermer. Idempotent. */

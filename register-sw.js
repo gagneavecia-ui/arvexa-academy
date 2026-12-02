@@ -1,5 +1,5 @@
 // ================================================================
-// REGISTER-SW.JS — ARVEXA School — ✅ v9.6 SW RAPIDE + MISE À JOUR
+// REGISTER-SW.JS — ARVEXA School — ✅ v9.7 SW RAPIDE + MISE À JOUR
 // SILENCIEUSE AUTOMATIQUE
 // ─────────────────────────────────────────────────────────────────
 // Demande du propriétaire (v9.6) : « les pages étaient plus rapides avec
@@ -8,7 +8,7 @@
 // arrière-plan, sans erreurs ni répétitions. »
 // ─────────────────────────────────────────────────────────────────
 // CE QUE FAIT CE FICHIER :
-//   1. ENREGISTRE le Service Worker v9.6 (rapide + toujours frais).
+//   1. ENREGISTRE le Service Worker v9.7 (rapide + toujours frais).
 //   2. MISE À JOUR TRANSPARENTE :
 //      · le SW se réveille à chaque retour sur le site (visibilitychange,
 //        toutes les 10 min pendant l'usage, une fois par heure) ;
@@ -96,7 +96,7 @@
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (!pendingUpdate) return;
         pendingUpdate = false;
-        setTimeout(() => silentReload(lswVersionApplied() || 'arvexa-fast-v9.6'), 500);
+        setTimeout(() => silentReload(lswVersionApplied() || 'arvexa-fast-v9.7'), 500);
       });
     } catch (e) {}
 
@@ -143,12 +143,12 @@
             });
           });
 
-          // Le SW v9.6 fait déjà skipWaiting à l'install ; ce second filet
+          // Le SW v9.7 fait déjà skipWaiting à l'install ; ce second filet
           // ne sert qu'aux navigateurs qui ne l'ont pas encore appliqué.
           navigator.serviceWorker.addEventListener('controllerchange', () => {
             if (!pendingUpdate) return;
             pendingUpdate = false;
-            setTimeout(() => silentReload('arvexa-fast-v9.6'), 500);
+            setTimeout(() => silentReload('arvexa-fast-v9.7'), 500);
           });
 
           // Réveil régulier : le SW est vérifié à chaque retour sur le site

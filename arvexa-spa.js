@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   ARVEXA — ARVEXA-SPA.JS (✅ v9.3 — sortie = accueil + Résumé réparé)
+   ARVEXA — ARVEXA-SPA.JS (✅ v9.7 — transitions animées sortie/entrée)
    NAVIGATION SANS CHARGEMENT — coquille SPA sur pages réelles same-origin
    ═══════════════════════════════════════════════════════════════════
    Demande du propriétaire : « ajoute SPA pour garantir plus la rapidité
@@ -193,26 +193,35 @@
     if (url) prefetch(url.href);
   }, { passive: true, capture: true });
 
-  /* ── 3bis. Transitions fluides (✅ v8.81 — HOTFIX écran noir) ──────
-     Demande du propriétaire : « lorsqu'on revient en arrière… que ça
-     soit fluide, pas trop brutal, pas de coupures ». Deux mouvements
-     discrets en Web Animations API (aucune règle CSS permanente, rien
-     ne fuite entre les pages) :
-       · SORTIE : la page quittée s'estompe (110 ms) pendant que la page
-         cible se télécharge déjà — le passage ne « coupe » pas.
-       · ENTRÉE : la page adoptée glisse en fondu (260 ms) — retour et
-         avant (popstate) compris.
-     ✅ HOTFIX v8.81 (« les pages deviennent noires ») : le fondu de
-     sortie utilisait fill:'forwards', qui MAINTIENT opacity:0 sur le
-     body après la navigation. Le fondu d'entrée (sans fill) le masquait
-     260 ms… puis l'effet reprenait : body invisible, fond sombre du
-     html visible = PAGE ENTIÈRE NOIRE après chaque navigation SPA.
-     Correctif : TOUTES nos animations de fondu sont tracées dans
-     fadeAnims et ANNULÉES (killFades) avant l'entrée, au filet d'erreur
-     et avant tout repli natif — plus aucun maintien résiduel.
-     prefers-reduced-motion : aucun mouvement (respect de l'accessibilité). */
+  /* ── 3bis. Transitions fluides (✅ v9.7 — ENTRÉES/SORTIES ANIMÉES) ──
+     Demande du propriétaire : « avec le SW, la fluidité entre l'entrée et
+     la sortie des pages : je vois comme si c'est brutalement que ça
+     s'effectue — rend ça un peu animé : les sorties, les entrées, les
+     défilements, l'ouverture des pages, tout ».
+     ────────────────────────────────────────────────────────────────
+     CAUSE DU « BRUTAL » : avec le SW + le préchargement, la page cible
+     arrive en quelques millisecondes — l'échange se faisait AVANT que le
+     fondu de sortie (110 ms) ait le temps d'être vu : l'ancienne page
+     disparaissait d'un coup.
+     CORRECTIF v9.7 (Web Animations API, aucune règle CSS permanente,
+     garde-fous v8.81 intacts) :
+       · SORTIE (170 ms) : la page s'estompe en se RÉTRÉCissant légèrement
+         (scale .985 + remontée) — et la durée de sortie est GARANTIE
+         (plancher 150 ms) même quand la cible est déjà en cache : le
+         passage ne « coupe » plus jamais net.
+       · ENTRÉE (300 ms) DIRECTIONNELLE, comme une app native : avancer →
+         la nouvelle page arrive de la droite ; retour → elle arrive de
+         la gauche ; avec une légère élévation + mise à l'échelle.
+     prefers-reduced-motion : aucun mouvement (accessibilité).
+     ✅ HOTFIX v8.81 conservé : TOUTES les animations de fondu sont
+     tracées dans fadeAnims et ANNULÉES (killFades) avant l'entrée, au
+     filet d'erreur et avant tout repli natif — jamais de maintien
+     d'opacité résiduel (écran noir). */
   var REDUCED = false;
   try { REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  /* plancher de sortie visible : la page quittée a toujours le temps de
+     jouer son fondu, même si la cible est déjà en cache (SW/préchargement) */
+  var MIN_OUT_MS = REDUCED ? 0 : 150;
   var fadeAnims = []; /* nos animations d'opacité sur le body (avec fill) */
   function killFades() {
     for (var i = 0; i < fadeAnims.length; i++) {
@@ -269,23 +278,32 @@
   function pageOut() {
     if (REDUCED || !document.body || !document.body.animate) return Promise.resolve();
     try {
+      /* ✅ v9.7 — sortie ANIMÉE : estompage + léger rétrécissement + remontée
+         (la page quittée « s'éloigne », la nouvelle arrive ensuite par
+        -dessus — sensation d'app native, plus de coupe sèche). */
       var a = document.body.animate(
-        [{ opacity: 1 }, { opacity: 0.0 }],
-        { duration: 110, easing: 'ease-out', fill: 'forwards' });
+        [{ opacity: 1, transform: 'none' },
+         { opacity: 0, transform: 'scale(.985) translateY(-10px)' }],
+        { duration: 170, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
       fadeAnims.push(a);
       return a.finished.catch(function () {});
     } catch (e) { return Promise.resolve(); }
   }
-  function pageIn() {
+  function pageIn(dir) {
     /* ✅ v8.81 — on annule D'ABORD tout maintien d'opacité hérité de la
-       sortie (sinon, dès que ce fondu d'entrée de 260 ms se termine, le
-       fill:forwards de la sortie reprend la main → écran noir). */
+       sortie (sinon, dès que ce fondu d'entrée se termine, le fill:forwards
+       de la sortie reprend la main → écran noir). */
     killFades();
     if (REDUCED || !document.body || !document.body.animate) return;
     try {
+      /* ✅ v9.7 — entrée DIRECTIONNELLE (app native) : avancer → glisse
+         depuis la droite ; retour → depuis la gauche. Légère élévation +
+         mise à l'échelle : la page « arrive », elle ne clignote pas. */
+      var x = (dir === 'back') ? -26 : 26;
       var a = document.body.animate(
-        [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+        [{ opacity: 0, transform: 'translate3d(' + x + 'px, 12px, 0) scale(.988)' },
+         { opacity: 1, transform: 'none' }],
+        { duration: 300, easing: 'cubic-bezier(.22,1,.36,1)' });
       a.finished.catch(function () {});
     } catch (e) {}
   }
@@ -503,8 +521,10 @@
 
     try { document.title = newDoc.title || document.title; } catch (e) {}
     /* ✅ v8.80 — entrée en douceur : la nouvelle page glisse en fondu
-       (y compris au retour/avant via popstate) — plus de coupe sèche. */
-    pageIn();
+       (y compris au retour/avant via popstate) — plus de coupe sèche.
+       ✅ v9.7 — entrée DIRECTIONNELLE (avancer = depuis la droite, retour
+       = depuis la gauche), comme une application native. */
+    pageIn(opts.dir);
     /* ✅ v8.82 — GARDE-FOU anti-écran noir : 700 ms après l'adoption, si
        l'opacité du body n'est pas revenue à 1 (animation de sortie qui
        se serait maintenue, extension, onglet en arrière-plan qui a gelé
@@ -567,10 +587,16 @@
 
     var cached = prefetchCache.get(url.href);
 
-    /* ✅ v8.80 — fondu de sortie immédiat (110 ms) en parallèle du fetch :
-       le passage de page n'attend jamais le réseau pour commencer à
-       bouger — aucune sensation de coupure sèche. */
+    /* ✅ v8.80 — fondu de sortie immédiat en parallèle du fetch : le
+       passage de page n'attend jamais le réseau pour commencer à bouger —
+       aucune sensation de coupure sèche.
+       ✅ v9.7 — PLANCHER DE SORTIE (150 ms) : avec le SW + le préchargement,
+       la cible arrive parfois avant même que le fondu de sortie ait commencé
+       — c'est ce qui donnait l'impression « brutalement que ça s'effectue ».
+       La sortie est désormais TOUJOURS visible et jouée jusqu'au bout avant
+       l'adoption de la nouvelle page. */
     var outP = pageOut();
+    var outFloor = MIN_OUT_MS ? new Promise(function (r) { setTimeout(r, MIN_OUT_MS); }) : Promise.resolve();
 
     var p = cached
       ? Promise.resolve(cached)
@@ -583,7 +609,7 @@
             return r.text();
           });
 
-    Promise.all([Promise.resolve(p), outP]).then(function (res) {
+    Promise.all([Promise.resolve(p), outP, outFloor]).then(function (res) {
       var out = res[0];
       clearTimeout(barArmed);
       if (navAbort !== myNav) return; /* navigation plus récente */
@@ -646,7 +672,7 @@
         return;
       }
     }
-    swapTo(url, { push: true });
+    swapTo(url, { push: true, dir: 'fwd' });
   }, false);
 
   /* ── 6. Retour / avant (popstate) ─────────────────────────────────
@@ -727,7 +753,7 @@
     if (forward) {
       /* ✅ avance (après un ou plusieurs retours) : page réelle restaurée,
          position de scroll retrouvée */
-      swapTo(new URL(target, location.href), { push: false, idx: newIdx, scrollY: ev.state.scrollY || scrollMemory[target] || 0 });
+      swapTo(new URL(target, location.href), { push: false, dir: 'fwd', idx: newIdx, scrollY: ev.state.scrollY || scrollMemory[target] || 0 });
       return;
     }
 
@@ -738,14 +764,14 @@
          pivotement ; si l'accueil était déjà la page courante (retour
          de plus après un autre retour), rien à faire. */
       if (wasFile === 'index.html' || wasUrl === '/' || wasUrl === '/index.html') return;
-      swapTo(new URL(target, location.href), { push: false, scrollY: 0, topOverride: true, idx: (newIdx === null ? 0 : newIdx) });
+      swapTo(new URL(target, location.href), { push: false, dir: 'back', scrollY: 0, topOverride: true, idx: (newIdx === null ? 0 : newIdx) });
       return;
     }
 
     /* ✅ v9.3 — retour vers une AUTRE page (ex. marketplace → abonnement,
        outils → accueil…) : règle du propriétaire « sortir d'une page =
        revenir à l'accueil » — on ramène directement à l'accueil, en haut. */
-    swapTo(new URL('/index.html', location.href), { push: false, scrollY: 0, topOverride: true, idx: 0 });
+    swapTo(new URL('/index.html', location.href), { push: false, dir: 'back', scrollY: 0, topOverride: true, idx: 0 });
   });
 
   /* ✅ v8.82 — retour bfcache (persisted) : la page réapparaît TELLE
@@ -760,10 +786,10 @@
 
   /* ── 7. Marqueurs globaux + API publique ────────────────────────── */
   window.__ARV_SPA__ = {
-    version: '9.3',
+    version: '9.7',
     prefetch: function (u) { try { prefetch(new URL(u, location.href).href); } catch (e) {} },
     navigate: function (u) {
-      try { swapTo(new URL(u, location.href), { push: true }); } catch (e) { window.location.href = u; }
+      try { swapTo(new URL(u, location.href), { push: true, dir: 'fwd' }); } catch (e) { window.location.href = u; }
     },
     prefetchCache: prefetchCache
   };
