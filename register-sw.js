@@ -1,23 +1,29 @@
 // ================================================================
-// REGISTER-SW.JS — ARVEXA School — ✅ v8.91 MODE SANS SERVICE WORKER
+// REGISTER-SW.JS — ARVEXA School — ✅ v9.6 SW RAPIDE + MISE À JOUR
+// SILENCIEUSE AUTOMATIQUE
 // ─────────────────────────────────────────────────────────────────
-// Décision du propriétaire (v8.91) : « pour la fiabilité des données on
-// va enlever le SW pour regarder les vraies données ».
+// Demande du propriétaire (v9.6) : « les pages étaient plus rapides avec
+// le SW ; on le remet, mais dès qu'il y a une mise à jour elle s'adapte
+// directement SANS que l'utilisateur ne le sache — actualisation en
+// arrière-plan, sans erreurs ni répétitions. »
 // ─────────────────────────────────────────────────────────────────
-// CE QUE FAIT CE FICHIER DÉSORMAIS :
-//   1. DÉSINSTALLATION de tout Service Worker ARVEXA encore actif
-//      (les anciens v8.75→v8.90 servaient du cache périmé → données
-//      « en retard », pages à rafraîchir). Le SW de notifications push
-//      Firebase (scope firebase-cloud-messaging-push-scope) est
-//      PRÉSERVÉ — il ne touche jamais aux pages.
-//   2. PURGE des caches « arvexa-* » (CacheStorage) côté page.
-//   3. Suppression des marqueurs de version SW résiduels.
+// CE QUE FAIT CE FICHIER :
+//   1. ENREGISTRE le Service Worker v9.6 (rapide + toujours frais).
+//   2. MISE À JOUR TRANSPARENTE :
+//      · le SW se réveille à chaque retour sur le site (visibilitychange,
+//        toutes les 10 min pendant l'usage, une fois par heure) ;
+//      · dès qu'une nouvelle version est installée, elle prend le
+//        contrôle IMMÉDIATEMENT (SKIP_WAITING, aucun bouton) ;
+//      · la page courante se recharge UNE SEULE FOIS, silencieusement,
+//        pour peindre la nouvelle version — protégé contre les boucles
+//        (garde par version) et jamais pendant que l'élève tape du
+//        texte ou remplit un champ.
+//   3. Filet anti-anciennes versions : les marqueurs de l'ancienne
+//      génération (toast « nouvelle version ») sont supprimés.
 // CE QUI RESTE (qualité conservée) :
 //   • Barrière d'installation PWA (beforeinstallprompt) + bannière
 //   • analytics.js
-//   • PRÉCHARGEMENT FLUIDE des liens (pointerdown/survol) : les pages
-//     suivantes se chargent en tâche de fond — navigation quasi
-//     instantanée, désormais TOUJOURS sur des données fraîches.
+//   • PRÉCHARGEMENT FLUIDE des liens (pointerdown/survol)
 //   • arvexaClearSW() (console) pour tout nettoyer à la main.
 // ================================================================
 
@@ -33,42 +39,136 @@
     });
   } catch (e) {}
 
-  // ═══ 1. DÉSINSTALLATION COMPLÈTE DU SERVICE WORKER (v8.91) ═══
+  // ═══ 1. ENREGISTREMENT SW + MISE À JOUR SILENCIEUSE ═══
   if ('serviceWorker' in navigator) {
 
-    // Filet : si un ancien SW envoie encore SW_ACTIVATED (version anormale),
-    // on note sa disparition — plus aucun toast « nouvelle version ».
+    /* Marqueurs de l'ancienne génération (toast) : purgés une bonne fois */
+    try {
+      localStorage.removeItem('arvexa-sw-version-toast');
+      localStorage.removeItem('arvexa-sw-version');
+    } catch (e) {}
+
+    /* ── Recharge silencieux (une fois par version, jamais en boucle) ── */
+    let pendingUpdate = false;
+    let reloading = false;
+
+    function lswVersionApplied() {
+      try { return localStorage.getItem('arvexa-sw-applied'); } catch (e) { return null; }
+    }
+    function markVersionApplied(v) {
+      try { localStorage.setItem('arvexa-sw-applied', String(v || '')); } catch (e) {}
+    }
+
+    /* L'élève est-il en train de taper / concentré sur un champ ?
+       → on repousse le rechargede quelques secondes plutôt que de le
+       casser au milieu d'une frappe. */
+    function userIsTyping() {
+      try {
+        const el = document.activeElement;
+        if (!el) return false;
+        const tag = String(el.tagName || '').toLowerCase();
+        return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
+      } catch (e) { return false; }
+    }
+
+    function silentReload(version) {
+      if (reloading) return;
+      /* Garde anti-boucle : ce rechargement n'a déjà été fait pour CETTE version ? */
+      const applied = lswVersionApplied();
+      try {
+        if (applied && version && applied === version) return;
+      } catch (e) {}
+      if (document.visibilityState !== 'visible') return; /* page en fond : la prochaine visite sera déjà à jour */
+      if (userIsTyping()) {
+        setTimeout(() => silentReload(version), 4000); /* on laisse finir la frappe */
+        return;
+      }
+      reloading = true;
+      markVersionApplied(version || lswVersionApplied());
+      try {
+        /* Rechargement propre : bfcache neutralisé par pageshow de arvexa-spa.js */
+        window.location.reload();
+      } catch (e) { reloading = false; }
+    }
+
+    /* Filet 1 : le nouveau SW prend le contrôle PENDANT la session */
+    try {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!pendingUpdate) return;
+        pendingUpdate = false;
+        setTimeout(() => silentReload(lswVersionApplied() || 'arvexa-fast-v9.6'), 500);
+      });
+    } catch (e) {}
+
+    /* Filet 2 : le SW notifie son activation (post-claim) — on note la
+       version APPLIQUÉE pour l'anti-boucle. AUCUN toast : la mise à jour
+       doit être invisible. */
     try {
       navigator.serviceWorker.addEventListener('message', (event) => {
         const data = event.data || {};
-        if (data.type === 'SW_UNINSTALLED') {
-          try { localStorage.removeItem('arvexa-sw-version'); } catch (e) {}
-          try { localStorage.removeItem('arvexa-sw-version-toast'); } catch (e) {}
+        if (data.type !== 'SW_ACTIVATED' || !data.version) return;
+        const known = lswVersionApplied();
+        markVersionApplied(data.version);
+        if (known && known !== data.version && pendingUpdate) {
+          pendingUpdate = false;
+          setTimeout(() => silentReload(data.version), 500);
         }
       });
     } catch (e) {}
 
-    window.addEventListener('load', async () => {
-      try {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        let removed = 0;
-        for (const reg of regs) {
-          // ✅ le SW push Firebase est hors du site (scope dédié) : conservé.
-          if (reg.scope && reg.scope.includes('firebase-cloud-messaging-push-scope')) continue;
-          const ok = await reg.unregister().catch(() => false);
-          if (ok) removed++;
-        }
-        if (removed > 0) console.log('[SW] ' + removed + ' service worker(s) désinstallé(s) — données toujours fraîches.');
-        // Sécurité : si un SW contrôlait encore cette page, on force le
-        // nettoyage immédiat des caches ARVEXA (l'ancien SW peut servir
-        // cette session avant le prochain chargement).
-        try {
-          const names = await caches.keys();
-          await Promise.all(names.filter((n) => /arvexa/i.test(n)).map((n) => caches.delete(n)));
-        } catch (e) {}
-        try { localStorage.removeItem('arvexa-sw-version'); } catch (e) {}
-        try { localStorage.removeItem('arvexa-sw-version-toast'); } catch (e) {}
-      } catch (e) { /* silencieux : la page marche toujours sans SW */ }
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register('service-worker.js', {
+          scope: './',
+          updateViaCache: 'none'
+        })
+        .then((registration) => {
+          console.log('[SW] Enregistré. Scope:', registration.scope);
+
+          // Un nouveau SW attend déjà au chargement → il prend le contrôle tout de suite
+          if (registration.waiting && navigator.serviceWorker.controller) {
+            pendingUpdate = true;
+            registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+          }
+
+          registration.addEventListener('updatefound', () => {
+            const newWorker = registration.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                // ⚡ Nouvelle version détectée → application IMMÉDIATE et silencieuse
+                pendingUpdate = true;
+                newWorker.postMessage({ type: 'SKIP_WAITING' });
+              }
+            });
+          });
+
+          // Le SW v9.6 fait déjà skipWaiting à l'install ; ce second filet
+          // ne sert qu'aux navigateurs qui ne l'ont pas encore appliqué.
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!pendingUpdate) return;
+            pendingUpdate = false;
+            setTimeout(() => silentReload('arvexa-fast-v9.6'), 500);
+          });
+
+          // Réveil régulier : le SW est vérifié à chaque retour sur le site
+          // et toutes les 10 minutes pendant l'usage → l'élève voit les
+          // modifications dès sa navigation suivante, sans jamais rien faire.
+          setInterval(() => {
+            if (document.visibilityState === 'visible') {
+              registration.update().catch(() => {});
+            }
+          }, 10 * 60 * 1000);
+
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+              registration.update().catch(() => {});
+            }
+          });
+        })
+        .catch((error) => {
+          console.warn('[SW] Erreur:', error.message);
+        });
     });
   }
 
@@ -174,8 +274,8 @@
   }
 
   // ═══ 5. LOGS ═══
-  window.addEventListener('online', () => console.log('[ARVEXA] En ligne'));
-  window.addEventListener('offline', () => console.log('[ARVEXA] Hors ligne'));
+  window.addEventListener('online', () => console.log('[SW] En ligne'));
+  window.addEventListener('offline', () => console.log('[SW] Hors ligne'));
 
   // ═══ 6. NETTOYAGE MANUEL (console) ═══
   window.arvexaClearSW = async () => {

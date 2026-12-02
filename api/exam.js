@@ -37,7 +37,11 @@ const ALLOWED_DIFFICULTIES = new Set(['easy', 'medium', 'hard', 'bac']);
 const ALLOWED_DURATIONS = new Set([30, 60, 90, 120, 180, 240]);
 const ALLOWED_ACTIONS = new Set(['generate', 'correct', 'listExams', 'loadExam', 'deleteExam']);
 const LIGHT_ACTIONS = new Set(['listExams', 'loadExam', 'deleteExam']);
-const PREMIUM_ACTIONS = new Set(['listExams', 'loadExam']);
+/* ✅ v9.6 — HISTORIQUE GRATUIT (demande du propriétaire : « l'historique de
+   ces examens et entraînements c'est plus premium mais gratuite, il peut
+   consulter ses différentes examens qu'il a effectués ») : listExams et
+   loadExam sont ouverts à TOUS les comptes connectés. */
+const PREMIUM_ACTIONS = new Set([]);
 const REQUIRED_EXERCISES = 3;
 const QUESTIONS_PER_EXERCISE = 5;
 const TOTAL_POINTS = 20;
@@ -2278,11 +2282,11 @@ async function generateWithFallback(prompt, subjectName, poolLoader, chapter, ex
   if (!providers.length) throw new Error('provider_missing');
 
   const startTime = Date.now();
-  // ✅ v8.73a — budget 70 s (< maxDuration 90) : même sur les fournisseurs
-  // lents (Gemini ~40-60 s pour un examen JSON complet), le handler RENTRE
-  // TOUJOURS par lui-même (épreuve ou repli propre) — fini les réponses
-  // coupées par le plateau qui laissaient l'élève sur un écran sans fin.
-  const TIME_BUDGET_MS = 70000;
+  // ✅ v9.6 — le handler RENTRE TOUJOURS par lui-même (épreuve ou repli propre)
+  /* ✅ v9.6 — budget 52 s (< plafond RÉEL 60 s du plan Vercel Hobby) :
+     l'ancien 70 s dépassait le plafond — la fonction mourait en pleine
+     génération (réponse coupée). Le handler rentre TOUJOURS par lui-même. */
+  const TIME_BUDGET_MS = 52000;
   const errors = [];
 
   for (let i = 0; i < providers.length; i++) {
@@ -3040,28 +3044,62 @@ async function correctExamHybrid(exam, subjectId, answers, uid, notebookContext)
       let aiMerged = 0;
       const collectedTopics = [];
       let collectedFeedback = null;
-      // ✅ v8.73a — BUDGET CORRECTION 70 s (< maxDuration 90) : les lots après
-      // le délai sont corrigés localement — l'élève reçoit TOUJOURS sa copie
-      // corrigée (fini « jamais les épreuves jusqu'à la correction »).
-      const CORR_DEADLINE = Date.now() + 70000;
-      for (let ci = 0; ci < chunks.length; ci++) {
-        const isLast = ci === chunks.length - 1;
-        if (Date.now() > CORR_DEADLINE - 8000) {
-          console.warn('[CORRECT] budget dépassé avant le lot ' + (ci + 1) + '/' + chunks.length + ' → correction locale du reste');
-          // ✅ les questions restées « pending » reçoivent la correction locale
-          // (ne touche QUE les pending : les lots déjà corrigés par l'IA sont préservés)
-          localFallbackCorrection(deterministicResults);
-          break;
+      /* ✅ v9.6 — CORRECTION TOTALE (signalement du propriétaire : « il faut
+         que tu forces l'intelligence à corriger totalement tout, parce
+         qu'actuellement elle corrige pas tout ») — DEUX causes trouvées :
+         (1) le budget 70 s dépassait le plafond réel du plan Vercel
+         (60 s) → la fonction mourait en pleine correction et des questions
+         restaient sans correction ; (2) les lots étaient corrigés L'UN APRÈS
+         L'AUTRE → avec 4+ lots, le temps manquait pour les derniers.
+         CORRECTIFS :
+           · budget réel 52 s (< 60 s, marge pour l'assemblage) ;
+           · TOUS les lots partent EN PARALLÈLE (Promise.allSettled) — chaque
+             lot a sa propre chaîne de relais, tout est tenté d'un coup ;
+           · un lot raté est RELANCÉ une fois si le temps le permet ;
+           · tout ce qui reste pending reçoit la correction locale détaillée :
+             JAMAIS de question laissée sans verdict. */
+      const CORR_DEADLINE = Date.now() + 52000;
+      const prompts = chunks.map((items, ci) => correctionChunkPrompt(items, notebookContext, ci === chunks.length - 1));
+
+      const settled = await Promise.allSettled(prompts.map((p) => correctChunkWithFallback(p, CORR_DEADLINE)));
+      const responses = [];
+      settled.forEach((out, ci) => {
+        if (out.status === 'fulfilled' && out.value && Array.isArray(out.value.corrections)) {
+          responses.push(out.value);
+        } else {
+          console.warn('[CORRECT] lot ' + (ci + 1) + '/' + chunks.length + ' raté en parallèle → relance si budget ok');
         }
-        const prompt = correctionChunkPrompt(chunks[ci], notebookContext, isLast);
-        const aiResponse = await correctChunkWithFallback(prompt, CORR_DEADLINE);
-        const corrections = (aiResponse && Array.isArray(aiResponse.corrections)) ? aiResponse.corrections : [];
+      });
+
+      /* Relance UNIQUE des lots ratés, l'un après l'autre, si le budget tient */
+      const failedIdx = [];
+      settled.forEach((out, ci) => { if (out.status !== 'fulfilled') failedIdx.push(ci); });
+      for (const ci of failedIdx) {
+        if (Date.now() > CORR_DEADLINE - 8000) break;
+        try {
+          const retry = await correctChunkWithFallback(prompts[ci], CORR_DEADLINE);
+          if (retry && Array.isArray(retry.corrections)) responses.push(retry);
+        } catch (e2) { /* ce lot finira en correction locale */ }
+      }
+
+      responses.forEach((aiResponse) => {
+        const corrections = aiResponse.corrections || [];
         mergeAiCorrectionsFlat(deterministicResults, corrections);
         aiMerged += corrections.length;
-        if (isLast) {
-          if (Array.isArray(aiResponse.revisionTopics)) collectedTopics.push(...aiResponse.revisionTopics);
-          if (aiResponse.globalFeedback) collectedFeedback = aiResponse.globalFeedback;
-        }
+        if (Array.isArray(aiResponse.revisionTopics)) collectedTopics.push(...aiResponse.revisionTopics);
+        if (aiResponse.globalFeedback) collectedFeedback = aiResponse.globalFeedback;
+      });
+
+      /* ✅ v9.6 — FILET FINAL : toute question encore « pending » (lot jamais
+         corrigé par l'IA) reçoit la correction locale détaillée — chaque
+         question a un verdict, une note et une explication. */
+      let pendingLeft = 0;
+      deterministicResults.forEach((r) => (r.exerciseResult.questions || []).forEach((q) => {
+        if (q.status === 'pending') pendingLeft++;
+      }));
+      if (pendingLeft > 0) {
+        console.warn('[CORRECT] ' + pendingLeft + ' question(s) sans verdict IA → correction locale du reste');
+        localFallbackCorrection(deterministicResults);
       }
 
       if (aiMerged > 0) {
@@ -3170,7 +3208,11 @@ async function correctExamHybrid(exam, subjectId, answers, uid, notebookContext)
   }
 
   const percentage = Math.round((finalScore / TOTAL_POINTS) * 100);
-  let grade = 'Insuffisant';
+  /* ✅ v9.6 — échelle d'appréciation du propriétaire : « médiocre, passable,
+     bien, assez bien, excellent, très bien » — « Insuffisant » devient
+     « Médiocre » (nouvelles notes) ; l'Épreuves remappe aussi l'ancien
+     libellé à l'affichage. */
+  let grade = 'Médiocre';
   if (percentage >= 90) grade = 'Excellent';
   else if (percentage >= 80) grade = 'Très bien';
   else if (percentage >= 70) grade = 'Bien';
@@ -3416,6 +3458,9 @@ async function examHandler(request, response) {
           totalScore: Number(data.totalScore || 20),
           percentage: Number(data.percentage || 0),
           grade: data.grade || null,
+          /* ✅ v9.6 — le TYPE voyage avec l'historique : Examen vs
+             Entraînement (affiché sur chaque mini-carte) */
+          fromNotebook: !!data.fromNotebook,
           createdAt: toISO(data.createdAt)
         };
       });
@@ -3453,9 +3498,7 @@ async function examHandler(request, response) {
       const snap = await ref.get();
       if (!snap.exists) return jsonError(response, 404, 'Examen introuvable.');
       const data = snap.data();
-      return response.status(200).json({
-        success: true,
-        exam: {
+        const exam = {
           id: snap.id,
           subject: data.subject,
           subjectKey: data.subjectKey || '',
@@ -3465,10 +3508,11 @@ async function examHandler(request, response) {
           totalScore: Number(data.totalScore || 20),
           percentage: Number(data.percentage || 0),
           grade: data.grade || null,
+          fromNotebook: !!data.fromNotebook,
           result: data.result || null,
           createdAt: toISO(data.createdAt)
-        }
-      });
+        };
+        return response.status(200).json({ success: true, exam });
     } catch (e) {
       if (isFirestoreQuotaError(e)) {
         armQuotaBreaker();

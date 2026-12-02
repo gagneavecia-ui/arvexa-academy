@@ -20,6 +20,39 @@ const REFERRAL_COMMISSION_RATE = 0.10;
 const REFERRAL_COMMISSION_RENEWAL = 0.20;
 
 /**
+ * ✅ v9.6 — RÉSERVATION ATOMIQUE du checkout (anti double-crédit) :
+ * le webhook SasPay et le canal vérification serveur peuvent arriver en
+ * MÊME TEMPS sur la même référence. Auparavant, chacun relisait le status
+ * PUIS activait hors transaction → un pack pouvait être crédité DEUX fois.
+ * Cette transaction lit le status ET pose « processing » EN UN SEUL BLOC
+ * atomique Firestore : un seul des deux canaux obtient la main.
+ * @returns { claimed: true } | { claimed: false, reason }
+ */
+async function claimPending(db, pendingRef, meta = {}) {
+  try {
+    const result = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(pendingRef);
+      if (!snap.exists) return { claimed: false, reason: 'pending_missing' };
+      const status = String(snap.data().status || '');
+      if (status === 'processed' || status === 'processing') {
+        return { claimed: false, reason: 'already_' + status };
+      }
+      tx.update(pendingRef, {
+        status: 'processing',
+        claimedAt: FieldValue.serverTimestamp(),
+        claimedVia: meta.processedVia || 'webhook'
+      });
+      return { claimed: true };
+    });
+    return result;
+  } catch (e) {
+    /* erreur transaction (race perdue inclus) : on ne crédite pas par défaut */
+    console.warn('🔒 Réservation pending échouée (anti double-crédit) :', e.message);
+    return { claimed: false, reason: 'claim_error' };
+  }
+}
+
+/**
  * Active un paiement confirmé :
  *  - kind 'credits'     → crédite aiCredits (transaction) + purchases/{ref}
  *  - kind 'subscription' → active premium + purchases/{ref} + clôt la
@@ -34,11 +67,34 @@ const REFERRAL_COMMISSION_RENEWAL = 0.20;
  * @returns { activated: true, kind } | { activated: false, reason }
  */
 export async function activateCheckout(db, pendingRef, pending, paidAmount, meta = {}) {
+  /* ✅ v9.6 — VERROU ATOMIQUE : un seul canal peut activer un paiement */
+  const claim = await claimPending(db, pendingRef, meta);
+  if (!claim.claimed) {
+    console.log('🔒 Checkout', pendingRef.id, 'déjà pris en charge (', claim.reason, ') — aucune double activation.');
+    return { activated: false, reason: claim.reason };
+  }
+
+  /* ✅ v9.6 — si l'activation ÉCHOUE après réservation (panne Firestore,
+     utilisateur introuvable…), le verrou est RELÂCHÉ (retour à « pending »)
+     pour que le webhook SasPay / le cron puissent réessayer proprement. */
+  try {
+    return await activateCheckoutInner(db, pendingRef, pending, paidAmount, meta);
+  } catch (err) {
+    try {
+      await pendingRef.update({ status: 'pending', releaseReason: String(err && err.message || err).slice(0, 200) });
+    } catch (e2) { /* best-effort */ }
+    throw err;
+  }
+}
+
+async function activateCheckoutInner(db, pendingRef, pending, paidAmount, meta = {}) {
   const userRef = db.collection('users').doc(pending.uid);
   const userSnap = await userRef.get();
   if (!userSnap.exists) {
+    /* ✅ v9.6 — on LÈVE : le filet de activateCheckout relâche le verrou
+       (retour « pending ») et le canal appelant peut réessayer plus tard. */
     console.error('🚫 Utilisateur introuvable pour le checkout :', pending.uid, pendingRef.id);
-    return { activated: false, reason: 'user_not_found' };
+    throw new Error('user_not_found:' + pending.uid);
   }
 
   const now = new Date();

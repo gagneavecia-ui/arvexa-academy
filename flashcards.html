@@ -958,11 +958,56 @@
         chip.classList.add('show');
         chip.classList.toggle('zero', credits <= 0);
       }
+      /* ✅ v9.6 — sème le stock partagé : la chip reste vivante même hors
+         lecture serveur réussie, et les autres pages voient le même solde. */
+      try { if (window.ARVEXA_CREDITS && window.ARVEXA_CREDITS.seed) window.ARVEXA_CREDITS.seed(d); } catch (e0) {}
       updateCta();
     } catch (e) {
-      chip.classList.remove('show');
+      /* ✅ v9.6 — sur erreur (quota/réseau) : on NE CACHE PAS la chip et on
+         ne peint pas de zéro — les dernières valeurs restent, relance ci-dessous. */
+      scheduleBalanceRetry(user, 0);
     }
   }
+  /* ✅ v9.6 — relance du solde (jusqu'à 3 fois) : jamais de compteur faux. */
+  function scheduleBalanceRetry(user, attempt) {
+    if (attempt >= 3) return;
+    const delays = [2000, 6000, 15000];
+    setTimeout(() => {
+      const u = auth.currentUser;
+      if (!u || u.uid !== user.uid) return;
+      getDoc(doc(db, 'users', u.uid), { source: 'server' }).then((snap) => {
+        const d = snap.exists() ? snap.data() : {};
+        premium = isPremiumUser(d);
+        if (premium) { credits = null; chip.classList.remove('show', 'zero'); badge.classList.add('visible'); updateCta(); return; }
+        badge.classList.remove('visible');
+        let expiryMs = 0;
+        if (d.creditsExpiry && typeof d.creditsExpiry.toDate === 'function') expiryMs = d.creditsExpiry.toDate().getTime();
+        else if (d.creditsExpiry && d.creditsExpiry.seconds) expiryMs = d.creditsExpiry.seconds * 1000;
+        const expired = expiryMs && expiryMs <= Date.now();
+        credits = (expired ? 0 : Math.max(0, Number(d.aiCreditsFlash || 0))) + (expired ? 0 : Math.max(0, Number(d.aiCredits || 0)));
+        $('creditsChipValue').textContent = String(credits);
+        chip.classList.add('show');
+        chip.classList.toggle('zero', credits <= 0);
+        updateCta();
+      }).catch(() => scheduleBalanceRetry(user, attempt + 1));
+    }, delays[attempt] || 6000);
+  }
+  /* ✅ v9.6 — PASTILLE VIVANTE : suit le bus temps réel du site (recharge
+     admin, consommation dans une autre page) — repeint sans rafraîchir. */
+  try {
+    window.addEventListener('arvexa:credits', () => {
+      if (premium) return;
+      if (!window.ARVEXA_CREDITS || typeof ARVEXA_CREDITS.balance !== 'function') return;
+      const b = ARVEXA_CREDITS.balance('flash');
+      if (b === null || b === undefined) return;
+      credits = b;
+      $('creditsChipValue').textContent = String(b);
+      const chipEl = $('creditsChip');
+      chipEl.classList.add('show');
+      chipEl.classList.toggle('zero', b <= 0);
+      updateCta();
+    });
+  } catch (e) {}
 
   $('refreshBtn').addEventListener('click', () => {
     if (window.ARVEXA_REFRESH && window.ARVEXA_REFRESH.run) { window.ARVEXA_REFRESH.run(); return; }

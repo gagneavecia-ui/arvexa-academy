@@ -218,6 +218,39 @@ export default async function handler(req, res) {
     // 2. Référence générée côté serveur
     const reference = `ARV-${Date.now()}-${String(uid).slice(0, 6)}`;
 
+    // ✅ v9.6 — 2bis. L'ENREGISTREMENT SERVEUR EST ÉCRIT AVANT L'APPEL SASPAY :
+    //    si l'écriture Firestore échouait APRÈS création de session, l'élève
+    //    pouvait payer sans aucun enregistrement → activation refusée pour
+    //    toujours (fail-closed). Désormais le doc existe AVANT (status
+    //    « creating ») : quel que soit ce qui arrive ensuite, la référence est
+    //    traçable et le webhook / le cron la retrouvent.
+    try {
+      const batch = db.batch();
+      batch.set(db.collection('saspayPendingCheckouts').doc(reference), {
+        uid,
+        kind: checkoutKind,
+        plan: planValue,
+        productId: productInfo ? productInfo.productId : null,
+        productTitle: productInfo ? productInfo.title : null,
+        credits: productInfo ? productInfo.credits : null,
+        validityDays: productInfo ? productInfo.validityDays : null,
+        creditPage: productInfo ? (productInfo.creditPage || null) : null,
+        amount,
+        saspaySessionId: null,
+        promo: promoApplied ? promoApplied.code : null,
+        status: 'creating',
+        createdAt: FieldValue.serverTimestamp()
+      });
+      batch.set(db.collection('users').doc(uid), {
+        saspayCheckoutReference: reference,
+        saspayCheckoutStartedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+      await batch.commit();
+    } catch (e) {
+      console.error('🔴 Écriture préalable Firestore impossible pour', reference, ':', e.message);
+      return res.status(503).json({ error: 'Service momentanément indisponible — réessaie dans un instant.' });
+    }
+
     // 3. Appel SasPay
     const API_KEY = process.env.SASPAY_API_KEY;
     if (!API_KEY) return res.status(500).json({ error: 'SASPAY_API_KEY manquante' });
@@ -250,37 +283,32 @@ export default async function handler(req, res) {
     const responseText = await saspayRes.text();
     let data;
     try { data = JSON.parse(responseText); } catch (e) {
+      /* ✅ v9.6 — session non créée : le doc pré-écrit est marqué « failed »
+         (le cron le clôtura proprement) au lieu de rester « creating ». */
+      try { await db.collection('saspayPendingCheckouts').doc(reference).update({ status: 'failed', failReason: 'saspay_non_json' }); } catch (e2) {}
       return res.status(500).json({ error: 'SasPay non-JSON', raw: responseText.substring(0, 300) });
     }
 
     if (!data.success) {
+      try { await db.collection('saspayPendingCheckouts').doc(reference).update({ status: 'failed', failReason: 'saspay_error' }); } catch (e2) {}
       return res.status(500).json({ error: 'Erreur SasPay', sasPayRaw: data });
     }
 
     const checkoutUrl = data.data?.checkout_url || data.data?.payment_url || data.data?.url;
-    if (!checkoutUrl) return res.status(500).json({ error: 'URL absente', raw: data.data });
+    if (!checkoutUrl) {
+      try { await db.collection('saspayPendingCheckouts').doc(reference).update({ status: 'failed', failReason: 'url_absente' }); } catch (e2) {}
+      return res.status(500).json({ error: 'URL absente', raw: data.data });
+    }
 
-    // 4. 🔒 Enregistrement serveur du checkout attendu :
-    //    le webhook comparera le montant réellement payé à `amount` ci-dessous.
+    // 4. 🔒 MISE À JOUR de l'enregistrement serveur (créé AVANT l'appel) :
+    //    session SasPay + passage à « pending ». Le webhook comparera le
+    //    montant réellement payé à `amount`.
     try {
       const batch = db.batch();
-      batch.set(db.collection('saspayPendingCheckouts').doc(reference), {
-        uid,
-        kind: checkoutKind,
-        plan: planValue,
-        productId: productInfo ? productInfo.productId : null,
-        productTitle: productInfo ? productInfo.title : null,
-        credits: productInfo ? productInfo.credits : null,
-        validityDays: productInfo ? productInfo.validityDays : null,
-        // ⚡ v8.64a — réserve cible du pack (resume/chat/exam/null)
-        creditPage: productInfo ? (productInfo.creditPage || null) : null,
-        amount,
-        // ⚡ v8.59a — id de session SasPay : permet à /api/verifier-paiement
-        // de relire le statut de paiement côté serveur (canal de secours)
+      batch.update(db.collection('saspayPendingCheckouts').doc(reference), {
         saspaySessionId: data.data?.id || null,
-        promo: promoApplied ? promoApplied.code : null,
         status: 'pending',
-        createdAt: FieldValue.serverTimestamp()
+        updatedAt: FieldValue.serverTimestamp()
       });
       batch.set(db.collection('users').doc(uid), {
         saspayCheckoutReference: reference,
@@ -289,9 +317,10 @@ export default async function handler(req, res) {
       }, { merge: true });
       await batch.commit();
     } catch (e) {
-      // Échec d'écriture : le paiement peut continuer, mais le webhook refusera
-      // d'activer l'abonnement sans enregistrement serveur (fail-closed).
-      console.error('🔴 Écriture Firestore impossible pour', reference, ':', e.message);
+      // Le doc pré-écrit reste en « creating » avec la référence : le cron
+      // verifier-paiement le reprendra (il relit SasPay par référence) au
+      // lieu d'un paiement orphelin.
+      console.error('🔴 Mise à jour Firestore impossible pour', reference, ':', e.message);
     }
 
     return res.status(200).json({ ok: true, reference, checkoutUrl, amount, promoApplied });

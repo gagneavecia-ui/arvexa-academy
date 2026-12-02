@@ -3400,7 +3400,11 @@ async function getSmartCard(uid) {
     },
     summary: { totalChapters: (dashboard.summary || {}).totalChapters || 0, totalSections: (dashboard.summary || {}).totalSections || 0, subjectsCount: subjects.length },
     subjects,
-    lacune
+    lacune,
+    /* ✅ v9.6 — la SÉRIE 🔥 voyage avec la carte intelligente : l'accueil
+       affiche la vraie série serveur (multi-appareils), pas seulement la
+       série locale de l'appareil. */
+    streak: dashboard.streak || { current: 0, best: 0 }
   };
 }
 

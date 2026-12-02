@@ -297,28 +297,31 @@
     /* ═══ ✅ v8.77a — PACKS RETAPÉS : rangées pleines « 1 requête = tout » ═══
        Fini les mini-cartes 2 colonnes tirées de Firestore : chaque offre est
        une rangée premium avec le processus complet affiché sur la carte. */
-    .packs-list { display: flex; flex-direction: column; gap: 10px; }
+    /* ✅ v9.6 — CARTES PLUS COMPACTES (demande du propriétaire : « tu réduis
+       la taille de la carte de la page marketplace ») : paddings, icônes et
+       typographies resserrés, lisibilité intacte. */
+    .packs-list { display: flex; flex-direction: column; gap: 8px; }
 
-    .pack-card.row { padding: 14px 15px 12px; gap: 9px; }
+    .pack-card.row { padding: 11px 12px 9px; gap: 8px; }
 
-    .pack-row-top { display: flex; align-items: center; gap: 12px; }
+    .pack-row-top { display: flex; align-items: center; gap: 10px; }
 
-    .pack-card.row .pack-icon { width: 40px; height: 40px; border-radius: 13px; font-size: 16px; flex-shrink: 0; }
+    .pack-card.row .pack-icon { width: 34px; height: 34px; border-radius: 11px; font-size: 14px; flex-shrink: 0; }
 
     .pack-row-mid { flex: 1; min-width: 0; }
 
     .pack-row-mid .pack-name {
-      font-size: 14.5px; margin-top: 0;
+      font-size: 13px; margin-top: 0;
       display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
     }
 
     .pack-flag {
-      font-size: 8.5px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase;
+      font-size: 8px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase;
       color: var(--bg-dark); background: linear-gradient(135deg, var(--accent-bright), var(--accent));
-      padding: 3px 8px; border-radius: 999px; flex-shrink: 0;
+      padding: 2.5px 7px; border-radius: 999px; flex-shrink: 0;
     }
 
-    .pack-desc { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; margin-top: 3px; }
+    .pack-desc { font-size: 10.8px; color: var(--text-dim); line-height: 1.45; margin-top: 2px; }
 
     .pack-desc b { color: var(--accent-bright); font-weight: 800; }
 
@@ -326,23 +329,23 @@
 
     .pack-row-price .amount {
       font-family: 'Playfair Display', serif;
-      font-size: 23px; font-weight: 800; color: var(--text-light);
+      font-size: 20px; font-weight: 800; color: var(--text-light);
       text-shadow: 0 2px 14px rgba(224,184,74,.16);
     }
 
     .pack-row-price .cur {
-      display: block; font-size: 9.5px; font-weight: 700;
+      display: block; font-size: 9px; font-weight: 700;
       color: var(--text-dim); margin-top: 1px;
     }
 
-    .pack-validity-row { font-size: 10.5px; color: var(--text-dim); }
+    .pack-validity-row { font-size: 10px; color: var(--text-dim); }
 
-    .pack-validity-row i { color: var(--accent-bright); margin-right: 3px; font-size: 10px; }
+    .pack-validity-row i { color: var(--accent-bright); margin-right: 3px; font-size: 9.5px; }
 
     @media (max-width: 400px) {
-      .pack-row-top { gap: 10px; }
-      .pack-row-price .amount { font-size: 19px; }
-      .pack-desc { font-size: 11px; }
+      .pack-row-top { gap: 9px; }
+      .pack-row-price .amount { font-size: 17px; }
+      .pack-desc { font-size: 10.3px; }
     }
 
     @media (max-width: 340px) {
@@ -828,20 +831,19 @@
       .trust-row { gap: 10px; }
       .trust-chip { font-size: 12px; padding: 10px 12px; }
       .section-title { font-size: 19px; margin: 34px 0 18px; }
-      .packs-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .packs-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
       /* les titres de groupe (Résumé / Examens / Flash Cards) occupent
          toute la largeur : chaque groupe garde son rang de 3 packs */
       .packs-list .cp-group-head { grid-column: 1 / -1; }
-      .pack-card { padding: 20px 18px 18px; border-radius: 20px; gap: 8px; }
-      .pack-icon { width: 44px; height: 44px; border-radius: 14px; font-size: 18px; }
-      .pack-name { font-size: 15.5px; }
-      .pack-desc { font-size: 12.5px; }
-      .pack-row-price .amount, .pack-price .amount { font-size: 29px; }
-      .pk-auto, .pk-manual { font-size: 12px; min-height: 38px; }
-      .packs-grid { gap: 16px; }
+      .pack-card { padding: 15px 14px 13px; border-radius: 18px; gap: 7px; }
+      .pack-icon { width: 37px; height: 37px; border-radius: 12px; font-size: 15px; }
+      .pack-name { font-size: 14px; }
+      .pack-desc { font-size: 11.8px; }
+      .pack-row-price .amount, .pack-price .amount { font-size: 24px; }
+      .pk-auto, .pk-manual { font-size: 11.5px; min-height: 34px; }
+      .packs-grid { gap: 12px; }
       .teaser { padding: 20px 22px; }
       .support-box { padding: 20px 22px; }
-      .amb-cta { padding: 20px 24px; }
     }
     /* ✅ v8.80 — PLANCHERS DE LISIBILITÉ : même dans un état dégradé
        (conteneur parasite), aucun bloc ne se replie sous une largeur
@@ -1317,15 +1319,9 @@
     </div>
     </div>
 
-    <!-- ═══ AMBASSADEUR ═══ -->
-    <a href="ambassadeur.html" class="amb-cta">
-      <i class="fas fa-crown crown"></i>
-      <div class="amb-cta-body">
-        <h3>Programme Ambassadeur ARVEXA</h3>
-        <p>Partage l'app, gagne 10 % sur chaque abonnement de tes filleuls.</p>
-      </div>
-      <i class="fas fa-chevron-right arrow"></i>
-    </a>
+    <!-- ✅ v9.6 — AMBASSADEUR RETIRÉ DE LA MARKETPLACE (demande du
+         propriétaire : « tu gardes le fichier mais tu enlèves tout ce qui
+         est chemin vers l'ambassadeur ») -->
 
     <!-- ═══ SUPPORT (⚡ v8.72a — élément manquant de la boutique) ═══ -->
     <div class="support-box">
@@ -1384,7 +1380,7 @@
     getAuth, onAuthStateChanged
   } from "firebase/auth";
   import {
-    collection, doc, getDoc, getDocs, getFirestore, updateDoc, addDoc, serverTimestamp
+    collection, doc, getDoc, getDocs, getFirestore, updateDoc, addDoc, serverTimestamp, onSnapshot
   } from "firebase/firestore";
 
   const firebaseConfig = {
@@ -1761,19 +1757,52 @@
       try { if (window.ARVSkel) ARVSkel.settled('balance'); } catch (e) {}
       return;
     }
+    /* ✅ v9.6 — PEINTURE INSTANTANÉE depuis le cache local (les données de
+       l'élève sont visibles avant même que Firestore réponde), puis le
+       rendu SERVEUR + TEMPS RÉEL viennent corriger derrière. */
     try {
-      /* ✅ v9.5 — LECTURE SERVEUR FORCÉE (audit compteur figé : « j'achète
-         des requêtes dans la page admis, le compteur de la marketplace ne
-         se met pas à jour même si je rafraîchis »). getDoc sans option
-         peut resservir la copie cache du SDK → { source: 'server' }
-         garantit le vrai solde Firestore à chaque ouverture/refresh,
-         exactement comme l'accueil (refreshDashboard). */
+      const cached = JSON.parse(localStorage.getItem('arvexa_user_data') || 'null');
+      if (cached && (!cached._uid || cached._uid === user.uid)) renderBalance(cached);
+    } catch (e) {}
+    /* ✅ v9.6 — SOLDE TEMPS RÉEL : un onSnapshot sur users/{uid}. Quand
+       l'admin active des requêtes / un abonnement, la marketplace se
+       repeint TOUTE SEULE (même sans rafraîchir, même sans quitter la page) */
+    try {
+      if (window.__mktBalUnsub) { try { window.__mktBalUnsub(); } catch (e) {} window.__mktBalUnsub = null; }
+      window.__mktBalUnsub = onSnapshot(doc(db, 'users', user.uid),
+        (snap) => {
+          const d = snap.exists() ? snap.data() : {};
+          renderBalance(d);
+          try {
+            localStorage.setItem('arvexa_user_data', JSON.stringify(Object.assign({}, d, { _uid: user.uid, _cachedAt: Date.now() })));
+          } catch (e) {}
+          if (window.ARVEXA_CREDITS && window.ARVEXA_CREDITS.seed) window.ARVEXA_CREDITS.seed(d);
+          try { if (window.ARVSkel) ARVSkel.settled('balance'); } catch (e) {}
+        },
+        (err) => {
+          console.warn('[Balance] temps réel :', err.code || err.message);
+        }
+      );
+    } catch (e) { /* SDK non prêt : la lecture serveur ci-dessous suffit */ }
+    try {
+      /* ✅ v9.5+9.6 — LECTURE SERVEUR FORCÉE : { source: 'server' } garantit
+         le vrai solde Firestore à chaque ouverture/refresh. ✅ v9.6 — SUR
+         ERREUR (quota, réseau) on ne peint JAMAIS des zéros : les
+         dernières valeurs affichées restent, et on relance (jusqu'à 3
+         fois, délai croissant). Un compteur faux est pire qu'un compteur
+         en attente. */
       const snap = await getDoc(doc(db, 'users', user.uid), { source: 'server' });
-      renderBalance(snap.exists() ? snap.data() : {});
+      const d = snap.exists() ? snap.data() : {};
+      renderBalance(d);
+      try {
+        localStorage.setItem('arvexa_user_data', JSON.stringify(Object.assign({}, d, { _uid: user.uid, _cachedAt: Date.now() })));
+      } catch (e) {}
+      if (window.ARVEXA_CREDITS && window.ARVEXA_CREDITS.seed) window.ARVEXA_CREDITS.seed(d);
       try { if (window.ARVSkel) ARVSkel.settled('balance'); } catch (e) {}
     } catch (e) {
-      renderBalance({});
+      console.warn('[Balance] lecture serveur :', e && (e.code || e.message));
       try { if (window.ARVSkel) ARVSkel.settled('balance'); } catch (e) {}
+      scheduleBalanceRetry(user, 0);
     }
     loadLibrary(user.uid);
   });
@@ -1812,13 +1841,39 @@
     const user = auth.currentUser;
     if (!user) return;
     /* ✅ v9.5 — même correction : le ↻ et les retours de paiement relisent
-       TOUJOURS le SERVEUR (jamais la copie locale du SDK). */
+       TOUJOURS le SERVEUR (jamais la copie locale du SDK). ✅ v9.6 — sur
+       erreur, relance programmée au lieu de peindre des zéros. */
     getDoc(doc(getFirestore(app), 'users', user.uid), { source: 'server' }).then((snap) => {
-      renderBalance(snap.exists() ? snap.data() : {});
+      const d = snap.exists() ? snap.data() : {};
+      renderBalance(d);
+      try {
+        localStorage.setItem('arvexa_user_data', JSON.stringify(Object.assign({}, d, { _uid: user.uid, _cachedAt: Date.now() })));
+      } catch (e) {}
+      if (window.ARVEXA_CREDITS && window.ARVEXA_CREDITS.seed) window.ARVEXA_CREDITS.seed(d);
       try { if (window.ARVSkel) ARVSkel.settled('balance'); } catch (e) {}
     }).catch(() => {
+      scheduleBalanceRetry(user, 0);
       try { if (window.ARVSkel) ARVSkel.settled('balance'); } catch (e) {}
     });
+  }
+
+  /* ✅ v9.6 — RELANCE DU SOLDE (quota Firestore, micro-coupure réseau) :
+     jusqu'à 3 tentatives espacées (2 s, 6 s, 15 s). Ne peint jamais 0. */
+  function scheduleBalanceRetry(user, attempt) {
+    if (attempt >= 3) return;
+    const delays = [2000, 6000, 15000];
+    setTimeout(() => {
+      const u = auth.currentUser;
+      if (!u || u.uid !== user.uid) return;
+      getDoc(doc(getFirestore(app), 'users', u.uid), { source: 'server' }).then((snap) => {
+        const d = snap.exists() ? snap.data() : {};
+        renderBalance(d);
+        try {
+          localStorage.setItem('arvexa_user_data', JSON.stringify(Object.assign({}, d, { _uid: u.uid, _cachedAt: Date.now() })));
+        } catch (e) {}
+        if (window.ARVEXA_CREDITS && window.ARVEXA_CREDITS.seed) window.ARVEXA_CREDITS.seed(d);
+      }).catch(() => scheduleBalanceRetry(user, attempt + 1));
+    }, delays[attempt] || 6000);
   }
 
   /* ✅ v8.82 — bouton ↻ RAFFRAÎCHIR : il était affiché sans aucun

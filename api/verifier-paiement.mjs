@@ -242,7 +242,10 @@ async function rescanPaiements(req, res) {
     }
 
     const pendingSnap = await db.collection('saspayPendingCheckouts')
-      .where('status', '==', 'pending')
+      /* ✅ v9.6 — le rescan couvre AUSSI les « creating » (doc écrit avant
+         l'appel SasPay, mise à jour de session possiblement ratée) : aucun
+         paiement ne peut rester orphelin faute d'avoir été balayé. */
+      .where('status', 'in', ['pending', 'creating'])
       .limit(RESCAN_MAX)
       .get();
 

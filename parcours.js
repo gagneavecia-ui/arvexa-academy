@@ -282,7 +282,8 @@
             localStorage.setItem(SMART_CACHE_KEY, JSON.stringify({
               at: Date.now(), success: true, _uid: __smartUid(),
               study: data.study, summary: data.summary,
-              subjects: data.subjects, lacune: data.lacune
+              subjects: data.subjects, lacune: data.lacune,
+              streak: data.streak || null
             }));
           } catch (e) {}
           renderIndexCard();
@@ -426,8 +427,14 @@
     if (stT) stT.textContent = study.totalLabel || fmtMinLocal(study.totalMinutes || 0);
     var stS = byId('psStatStreak');
     if (stS) {
-      var sTxt = '0 j';
-      try { sTxt = ((window.ARVEXA_STREAK && window.ARVEXA_STREAK.get().count) || 0) + ' j'; } catch (eS) {}
+      /* ✅ v9.6 — SÉRIE FIDÈLE (bugs signalés : « ça ne fonctionne pas comme
+         il faut ») : le MAXIMUM entre la série SERVEUR (activité réelle
+         multi-appareils, getDashboard → d.streak.current) et la série LOCALE
+         du module multi-appareils. Jamais 0 si l'élève a bossé. */
+      var sSrv = 0, sLoc = 0;
+      try { sSrv = Math.max(0, Math.floor(Number((d && d.streak && (d.streak.current || d.streak.count)) || 0))); } catch (eS0) {}
+      try { sLoc = ((window.ARVEXA_STREAK && window.ARVEXA_STREAK.get().count) || 0); } catch (eS1) {}
+      var sTxt = Math.max(sSrv, sLoc) + ' j';
       stS.textContent = sTxt;
     }
     var stN = byId('psStatSections');
@@ -580,6 +587,19 @@
     setTimeout(fetchSmart, 1200);
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') { loadLocal(); renderIndexCard(); renderPage(); setTimeout(fetchSmart, 400); }
+    });
+    /* ✅ v9.6 — COMPTEURS TOUJOURS VIVANTS : la carte du parcours se repeint
+       dès que le tableau de bord serveur arrive (fetchBadgeDashboard diffuse
+       'arvexa-progress-updated' sur l'accueil) et à chaque évolution de la
+       série 🔥 (module arvexa-streak, même depuis un autre onglet). Fini les
+       compteurs restés à 0 alors que les données sont déjà là. */
+    window.addEventListener('arvexa-progress-updated', function () {
+      loadLocal();
+      renderIndexCard();
+    });
+    window.addEventListener('arvexa-streak-change', function () {
+      loadLocal();
+      renderIndexCard();
     });
   }
 

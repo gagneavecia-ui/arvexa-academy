@@ -309,17 +309,117 @@ main.shell { width: 100%; max-width: 780px; margin: 0 auto; padding: 18px 16px c
 .qd-fb .lbl { color: var(--accent-bright); font-weight: 700; }
 
 /* ── Historique ── */
-.hist-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg-card); border: 1px solid var(--card-border);
-  border-radius: var(--radius); padding: 14px 15px; margin-bottom: 10px; }
-.hist-item b { display: block; font-size: 13.5px; color: var(--text-light); }
-.hist-item span { font-size: 11.5px; color: var(--text-muted); }
-.hist-score { font-size: 15px; font-weight: 800; color: var(--accent-bright); white-space: nowrap; }
-.hist-btns { display: flex; gap: 6px; flex-shrink: 0; }
-.hist-btns button { width: 34px; height: 34px; border-radius: 10px; background: var(--bg-surface); border: 1px solid rgba(255,255,255,0.09); color: var(--text-dim); font-size: 12.5px; }
+/* ✅ v9.6 — mini-cartes d'historique (principe Résumé) : icône, matière +
+   type, date, APPRÉCIATION à droite (médiocre → excellent), note, flèche.
+   La carte entière est appuyable → correction détaillée. */
+.hist-item { display: flex; align-items: center; gap: 11px; background: var(--bg-card); border: 1px solid var(--card-border);
+  border-radius: var(--radius); padding: 12px 13px; margin-bottom: 9px; cursor: pointer; transition: var(--transition); }
+.hist-item:active { transform: scale(0.985); }
+.hist-item:hover { border-color: rgba(224,184,74,0.35); }
+.hist-ico { width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 16px; background: rgba(184,134,11,0.12); border: 1px solid rgba(224,184,74,0.18); }
+.hist-body { flex: 1; min-width: 0; }
+.hist-body b { display: block; font-size: 13px; color: var(--text-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist-body span { font-size: 11px; color: var(--text-muted); }
+.hist-btns { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.hist-grade { font-size: 10px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase;
+  padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+.hist-grade.g-excellent { color: #3AB67E; background: rgba(58,182,126,.12); border: 1px solid rgba(58,182,126,.3); }
+.hist-grade.g-tresbien { color: #4FBE8E; background: rgba(79,190,142,.10); border: 1px solid rgba(79,190,142,.28); }
+.hist-grade.g-bien { color: var(--accent-bright); background: rgba(184,134,11,.10); border: 1px solid rgba(224,184,74,.3); }
+.hist-grade.g-assezbien { color: #D9A441; background: rgba(217,164,65,.10); border: 1px solid rgba(217,164,65,.3); }
+.hist-grade.g-passable { color: #D98A44; background: rgba(217,138,68,.10); border: 1px solid rgba(217,138,68,.3); }
+.hist-grade.g-mediocre { color: #E8A09A; background: rgba(192,57,43,.10); border: 1px solid rgba(192,57,43,.35); }
+.hist-score { font-size: 14.5px; font-weight: 800; color: var(--accent-bright); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hist-chev { color: var(--text-muted); font-size: 12px; flex-shrink: 0; }
+html[data-theme="light"] .hist-item { background: rgba(122,90,8,.03); }
+html[data-theme="light"] .hist-grade.g-mediocre { color: #8E3B30; }
+html[data-theme="light"] .hist-grade.g-passable { color: #9A6218; }
+html[data-theme="light"] .hist-grade.g-assezbien { color: #8A6410; }
 .upsell { text-align: center; padding: 24px 18px; }
 .upsell i { font-size: 26px; color: var(--accent-bright); }
 .upsell b { display: block; font-size: 15px; margin: 8px 0 4px; color: var(--text-light); }
 .upsell p { font-size: 12.5px; color: var(--text-dim); margin-bottom: 14px; }
+
+/* ── ✅ v9.6 — CARTE NOTE GLOBALE (moyenne /20) ── */
+.moyenne-card { padding: 16px 18px 15px; }
+.moyenne-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.stat-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim);
+  display: inline-flex; align-items: center; gap: 7px; }
+.stat-eyebrow i { color: var(--accent-bright); }
+.moyenne-count { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+.moyenne-row { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.moyenne-row .score-note { margin: 0; }
+.moyenne-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.moyenne-side .score-grade { margin: 0; }
+.moyenne-best { font-size: 11.5px; color: var(--text-muted); }
+
+/* ── ✅ v9.6 — BOUTON PRÉPARER (modèle du bouton Ajouter de la page Résumé) ── */
+.add-course-btn {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  width: 100%; padding: 16px 20px; border-radius: 20px;
+  background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+  color: var(--on-gold, #0A0A0A); font-weight: 700; font-size: 15px;
+  border: none; margin: 16px 0 20px; cursor: pointer;
+  transition: var(--transition);
+  box-shadow: 0 4px 16px rgba(184, 134, 11, 0.25);
+}
+.add-course-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(184, 134, 11, 0.4); }
+.add-course-btn:active { transform: scale(0.97); }
+.add-course-btn .add-plus {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: rgba(10, 10, 10, 0.16);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+
+/* ── ✅ v9.6 — MODALE PRÉPARER (même gabarit que la modale Ajouter du Résumé) ── */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 11000;
+  display: none; align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, 0.85);
+}
+.modal-backdrop.show { display: flex; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  width: 100%; max-width: 640px; max-height: 92vh;
+  background: var(--bg-surface);
+  border-top: 1px solid rgba(224, 184, 74, 0.2);
+  border-radius: 20px 20px 0 0;
+  padding: 24px 20px;
+  padding-bottom: calc(24px + var(--safe-bottom));
+  overflow-y: auto; position: relative;
+  animation: slideUp 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(90deg, transparent, var(--accent-bright), transparent);
+}
+.dicta-modal { height: 88vh; display: flex; flex-direction: column; overflow: hidden; padding-top: 18px; }
+.dicta-modal .modal-head { flex: 0 0 auto; margin-bottom: 12px; padding: 0 6px; }
+.prep-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px 6px 6px; }
+.modal-close {
+  position: absolute; top: 14px; right: 14px;
+  width: 32px; height: 32px; border-radius: 10px;
+  border: 1px solid var(--card-border);
+  background: rgba(255,255,255,0.03);
+  color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; transition: var(--transition);
+  z-index: 5; cursor: pointer;
+}
+.modal-close:hover { color: var(--text-light); border-color: rgba(224, 184, 74, 0.3); }
+.modal-head { text-align: center; margin-bottom: 20px; padding: 0 30px; }
+.modal-head h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 19px; font-weight: 700;
+  color: var(--text-light); margin-bottom: 6px;
+}
+.modal-head p { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+html[data-theme="light"] .modal { background: var(--bg-surface); }
+html[data-theme="light"] .modal-close { background: rgba(122,90,8,.05); }
 
 /* ── Bandeau reprise ── */
 .resume-band { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: rgba(58,182,126,0.08);
@@ -397,7 +497,9 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
 
 <main class="shell">
 
-  <!-- ═══ PRÉPARATION ═══ -->
+  <!-- ═══ ✅ v9.6 — ACCUEIL DE LA PAGE ÉPREUVES (principe de la page Résumé) :
+       note globale /20 en carte, bouton PRÉPARER (modèle du bouton Ajouter),
+       historique des examens & entraînements avec appréciations. ═══ -->
   <section class="view active" id="view-prep">
     <div class="hero">
       <h2>Choisis ton <em>épreuve</em></h2>
@@ -409,54 +511,35 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
       <button id="resumeBtn" type="button"><i class="fas fa-arrow-rotate-left"></i> Reprendre</button>
     </div>
 
-    <div class="card gold-card">
-      <div class="step-block">
-        <div class="step-label"><i class="fas fa-book-open"></i> La source de ton épreuve</div>
-        <div class="source-toggle">
-          <button class="source-btn active" id="srcBlanc" type="button">
-            <b><i class="fas fa-file-pen"></i> Examen blanc</b>
-            <span>Toutes les leçons, comme au vrai examen.</span>
-          </button>
-          <button class="source-btn" id="srcCahier" type="button">
-            <b><i class="fas fa-notebook"></i> Mon cahier Résumé</b>
-            <span>L'épreuve lit TON cours résumé.</span>
-          </button>
-        </div>
-        <div id="chapterWrap" style="display:none; margin-top:12px">
-          <!-- ✅ v8.85 — dropdown custom aux couleurs du site (remplace le select natif) -->
-          <div class="dd" id="chapterDD">
-            <button type="button" class="dd-btn" id="chapterDDBtn" aria-haspopup="listbox" aria-expanded="false">
-              <span class="dd-label is-placeholder" id="chapterDDLabel">Choisis d'abord ta matière…</span>
-              <i class="fas fa-chevron-down dd-chev"></i>
-            </button>
-            <div class="dd-list" id="chapterDDList" role="listbox" aria-label="Choisis ton cours"></div>
-          </div>
-          <div class="chapter-hint" id="chapterHint">Ton épreuve reprendra exactement le contenu de ce cours.</div>
+    <!-- ✅ v9.6 — CARTE NOTE GLOBALE : ta moyenne sur 20, calculée sur TOUTES
+         tes épreuves corrigées (examens + entraînements), comme la carte
+         statistiques de la page Résumé. -->
+    <div class="card gold-card moyenne-card" id="moyenneCard" aria-label="Ma note globale">
+      <div class="moyenne-head">
+        <span class="stat-eyebrow"><i class="fas fa-chart-simple"></i> Ma note globale</span>
+        <span class="moyenne-count" id="moyCount">…</span>
+      </div>
+      <div class="moyenne-row">
+        <div class="score-note"><span id="moyVal">–</span><small>/20</small></div>
+        <div class="moyenne-side">
+          <div class="score-grade" id="moyGrade">—</div>
+          <div class="moyenne-best" id="moyBest">Meilleure note : —</div>
         </div>
       </div>
-
-      <div class="step-block">
-        <div class="step-label"><i class="fas fa-layer-group"></i> Ta matière <span id="subjectCount" style="font-weight:600;color:var(--text-muted);font-size:11px"></span></div>
-        <!-- ✅ v8.85 — SEULES les matières du Résumé de l'élève apparaissent ici -->
-        <div class="subject-grid" id="subjectGrid"></div>
-        <div class="subject-empty" id="subjectEmpty" style="display:none">
-          <i class="fas fa-book-open"></i>
-          <b>Aucune matière résumée pour l'instant</b>
-          <span>Tes épreuves naissent de tes cours : ajoute d'abord une leçon dans ta page Résumé, elle apparaîtra ici.</span>
-          <a href="arv-progress.html"><i class="fas fa-plus"></i> Ajouter un cours dans le Résumé</a>
-        </div>
-      </div>
-
-      <div class="step-block" id="durBlock">
-        <div class="step-label"><i class="fas fa-stopwatch"></i> Durée</div>
-        <div class="dur-row" id="durRow"></div>
-      </div>
-
-      <button class="cta" id="generateBtn" type="button"><i class="fas fa-wand-magic-sparkles"></i> Générer l'épreuve</button>
-      <div class="cta-hint" id="ctaHint">1 requête = épreuve complète + correction détaillée.</div>
+      <div class="score-bar"><i id="moyBarFill"></i></div>
     </div>
 
-    <div class="section-title"><i class="fas fa-clock-rotate-left"></i> Tes épreuves précédentes</div>
+    <!-- ✅ v9.6 — BOUTON PRÉPARER : même modèle que le bouton « Ajouter » de
+         la page Résumé — il ouvre la feuille de préparation. -->
+    <button class="add-course-btn" id="prepBtn" aria-label="Préparer une épreuve">
+      <span class="add-plus"><i class="fas fa-plus"></i></span>
+      <span>Préparer</span>
+    </button>
+
+    <!-- ✅ v9.6 — HISTORIQUE premium & gratuit : chaque épreuve est une
+         mini-carte avec son APPRÉCIATION à droite (médiocre → excellent) ;
+         un appui ouvre les réponses détaillées et la correction complète. -->
+    <div class="section-title"><i class="fas fa-clock-rotate-left"></i> Historique <span>examens &amp; entraînements</span></div>
     <div class="card" id="histCard"><div class="empty" id="histEmpty">Chargement…</div></div>
     <div class="cta-hint" id="histNote" style="display:none; margin-top:-6px;"></div>
   </section>
@@ -513,6 +596,66 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
   <div class="exam-footer-inner">
     <span class="footer-count" id="footerCount"><b>0</b>/0 traitées</span>
     <button class="footer-btn" id="finishBtn" type="button"><i class="fas fa-paper-plane"></i> Terminer et corriger</button>
+  </div>
+</div>
+
+<!-- ═══ ✅ v9.6 — MODALE « PRÉPARER » : le MÊME modèle que la modale
+     « Ajouter mon cours » de la page Résumé (feuille du bas, poignée,
+     glisser-fermer, mêmes couleurs et polices). Contenu : le type
+     (examen / entraînement), la matière, la durée. ═══ -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal dicta-modal" id="prepModal" role="dialog" aria-modal="true" aria-label="Préparer mon épreuve">
+    <button class="modal-close" type="button" aria-label="Fermer"><i class="fas fa-times"></i></button>
+    <div class="modal-head">
+      <h2>Préparer mon épreuve</h2>
+      <p id="prepSubtitle">Choisis le type, ta matière et la durée — ARVEXA s'occupe du reste</p>
+    </div>
+    <div class="prep-body">
+      <div class="step-block">
+        <div class="step-label"><i class="fas fa-file-signature"></i> Type d'épreuve</div>
+        <div class="source-toggle">
+          <button class="source-btn active" id="srcBlanc" type="button">
+            <b><i class="fas fa-file-pen"></i> Examen</b>
+            <span>Toutes les leçons, avec durée — comme au vrai examen.</span>
+          </button>
+          <button class="source-btn" id="srcCahier" type="button">
+            <b><i class="fas fa-notebook"></i> Entraînement</b>
+            <span>L'épreuve lit TON cours résumé.</span>
+          </button>
+        </div>
+        <div id="chapterWrap" style="display:none; margin-top:12px">
+          <!-- ✅ v8.85 — dropdown custom aux couleurs du site (remplace le select natif) -->
+          <div class="dd" id="chapterDD">
+            <button type="button" class="dd-btn" id="chapterDDBtn" aria-haspopup="listbox" aria-expanded="false">
+              <span class="dd-label is-placeholder" id="chapterDDLabel">Choisis d'abord ta matière…</span>
+              <i class="fas fa-chevron-down dd-chev"></i>
+            </button>
+            <div class="dd-list" id="chapterDDList" role="listbox" aria-label="Choisis ton cours"></div>
+          </div>
+          <div class="chapter-hint" id="chapterHint">Ton épreuve reprendra exactement le contenu de ce cours.</div>
+        </div>
+      </div>
+
+      <div class="step-block">
+        <div class="step-label"><i class="fas fa-layer-group"></i> Ta matière <span id="subjectCount" style="font-weight:600;color:var(--text-muted);font-size:11px"></span></div>
+        <!-- ✅ v8.85 — SEULES les matières du Résumé de l'élève apparaissent ici -->
+        <div class="subject-grid" id="subjectGrid"></div>
+        <div class="subject-empty" id="subjectEmpty" style="display:none">
+          <i class="fas fa-book-open"></i>
+          <b>Aucune matière résumée pour l'instant</b>
+          <span>Tes épreuves naissent de tes cours : ajoute d'abord une leçon dans ta page Résumé, elle apparaîtra ici.</span>
+          <a href="arv-progress.html"><i class="fas fa-plus"></i> Ajouter un cours dans le Résumé</a>
+        </div>
+      </div>
+
+      <div class="step-block" id="durBlock">
+        <div class="step-label"><i class="fas fa-stopwatch"></i> Durée</div>
+        <div class="dur-row" id="durRow"></div>
+      </div>
+
+      <button class="cta" id="generateBtn" type="button"><i class="fas fa-wand-magic-sparkles"></i> Générer l'épreuve</button>
+      <div class="cta-hint" id="ctaHint">1 requête = épreuve complète + correction détaillée.</div>
+    </div>
   </div>
 </div>
 
@@ -798,6 +941,21 @@ function paintCredits(d) {
   }
   loadHistory();
 }
+/* ✅ v9.6 — PASTILLE VIVANTE : la chip suit le bus temps réel du site.
+   Une recharge validée par l'admin (console) ou une consommation faite
+   dans une autre page repeint le compteur ici, instantanément. */
+try {
+  window.addEventListener('arvexa:credits', () => {
+    if (state.premium) return;
+    const chip = $('creditsChip'), val = $('creditsChipValue');
+    if (!chip || !val) return;
+    if (!window.ARVEXA_CREDITS || typeof ARVEXA_CREDITS.balance !== 'function') return;
+    const b = ARVEXA_CREDITS.balance('exam');
+    if (b === null || b === undefined) return; /* stock inconnu : on garde l'affichage actuel */
+    val.textContent = String(b);
+    chip.classList.toggle('zero', b <= 0);
+  });
+} catch (e) {}
 
 /* ═══ PRÉPARATION ═══ */
 (function buildConfig() {
@@ -1005,6 +1163,31 @@ function updateCta() {
   }
 }
 
+/* ═══ ✅ v9.6 — MODALE « PRÉPARER » (même modèle que la modale Ajouter du
+   Résumé) : ouverture depuis le bouton Préparer, fermeture par la croix,
+   le clic extérieur, la poignée (arvexa-modal.js) ou Échap. ═══ */
+function openPrepModal() {
+  const bd = $('modalBackdrop');
+  if (!bd) return;
+  bd.classList.add('show');
+  document.body.style.overflow = 'hidden';
+  try { updateCta(); } catch (e) {}
+}
+function closePrepModal() {
+  const bd = $('modalBackdrop');
+  if (!bd) return;
+  bd.classList.remove('show');
+  document.body.style.overflow = '';
+}
+$('prepBtn').addEventListener('click', openPrepModal);
+$('modalBackdrop').querySelector('.modal-close').addEventListener('click', closePrepModal);
+$('modalBackdrop').addEventListener('click', (e) => {
+  if (e.target === $('modalBackdrop')) closePrepModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('modalBackdrop').classList.contains('show')) closePrepModal();
+});
+
 /* ═══ SESSION SAUVEGARDÉE (rien ne se perd) ═══ */
 function saveSession() {
   if (!state.user || !state.exam) return;
@@ -1053,6 +1236,7 @@ async function generateExam() {
   if (!state.premium && state.credits !== null && state.credits <= 0) { window.arvexaPaywall('exam'); return; }
 
   $('genSubjectLine').textContent = SUBJECTS[state.subject].label + (state.chapter ? ' · ' + state.chapter.title : '') + ' · ' + (state.prepMode === 'cahier' ? 'ton cours' : (state.duration >= 60 ? (state.duration / 60) + ' h' : state.duration + ' min'));
+  closePrepModal(); /* ✅ v9.6 — la feuille se ferme dès que la génération démarre */
   showView('view-gen');
   resetGen();
   const t0 = Date.now();
@@ -1452,6 +1636,9 @@ async function submitExam(auto) {
       return;
     }
     renderCorrection(pl.result);
+    /* ✅ v9.6 — une épreuve TRAVAILLÉE = la série 🔥 flambe (comme le
+       quotidien et la lecture de cours) */
+    try { if (window.ARVEXA_STREAK && ARVEXA_STREAK.mark) ARVEXA_STREAK.mark('test'); } catch (e) {}
     rememberStatements(state.subject, state.exam);
     clearSession();
   } catch (e) {
@@ -1500,25 +1687,128 @@ function renderCorrection(result) {
 $('newExamBtn').addEventListener('click', () => { state.exam = null; showView('view-prep'); checkSavedSession(); });
 
 /* ═══ HISTORIQUE ═══ */
+/* ✅ v9.6 — APPRÉCIATIONS du site (demande du propriétaire : « sur chaque
+   mini-carte à droite il y aura l'appréciation de cet examen : médiocre,
+   passable, bien, assez bien, excellent, très bien »). Les anciennes notes
+   « Insuffisant » du serveur sont affichées « Médiocre ». */
+function gradeInfo(ex) {
+  const pct = Math.round(Number(ex.percentage) || ((Number(ex.score) || 0) / (Number(ex.totalScore) || 20)) * 100);
+  let g = String(ex.grade || '').trim();
+  if (/insuffisant/i.test(g)) g = 'Médiocre';
+  if (!g) {
+    if (pct >= 90) g = 'Excellent';
+    else if (pct >= 80) g = 'Très bien';
+    else if (pct >= 70) g = 'Bien';
+    else if (pct >= 60) g = 'Assez bien';
+    else if (pct >= 50) g = 'Passable';
+    else g = 'Médiocre';
+  }
+  let cls = 'g-mediocre';
+  if (/excellent/i.test(g)) cls = 'g-excellent';
+  else if (/très bien|tres bien/i.test(g)) cls = 'g-tresbien';
+  else if (/bien/i.test(g) && !/assez/i.test(g)) cls = 'g-bien';
+  else if (/assez bien/i.test(g)) cls = 'g-assezbien';
+  else if (/passable/i.test(g)) cls = 'g-passable';
+  return { grade: g, cls: cls, pct: pct };
+}
+function histTypeLabel(ex) { return ex && ex.fromNotebook ? 'Entraînement' : 'Examen'; }
+
 function paintHistory(exams, isStale) {
   const card = $('histCard');
-  if (!exams || !exams.length) { card.innerHTML = '<div class="empty">Aucune épreuve pour le moment — lance ta première ci-dessus.</div>'; return; }
+  if (!exams || !exams.length) { card.innerHTML = '<div class="empty">Aucune épreuve pour le moment — appuie sur Préparer pour lancer la première.</div>'; paintMoyenne([]); return; }
   card.innerHTML = '';
   exams.forEach((ex) => {
     const item = document.createElement('div');
     item.className = 'hist-item';
+    item.dataset.id = ex.id || '';
     const dt = ex.createdAt ? new Date(ex.createdAt) : null;
-    const ds = dt ? dt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
-    item.innerHTML = '<div><b>' + escapeHtml(ex.subject || 'Épreuve') + (ex.chapterTitle ? ' · ' + escapeHtml(ex.chapterTitle) : '') + '</b><span>' + ds + ' · ' + escapeHtml(ex.grade || '') + '</span></div>' +
-      '<div class="hist-btns"><span class="hist-score">' + (Math.round((Number(ex.score) || 0) * 10) / 10) + '/20</span></div>';
+    const ds = dt ? dt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const meta = SUBJECTS[ex.subjectKey] || { emoji: '📝' };
+    const gi = gradeInfo(ex);
+    item.innerHTML =
+      '<div class="hist-ico">' + (meta.emoji || '📝') + '</div>' +
+      '<div class="hist-body"><b>' + escapeHtml(ex.subject || 'Épreuve') + (ex.chapterTitle && !/examen/i.test(ex.chapterTitle) ? ' · ' + escapeHtml(ex.chapterTitle) : '') + '</b>' +
+      '<span>' + ds + ' · ' + histTypeLabel(ex) + '</span></div>' +
+      '<div class="hist-btns"><span class="hist-grade ' + gi.cls + '">' + escapeHtml(gi.grade) + '</span>' +
+      '<span class="hist-score">' + (Math.round((Number(ex.score) || 0) * 10) / 10) + '/20</span></div>' +
+      '<i class="fas fa-chevron-right hist-chev" aria-hidden="true"></i>';
+    item.addEventListener('click', () => openExamResult(ex));
     card.appendChild(item);
   });
+  paintMoyenne(exams);
   /* ✅ v8.88 — transparence : si l'historique vient du cache (quota Firestore),
      une note discrète le dit honnêtement. */
   const note = $('histNote');
   if (note) {
     note.textContent = isStale ? 'Affiché depuis ta dernière visite — le service est momentanément en charge.' : '';
     note.style.display = isStale ? 'block' : 'none';
+  }
+}
+
+/* ✅ v9.6 — CARTE NOTE GLOBALE : ta moyenne sur 20 sur TOUTES tes épreuves
+   corrigées (examens + entraînements), ta meilleure note et leur nombre —
+   comme la carte statistiques de la page Résumé. */
+function paintMoyenne(exams) {
+  const list = (exams || []).filter((e) => Number(e.totalScore) > 0 || Number(e.score) > 0 || Number(e.percentage) > 0);
+  const n = list.length;
+  const countEl = $('moyCount'), valEl = $('moyVal'), gradeEl = $('moyGrade'), bestEl = $('moyBest'), bar = $('moyBarFill');
+  if (!valEl) return;
+  if (!n) {
+    countEl.textContent = 'aucune épreuve corrigée';
+    valEl.textContent = '–';
+    gradeEl.textContent = 'Ta moyenne apparaîtra après ta première épreuve';
+    bestEl.textContent = 'Meilleure note : —';
+    if (bar) bar.style.width = '0%';
+    return;
+  }
+  let sum = 0, best = -1;
+  list.forEach((e) => {
+    const s20 = Number(e.totalScore) > 0 ? (Number(e.score) / Number(e.totalScore)) * 20 : Number(e.score) || 0;
+    sum += Math.max(0, s20);
+    if (s20 > best) best = s20;
+  });
+  const avg = Math.round((sum / n) * 10) / 10;
+  const pct = Math.round((avg / 20) * 100);
+  const gi = gradeInfo({ percentage: pct, grade: '' });
+  countEl.textContent = n + ' épreuve' + (n > 1 ? 's' : '') + ' corrigée' + (n > 1 ? 's' : '');
+  valEl.textContent = String(avg);
+  gradeEl.textContent = gi.grade;
+  bestEl.textContent = 'Meilleure note : ' + (Math.round(best * 10) / 10) + '/20';
+  if (bar) setTimeout(() => { bar.style.width = pct + '%'; }, 120);
+}
+
+/* ✅ v9.6 — OUVRIR UNE ÉPREUVE DE L'HISTORIQUE : réponses détaillées + la
+   correction complète (charge le résultat sauvegardé via loadExam). */
+let __histOpening = false;
+async function openExamResult(ex) {
+  if (!ex || !ex.id || __histOpening || !state.user) return;
+  __histOpening = true;
+  toast('Ouverture de ta correction…', 'info', 2000);
+  try {
+    const token = await getIdToken(state.user);
+    const res = await fetch('/api/exam', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ action: 'loadExam', examId: ex.id })
+    });
+    const pl = await res.json().catch(() => null);
+    if (!res.ok || !pl || !pl.success) throw new Error((pl && pl.error) || 'chargement');
+    const data = pl.exam || {};
+    const result = data.result || null;
+    if (!result || !Array.isArray(result.exercises) || !result.exercises.length) {
+      toast('Correction détaillée non disponible pour cette épreuve.', 'info', 3200);
+      return;
+    }
+    renderCorrection(Object.assign({}, result, {
+      score: result.score != null ? result.score : data.score,
+      totalScore: result.totalScore != null ? result.totalScore : data.totalScore,
+      percentage: result.percentage != null ? result.percentage : data.percentage,
+      grade: result.grade || data.grade
+    }));
+  } catch (e) {
+    toast('Impossible d\'ouvrir la correction — réessaie dans un instant.', 'error');
+  } finally {
+    __histOpening = false;
   }
 }
 
@@ -1531,7 +1821,7 @@ async function loadHistoryClientFallback() {
     const snap = await getDocs(query(
       collection(db, 'users', state.user.uid, 'examResults'),
       orderBy('createdAt', 'desc'),
-      fsLimit(8)
+      fsLimit(30)
     ));
     const exams = snap.docs.map((d) => {
       const data = d.data() || {};
@@ -1541,9 +1831,13 @@ async function loadHistoryClientFallback() {
       return {
         id: d.id,
         subject: data.subject || 'Épreuve',
+        subjectKey: data.subjectKey || '',
         chapterTitle: data.chapterTitle || '',
         score: Number(data.score || 0),
+        totalScore: Number(data.totalScore || 20),
+        percentage: Number(data.percentage || 0),
         grade: data.grade || null,
+        fromNotebook: !!data.fromNotebook,
         createdAt: iso
       };
     });
@@ -1564,7 +1858,7 @@ async function loadHistory() {
     const res = await fetch('/api/exam', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({ action: 'listExams', limit: 8 })
+      body: JSON.stringify({ action: 'listExams', limit: 30 })
     });
     const pl = await res.json().catch(() => null);
     if (res.status === 403) {
@@ -1637,6 +1931,7 @@ window.__arvexaBootReady(() => {
 });
 </script>
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->
+<script src="arvexa-modal.js" defer></script><!-- ✅ v9.6 — glisser-fermer de la modale Préparer (même gabarit que le Résumé) -->
 <script src="arvexa-credits.js" defer></script><!-- ✅ v8.89 — solde de requêtes TEMPS RÉEL propagé -->
 <script type="module" src="./arvexa-paywall.js"></script><!-- ✅ v8.85 — pop-up requêtes uniforme (design déconnexion) -->
 <script type="module" src="./arvexa-confirm.js"></script>
