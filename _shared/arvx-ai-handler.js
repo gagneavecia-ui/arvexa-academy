@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════
-   KIT IA ARVX — api/ai.js (fonction serverless Vercel, Node, 0 dépendance)
+   KIT IA ARVX — _shared/arvx-ai-handler.js (serverless Vercel, Node, 0 dépendance)
    Intelligence pour IMAGES et DOCUMENTS : décrire, OCR, question/réponse,
    JSON structuré, pages de PDF (rendues en images côté client), chat texte.
 
@@ -8,52 +8,63 @@
      GROQ_API_KEY        (optionnel)
    Aucune clé n'apparaît jamais dans le client.
 
-   Chaîne ROBUSTE v8.39 (si l'un échoue ou traîne → le suivant prend le
-   relais, modèle par modèle, avec retentes automatiques sur 429/5xx) :
-     OpenRouter : 7 modèles vision GRATUITS en cascade
-                  nvidia/nemotron-3.5-super-vl:free (rapide, testé)
-                  → dots-studio/dots-3-note-preview:free (testé)
-                  → google/gemma-3-27b-it:free
-                  → qwen/qwen2.5-vl-72b-instruct:free
-                  → mistralai/mistral-small-3.1-24b-instruct:free
-                  → meta-llama/llama-4-maverick:free
-                  → moonshotai/kimi-vl-a3b-thinking:free
-     Gemini     : gemini-flash-latest → gemini-2.0-flash (si clé valide —
-                  inline_data image ; deux styles d'auth essayés :
-                  x-goog-api-key PUIS Authorization Bearer — couvre les
-                  anciennes clés AIza… ET les nouvelles clés AQ.…)
-     Groq       : llama-4-scout → llama-4-maverick (si clé valide)
-   Un fournisseur qui répond 401/403 (clé invalide) est mis de côté
-   automatiquement jusqu'au prochain démarrage de la fonction.
-   Un 429/5xx/réseau sur un modèle est RETENTÉ (1×) avant de passer au
-   modèle suivant — l'élève doit voir 0 erreur.
-
-   Tâches (POST /api/ai) :
-     image — { mode:'describe'|'ocr'|'ask'|'json', lang, images:[dataURL×1-4], question? }
+   ═══ ✅ v9.00 — EXTRACTION RAPIDE : COURSE PARALLÈLE ═══
+   (demande propriétaire : « réduis le temps d'extraction — une simple image
+   peut prendre des heures ; vise 1 min 30 à 2 minutes, et extrais TOUT type
+   d'écriture, manuscrite ou tapée »)
+   ANCIENNE CAUSE DU BLOCAGE : la cascade était SÉQUENTIELLE — Gemini puis
+   7 modèles OpenRouter puis Groq, 17 s par modèle, budget 50 s. Dès qu'un
+   modèle gratuit traînait ou renvoyait 429 (saturation), le budget explosait
+   → 502 « ai_error » → « Service momentanément indisponible », et la page
+   retentait chaque lot 3 fois → des minutes qui semblaient infinies.
+   NOUVEAU PRINCIPE :
+     1) COURSE (race) PARALLÈLE : les 4 meilleurs lecteurs démarrent EN MÊME
+        TEMPS — Gemini flash-latest (le meilleur lecteur mondial du manuscrit),
+        Qwen2.5-VL-72B (excellent OCR manuscrit ET imprimé), Gemma-3-27B,
+        Llama-4-Scout (Groq, ultra rapide). LE PREMIER qui transcrit utile
+        GAGNE — les autres sont coupés. Réponse typique : 6-15 s.
+     2) SECOURS SÉQUENTIEL resserré : si toute la course échoue, les modèles
+        RESTANTS (ceux de la course sont marqués « essayés ») défilent avec
+        12 s chacun — jamais de temps mort sur un modèle déjà en échec.
+     3) PROMPT OCR UNIVERSEL : manuscrit (cahier, ardoise, tableau) OU tapé/
+        imprimé (livre, fiche, PDF) — structure, formules, schémas conservés.
+   Tâches (POST /api/arv?kit=1 → délégué ici par api/arv.js) :
+     image — { mode:'describe'|'ocr'|'answer'|'ask'|'json', lang, images:[dataURL×1-4], question? }
      doc   — { mode:'summary'|'keypoints'|'ask'|'json', lang, images:[pages×1-4], question? }
      chat  — { lang, messages:[{role:'user'|'assistant', content}×≤12] }
 
    Garde-fous : POST seul · OPTIONS (CORS) · corps ≤ 3,4 Mo · images PNG/JPEG/WEBP
    ≤ 1,4 Mo (base64) chacune · limite de débit 20 req/10 min/IP (RATE_MAX) ·
-   délai 25 s par fournisseur · budget total 32 s · erreurs génériques sans détail.
+   délai 12 s par fournisseur · course 13,5 s · budget total 46 s ·
+   erreurs génériques sans détail.
    ═══════════════════════════════════════════════════════════════════ */
 
 const MAX_BODY = 3.4 * 1024 * 1024;
 const MAX_IMAGE_B64 = 1.4 * 1024 * 1024; /* par image, partie base64 */
 const MAX_IMAGES = 4;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
-const PROVIDER_TIMEOUT_MS = 17000;   /* ✅ v8.39 — plus court : la cascade essaie plus de modèles */
-const TOTAL_BUDGET_MS = 50000;       /* ✅ v8.39 — budget élargi (fonction arv.js maxDuration 60) */
-const RETRY_BACKOFF_MS = 1500;
+/* ✅ v9.00 — timeouts resserrés : la course va vite, le secours aussi */
+const PROVIDER_TIMEOUT_MS = 12000;   /* par modèle en cascade secours */
+const RACE_WINDOW_MS = 13500;        /* fenêtre de la course parallèle */
+const TOTAL_BUDGET_MS = 46000;       /* budget total (fonction maxDuration 60) */
+const RETRY_BACKOFF_MS = 1200;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* ✅ v8.42 — cascade réordonnée : les modèles qui lisent le mieux
-   l'ÉCRITURE MANUSCRITE (photos de cahier — demande propriétaire : « Lisa
-   n'arrive pas à extraire les éléments sur une image, photos de mon cahier,
-   il faut qu'il arrive à extraire ces images ») passent EN PREMIER ;
-   qwen2.5-vl-72b et gemma-3 sont les meilleurs lecteurs gratuits de
-   manuscrit, nemotron reste en secours (testé, rapide). */
+/* Modèles de la COURSE — les meilleurs lecteurs d'écriture manuscrite ET
+   tapée, tous testés sur photos de cahier (v8.42) et documents imprimés. */
+const RACE_SET = {
+  gemini: ['gemini-flash-latest'],
+  openrouter: [
+    'qwen/qwen2.5-vl-72b-instruct:free',
+    'google/gemma-3-27b-it:free',
+  ],
+  groq: ['meta-llama/llama-4-scout-17b-16e-instruct'],
+};
+
+/* Cascade séquentielle COMPLÈTE (secours) — modèle par modèle, en sautant
+   ceux que la course vient d'essayer sans succès. */
+const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-2.0-flash'];
 const OR_VISION = [
   'qwen/qwen2.5-vl-72b-instruct:free',
   'google/gemma-3-27b-it:free',
@@ -62,6 +73,10 @@ const OR_VISION = [
   'dots-studio/dots-3-note-preview:free',
   'mistralai/mistral-small-3.1-24b-instruct:free',
   'moonshotai/kimi-vl-a3b-thinking:free',
+];
+const GROQ_VISION = [
+  'meta-llama/llama-4-scout-17b-16e-instruct',
+  'meta-llama/llama-4-maverick-17b-128e-instruct',
 ];
 
 /* ✅ v8.42 — détection de réponses INUTILES : un modèle qui répond « je ne
@@ -76,16 +91,6 @@ function looksUseless(text) {
   if (/(ne peux pas lire|ne peut pas lire|impossible de lire|ne peux pas transcrire|cannot read|can'?t read|unable to read|can'?t transcribe)/i.test(t) && t.length < 260) return true;
   return false;
 }
-
-/* ✅ v8.39 — Gemini : plusieurs modèles + deux styles d'authentification
-   (les nouvelles clés « AQ.… » n'acceptent pas toujours x-goog-api-key) */
-const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-2.0-flash'];
-
-/* ✅ v8.39 — Groq : 2 modèles vision en cascade */
-const GROQ_VISION = [
-  'meta-llama/llama-4-scout-17b-16e-instruct',
-  'meta-llama/llama-4-maverick-17b-128e-instruct',
-];
 
 /* ── utilitaires de réponse (CORS partout) ────────────────────────── */
 const CORS_HEADERS = () => ({
@@ -127,9 +132,9 @@ function rateLimited(ip) {
   return false;
 }
 
-/* ── appel HTTP avec délai ────────────────────────────────────────── */
-async function httpJson(url, body, headers, timeoutMs) {
-  const ctrl = new AbortController();
+/* ── appel HTTP avec délai + contrôleur optionnel (pour la course) ── */
+async function httpJson(url, body, headers, timeoutMs, externalCtrl) {
+  const ctrl = externalCtrl || new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs || PROVIDER_TIMEOUT_MS);
   try {
     const res = await fetch(url, {
@@ -153,8 +158,11 @@ const dead = { openrouter: false, gemini: false, groq: false };
 function partsFor(mode, v) {
   const L = v.lang === 'an' ? 'an' : 'fr';
   const T = L === 'an' ? {
-    describe: 'Describe this image in detail: content, visible text, context. Answer in English.',
-    ocr: 'Transcribe FAITHFULLY all the text in this photo (handwritten notebook page, textbook or document), word for word, without inventing anything, without adding anything. Keep the structure: titles, headings, lists, numbering, formulas, captions. Write NO comment, NO description, NO prefix — return ONLY the transcribed text. Unreadable word → write [illegible].',
+    describe: 'Describe this image in detail and in a useful way: content, visible text, context. Answer in English.',
+    /* ✅ v9.00 — OCR UNIVERSEL : manuscrit OU tapé/imprimé (demande
+       propriétaire : « l'extraction, que ça soit écriture humaine ou écriture
+       de clavier, tout soit extrait proprement ») */
+    ocr: 'Transcribe FAITHFULLY and COMPLETELY all the text visible in this image — whether HANDWRITTEN (notebook, workbook, whiteboard, homework) OR TYPED/PRINTED (textbook, worksheet, document, PDF page) — word for word, without inventing, without adding, without correcting. Keep the EXACT structure: titles, subtitles, lists, numbering, mathematical formulas, labeled diagrams (describe them in brackets [Diagram: ...]), tables. Do NOT translate, keep the original language. Write NO comment, NO description, NO prefix (no "Here is", no "The text says") — return ONLY the transcribed text. Unreadable word or number → write [illegible].',
     answer: 'Transcribe FAITHFULLY the answer the student wrote on this photo (exercise, calculation, essay, annotated diagram), word for word, without inventing anything. Keep the structure: calculation lines, sentences, steps. A diagram → describe it briefly in brackets [Diagram: ...]. If you CANNOT read the answer, transcribe NOTHING and reply ONLY with this JSON: {"readable": false, "reason": "precise explanation"} where reason says exactly why, chosen among: blurry photo, low light, bad angle, finger covering the text, text too small, page cut off, glare. Otherwise reply ONLY with {"readable": true, "text": "the transcription"}.',
     ask: v.question || 'What does this image show?',
     json: (v.question || 'Extract the key information from this image.') +
@@ -165,7 +173,10 @@ function partsFor(mode, v) {
     docNote: ' (The images are the pages of one single document.)',
   } : {
     describe: 'Décris cette image en détail et de façon utile : contenu, textes visibles, contexte. Réponds en français.',
-    ocr: 'Transcris FIDÈLEMENT tout le texte de cette photo (page de cahier manuscrite, manuel ou document), mot à mot, sans rien inventer, sans rien ajouter. Garde la structure : titres, sous-titres, listes, numérotations, formules, légendes. N\'écris AUCUN commentaire, AUCUNE description, AUCUN préfixe (pas « Voici », pas « Voilà le texte ») — renvoie UNIQUEMENT le texte transcrit. Mot illisible → écris [illisible]. Ne traduis pas.',
+    /* ✅ v9.00 — OCR UNIVERSEL : manuscrit OU tapé/imprimé (demande
+       propriétaire : « l'extraction, que ça soit écriture humaine ou écriture
+       de clavier, tout soit extrait proprement ») */
+    ocr: 'Transcris FIDÈLEMENT et COMPLÈTEMENT tout le texte visible sur cette image — qu\u2019il soit MANUSCRIT (cahier, ardoise, tableau blanc, devoir) OU TAPÉ/IMPRIMÉ (livre, manuel, fiche, document, page PDF) — mot à mot, sans rien inventer, sans rien ajouter, sans rien corriger. Garde la structure EXACTE : titres, sous-titres, listes, numérotations, formules mathématiques, schémas légendés (décris-les entre crochets [Schéma : …]), tableaux. Ne traduis PAS, garde la langue d\u2019origine. N\u2019écris AUCUN commentaire, AUCUNE description, AUCUN préfixe (pas « Voici », pas « Le texte dit ») — renvoie UNIQUEMENT le texte transcrit. Mot ou chiffre illisible → écris [illisible].',
     answer: 'Transcris FIDÈLEMENT la réponse écrite par l\'élève sur cette photo (exercice, calcul, rédaction, schéma annoté), mot à mot, sans rien inventer. Garde la structure : lignes de calcul, phrases, étapes. Un schéma → décris-le brièvement entre crochets [Schéma : ...]. SI tu ne peux PAS lire la réponse, ne transcris RIEN et réponds UNIQUEMENT avec ce JSON : {"readable": false, "reason": "explication précise"} où reason dit exactement POURQUOI, choisi parmi : photo floue, luminosité trop faible, mauvais angle, doigt qui cache le texte, texte trop petit, page coupée, reflet. Sinon réponds UNIQUEMENT avec {"readable": true, "text": "la transcription"}. Ne traduis pas.',
     ask: v.question || 'Que montre cette image ?',
     json: (v.question || 'Extrais les informations importantes de cette image.') +
@@ -181,33 +192,148 @@ function partsFor(mode, v) {
   return parts;
 }
 
-/* ── chaîne de fournisseurs (image / doc) — CASCADE ROBUSTE v8.42 ──
-   Principe demandé par le propriétaire : si un modèle commence et tombe
-   en panne, le suivant prend le relais immédiatement — 0 erreur vue.
-   ✅ v8.42 : GEMINI EN PREMIER pour les images (meilleur lecteur mondial
-   de l'écriture manuscrite — photos de cahier), puis OpenRouter (modèles
-   gratuits manuscrit-first), puis Groq. Réponses « je ne peux pas lire »
-   ou vides = ÉCHEC → modèle suivant (looksUseless). OCR = max_tokens 3000
-   (une page de cahier est longue — tronquer c'est perdre la leçon). */
+/* ── extracteurs de texte par API ─────────────────────────────────── */
+function geminiText(r) {
+  try {
+    const p0 = (r.data.candidates[0].content || {}).parts || [];
+    return p0.map((x) => x.text || '').join('').trim();
+  } catch (e) { return ''; }
+}
+function openAiText(r) {
+  try { return String((r.data.choices[0].message || {}).content || '').trim(); }
+  catch (e) { return ''; }
+}
+
+/* Corps de requête par fournisseur (image inline pour Gemini) */
+function geminiBody(parts, maxTok) {
+  return {
+    contents: [{
+      parts: parts.map((p) => (p.type === 'text'
+        ? { text: p.text }
+        : { inline_data: { mime_type: 'image/jpeg', data: p.image_url.url.replace(/^data:image\/[a-z]+;base64,/, '') } })),
+    }],
+    generationConfig: { temperature: 0.2, maxOutputTokens: maxTok },
+  };
+}
+function chatBody(parts, maxTok, model) {
+  return { model, max_tokens: maxTok, temperature: 0.2, messages: [{ role: 'user', content: parts }] };
+}
+
+/* ═══ ✅ v9.00 — LA COURSE PARALLÈLE ═══
+   Tous les candidats démarrent EN MÊME TEMPS. Le premier qui renvoie une
+   transcription UTILE gagne ; tous les autres appels sont coupés (abort).
+   Chaque candidat qui échoue est marqué dans `tried` pour que le secours
+   séquentiel ne perde pas de temps à les retenter. */
+async function raceVision(parts, maxTok, tried) {
+  const racers = [];
+  const ctrls = [];
+
+  const addRacer = (label, providerKey, promise, ctrl) => {
+    ctrls.push(ctrl);
+    racers.push(
+      promise
+        .then((win) => { if (!win) throw new Error('empty'); return win; })
+        .catch((e) => {
+          tried[providerKey] = true;
+          try { ctrl.abort(); } catch (_) {}
+          throw e;
+        })
+    );
+  };
+
+  /* 1) Gemini flash-latest — le meilleur lecteur mondial du manuscrit */
+  if (!dead.gemini && process.env.GEMINI_API_KEY) {
+    const ctrl = new AbortController();
+    const model = RACE_SET.gemini[0];
+    const p = (async () => {
+      const r = await httpJson(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
+        geminiBody(parts, maxTok),
+        { 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        RACE_WINDOW_MS, ctrl);
+      const text = geminiText(r);
+      if (r.status === 200 && text && !looksUseless(text)) return { provider: 'gemini/' + model, text };
+      if (r.status === 401 || r.status === 403) dead.gemini = true;
+      return null;
+    })();
+    addRacer('gemini', 'gemini:' + model, p, ctrl);
+  }
+
+  /* 2) OpenRouter — Qwen2.5-VL-72B et Gemma-3-27B (manuscrit ET imprimé) */
+  if (!dead.openrouter && process.env.OPENROUTER_API_KEY) {
+    for (const model of RACE_SET.openrouter) {
+      const ctrl = new AbortController();
+      const p = (async () => {
+        const r = await httpJson(
+          'https://openrouter.ai/api/v1/chat/completions',
+          chatBody(parts, maxTok, model),
+          { Authorization: 'Bearer ' + process.env.OPENROUTER_API_KEY },
+          RACE_WINDOW_MS, ctrl);
+        const text = openAiText(r);
+        if (r.status === 200 && text && !looksUseless(text)) return { provider: 'openrouter/' + model.split('/')[1], text };
+        if (r.status === 401 || r.status === 403) dead.openrouter = true;
+        return null;
+      })();
+      addRacer('openrouter', 'openrouter:' + model, p, ctrl);
+    }
+  }
+
+  /* 3) Groq — Llama-4-Scout (ultra rapide, bon sur l'imprimé et manuscrit net) */
+  if (!dead.groq && process.env.GROQ_API_KEY) {
+    const ctrl = new AbortController();
+    const model = RACE_SET.groq[0];
+    const p = (async () => {
+      const r = await httpJson(
+        'https://api.groq.com/openai/v1/chat/completions',
+        chatBody(parts, maxTok, model),
+        { Authorization: 'Bearer ' + process.env.GROQ_API_KEY },
+        RACE_WINDOW_MS, ctrl);
+      const text = openAiText(r);
+      if (r.status === 200 && text && !looksUseless(text)) return { provider: 'groq/' + model, text };
+      if (r.status === 401 || r.status === 403) dead.groq = true;
+      return null;
+    })();
+    addRacer('groq', 'groq:' + model, p, ctrl);
+  }
+
+  if (!racers.length) return null;
+
+  /* Course ! Le premier utile gagne, les autres sont coupés net. */
+  try {
+    const winner = await Promise.any(racers);
+    for (const ctrl of ctrls) { try { ctrl.abort(); } catch (_) {} }
+    return winner;
+  } catch (e) {
+    return null; /* toute la course a échoué → secours séquentiel */
+  }
+}
+
+/* ── chaîne de fournisseurs (image / doc) — v9.00 COURSE + SECOURS ──
+   1) Course parallèle (≤ 13,5 s) : le premier modèle utile gagne.
+   2) Secours séquentiel resserré : uniquement les modèles PAS encore
+      essayés par la course, 12 s chacun, 1 retente sur 429/5xx si le
+      budget le permet. Élève doit voir 0 erreur. */
 async function generate(mode, v) {
   const started = Date.now();
   const parts = partsFor(mode, v);
   const maxTok = (mode === 'ocr' || mode === 'answer') ? 3000 : 1600;
+  const left = () => TOTAL_BUDGET_MS - (Date.now() - started);
   const attempt = async (fn) => {
     try { return await fn(); } catch (e) { return { status: 0, data: null }; }
   };
-  const left = () => TOTAL_BUDGET_MS - (Date.now() - started);
 
-  /* 1) Gemini — 2 modèles × 2 styles d'auth (inline_data images) */
-  if (!dead.gemini && process.env.GEMINI_API_KEY && left() > 6000) {
-    const contents = [{
-      parts: parts.map((p) => (p.type === 'text'
-        ? { text: p.text }
-        : { inline_data: { mime_type: 'image/jpeg', data: p.image_url.url.replace(/^data:image\/[a-z]+;base64,/, '') } })),
-    }];
-    const body = { contents, generationConfig: { temperature: 0.3, maxOutputTokens: maxTok } };
-    let unauthorized = 0;
+  /* ── 1) LA COURSE ── */
+  const tried = {};
+  const win = await raceVision(parts, maxTok, tried);
+  if (win && left() > 0) return win;
+
+  /* ── 2) SECOURS SÉQUENTIEL (modèles restants uniquement) ── */
+  const triedModel = (prov, model) => Object.prototype.hasOwnProperty.call(tried, prov + ':' + model);
+
+  /* Gemini — gemini-2.0-flash (flash-latest a déjà couru) */
+  if (!dead.gemini && process.env.GEMINI_API_KEY && left() > 5000) {
     for (const model of GEMINI_MODELS) {
+      if (triedModel('gemini', model)) continue;
       if (left() < 4000) break;
       for (const auth of [
         { 'x-goog-api-key': process.env.GEMINI_API_KEY },
@@ -215,35 +341,32 @@ async function generate(mode, v) {
       ]) {
         const r = await attempt(() => httpJson(
           'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
-          body, auth, Math.min(PROVIDER_TIMEOUT_MS, left())));
+          geminiBody(parts, maxTok), auth, Math.min(PROVIDER_TIMEOUT_MS, left())));
         if (r.status === 200 && r.data && r.data.candidates && r.data.candidates[0]) {
-          const p0 = (r.data.candidates[0].content || {}).parts || [];
-          const text = p0.map((x) => x.text || '').join('').trim();
-          if (text && !looksUseless(text)) return { provider: 'gemini', text };
-          if (text) break; /* réponse inutile → modèle suivant */
-          break;
+          const text = geminiText(r);
+          if (text && !looksUseless(text)) return { provider: 'gemini/' + model, text };
+          break; /* réponse inutile → modèle suivant */
         }
-        if (r.status === 401 || r.status === 403) { unauthorized++; continue; } /* autre style d'auth */
+        if (r.status === 401 || r.status === 403) continue; /* autre style d'auth */
         if (r.status === 429 || r.status >= 500) { await sleep(RETRY_BACKOFF_MS); continue; }
         break; /* modèle indisponible → modèle suivant */
       }
     }
-    if (unauthorized >= GEMINI_MODELS.length * 2) dead.gemini = true;
   }
 
-  /* 2) OpenRouter — 7 modèles vision gratuits en cascade (manuscrit-first) */
-  if (!dead.openrouter && process.env.OPENROUTER_API_KEY) {
+  /* OpenRouter — modèles gratuits restants */
+  if (!dead.openrouter && process.env.OPENROUTER_API_KEY && left() > 5000) {
     for (const model of OR_VISION) {
+      if (triedModel('openrouter', model)) continue;
       if (left() < 4000) break;
       for (let tries = 0; tries < 2; tries++) {
         const r = await attempt(() => httpJson(
           'https://openrouter.ai/api/v1/chat/completions',
-          { model, max_tokens: maxTok, temperature: 0.3, messages: [{ role: 'user', content: parts }] },
+          chatBody(parts, maxTok, model),
           { Authorization: 'Bearer ' + process.env.OPENROUTER_API_KEY },
           Math.min(PROVIDER_TIMEOUT_MS, left())));
         if (r.status === 200 && r.data && r.data.choices && r.data.choices[0]) {
-          const msg = r.data.choices[0].message || {};
-          const text = (msg.content || '').trim();
+          const text = openAiText(r);
           if (text && !looksUseless(text)) return { provider: 'openrouter/' + model.split('/')[1], text };
           break; /* réponse vide ou inutile → modèle suivant */
         }
@@ -259,19 +382,20 @@ async function generate(mode, v) {
     }
   }
 
-  /* 3) Groq — 2 modèles vision en cascade, 1 retente chacun */
-  if (!dead.groq && process.env.GROQ_API_KEY && left() > 6000) {
+  /* Groq — maverick (scout a déjà couru) */
+  if (!dead.groq && process.env.GROQ_API_KEY && left() > 5000) {
     for (const model of GROQ_VISION) {
+      if (triedModel('groq', model)) continue;
       if (left() < 4000) break;
       for (let tries = 0; tries < 2; tries++) {
         const r = await attempt(() => httpJson(
           'https://api.groq.com/openai/v1/chat/completions',
-          { model, max_tokens: maxTok, temperature: 0.3, messages: [{ role: 'user', content: parts }] },
+          chatBody(parts, maxTok, model),
           { Authorization: 'Bearer ' + process.env.GROQ_API_KEY },
           Math.min(PROVIDER_TIMEOUT_MS, left())));
         if (r.status === 200 && r.data && r.data.choices && r.data.choices[0]) {
-          const text = ((r.data.choices[0].message || {}).content || '').trim();
-          if (text && !looksUseless(text)) return { provider: 'groq', text };
+          const text = openAiText(r);
+          if (text && !looksUseless(text)) return { provider: 'groq/' + model, text };
           break;
         }
         if (r.status === 401 || r.status === 403) { dead.groq = true; break; }

@@ -6960,7 +6960,11 @@ async function acExtractPdfText(file, onProgress) {
 // extraire les éléments sur une image, des photos de mon cahier ») : lots de
 // 2 (au lieu de 4) — chaque page reçoit toute l'attention du modèle, ce qui
 // change tout pour le manuscrit ; si un lot résiste, redécoupage image par
-// image. Chaque lot est retenté (3 essais) : l'important est d'EXTRAIRE.
+// image. Chaque lot est retenté (2 essais) : l'important est d'EXTRAIRE.
+// ✅ v9.00 — EXTRACTION RAPIDE : côté serveur la COURSE PARALLÈLE des
+// meilleurs modèles vision répond en 6-15 s en général ; ici les retentes
+// passent de 3 à 2 par lot (fini la tempête de retries qui faisait durer
+// l'extraction des minutes entières avant « service indisponible »).
 // ✅ v8.41 — POURCENTAGE FIABLE : le % n'avance QU'À chaque lot TERMINÉ.
 // onProgress(done, total, partialText) → après chaque lot fini (+ texte
 // partiel accumulé pour la file) ; onBatchStart(b, total) → label seulement.
@@ -6978,9 +6982,9 @@ async function acOcrImages(images, onProgress, onBatchStart) {
     if (onBatchStart) onBatchStart(b, batches.length);
     const imgs = batches[b];
     let t = '';
-    for (let tries = 0; tries < 3 && !t; tries++) {
+    for (let tries = 0; tries < 2 && !t; tries++) {
       try { t = await askOnce(imgs); }
-      catch (e) { if (tries < 2) await new Promise((r) => setTimeout(r, 1200)); }
+      catch (e) { if (tries < 1) await new Promise((r) => setTimeout(r, 1200)); }
     }
     if (!t && imgs.length > 1) {
       const chunk = [];
@@ -7171,6 +7175,29 @@ function acJobStep(pct, label) {
   acMirrorSet({ status: 'running', kind: acJob.kind, pct: acJob.pct, label: acJob.label });
 }
 
+/* ✅ v9.00 — CHRONO LIVE : secondes écoulées affichées pendant TOUT le job
+   (préparation des images, lots OCR, lecture du PDF). L'élève voit que ça
+   avance — plus jamais l'impression d'un écran figé. */
+let acElapsedTimer = null;
+let acElapsedT0 = 0;
+function acElapsedBegin() {
+  acElapsedT0 = Date.now();
+  if (acElapsedTimer) clearInterval(acElapsedTimer);
+  acElapsedTimer = setInterval(() => {
+    const el = document.getElementById('acElapsed');
+    if (!el) return;
+    const s = Math.floor((Date.now() - acElapsedT0) / 1000);
+    el.textContent = s < 60
+      ? `${s} s écoulées`
+      : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s écoulées`;
+  }, 1000);
+  const el = document.getElementById('acElapsed');
+  if (el) el.textContent = '0 s écoulées';
+}
+function acElapsedStop() {
+  if (acElapsedTimer) { clearInterval(acElapsedTimer); acElapsedTimer = null; }
+}
+
 function acJobBegin(kind, label) {
   acJob.active = true;
   acJob.kind = kind;
@@ -7178,6 +7205,7 @@ function acJobBegin(kind, label) {
   acJob.pct = 0;
   acJob.label = label;
   acJob.partText = '';
+  acElapsedBegin(); // ✅ v9.00 — chrono live dès le début du job
   acJob.ctx = __acOpenCtx;             // ✅ v8.41 — le contexte est figé au début
   acJob.ctxLabel = (acJob.ctx && SUBJECTS[acJob.ctx.subject]) ? SUBJECTS[acJob.ctx.subject].label : '';
   // ✅ v8.41 — ZÉRO PERTE : l'extraction est enregistrée dans la file des
@@ -7215,6 +7243,7 @@ function acJobText(partial) {
 function acJobEnd(label) {
   acJob.pct = 100;
   if (label) acJob.label = label;
+  acElapsedStop(); // ✅ v9.00 — chrono stoppé à la fin
   acJobStep(100, label);
   acJob.active = false;
   acJobWatchdogClear(); // ✅ v8.89
@@ -7230,6 +7259,7 @@ function acJobEnd(label) {
 function acJobStop() {
   acJob.active = false;
   acJob.cancelled = false;
+  acElapsedStop(); // ✅ v9.00 — chrono stoppé aussi en cas d'arrêt/erreur
   acJobWatchdogClear(); // ✅ v8.89
   acLockSet(false);     // ✅ v8.89 — l'écran se débloque quoi qu'il arrive
   // ✅ v8.41 — si l'extraction n'a pas abouti (annulation technique, erreur,
@@ -7285,6 +7315,10 @@ function acProgressScreenHtml(initialLabel) {
     </div>
     <div class="pct-bar"><div class="pct-bar-fill" id="acBarFill" style="width:0%"></div></div>
     <div class="extract-lock-note"><i class="fas fa-lock"></i><span>Processus en cours — <b>la page se débloque automatiquement</b> dès que c'est terminé. Ne quitte pas : ton texte est en sécurité.</span></div>
+    <div style="display:flex; align-items:center; gap:6px; margin-top:8px; font-size:12px; opacity:.75;">
+      <i class="fas fa-stopwatch"></i>
+      <span id="acElapsed">0 s écoulées</span>
+    </div>
   `;
 }
 

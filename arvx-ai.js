@@ -22,7 +22,11 @@
   'use strict';
 
   const PDFJS_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-  const AI_TIMEOUT_MS = 60000;
+  /* ✅ v9.00 — 90 s : le client n'est JAMAIS la cause d'un échec. Le serveur
+     (course parallèle de modèles, budget ≤ 46 s + auth/crédits) répond en
+     quelques secondes en général ; les 90 s couvrent même un démarrage à
+     froid de la fonction serverless sans couper une extraction en cours. */
+  const AI_TIMEOUT_MS = 90000;
 
   class AiError extends Error {
     constructor(code) { super(code); this.code = code; }
