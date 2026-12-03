@@ -154,14 +154,22 @@ export default async function handler(req, res) {
       // courant (exactement comme le webhook SasPay — api/_credits.js).
       // ✅ v9.7 — les codes créés AVANT la division par page (ou créés sans
       // creditPage) retombaient dans la réserve globale → « Ancien forfait »
-      // au lieu de la réserve de l'outil acheté. Désormais le creditPage du
-      // CATALOGUE fait toujours foi en secours : un code « resume-5 » crédite
-      // la réserve Résumé, même si le document du code est ancien.
+      // au lieu de la réserve de l'outil acheté. Le creditPage du CATALOGUE
+      // fait foi en secours : un code « resume-5 » crédite la réserve Résumé.
+      // ✅ v9.8 — FAIL-CLOSED DEMANDÉ PAR LE PROPRIÉTAIRE (« les requêtes
+      // doivent être séparées, chacune a pour lui ») : un code dont on ne
+      // PEUT PAS identifier la réserve cible (ni creditPage dans le doc,
+      // ni packId relisible dans le catalogue) est REFUSÉ — il ne crédite
+      // JAMAIS la réserve commune aiCredits (qui gonflait les 3 compteurs
+      // à la fois). Le packId du doc est désormais réellement stocké par la
+      // console (v4.1 admin), donc tout code récent est résoluble.
       const validityDays = Math.max(1, Math.floor(Number(code.validityDays) || (pack ? pack.validityDays : 30)));
       const pageKey = ['resume', 'chat', 'exam', 'flash'].includes(String(code.creditPage || ''))
         ? String(code.creditPage)
         : (pack ? pack.creditPage : null);
+      if (!pageKey) return { outcome: 'invalide' }; /* jamais la réserve commune */
       const pageField = PAGE_FIELD[pageKey] || null;
+      if (!pageField) return { outcome: 'invalide' };
       let expiryMs = 0;
       if (uData?.creditsExpiry?.toDate) expiryMs = uData.creditsExpiry.toDate().getTime();
       else if (uData?.creditsExpiry?.seconds) expiryMs = uData.creditsExpiry.seconds * 1000;
@@ -171,15 +179,11 @@ export default async function handler(req, res) {
 
       let newBalance = 0;
       const userUpdate = { creditsExpiry: newExpiry, creditsUpdatedAt: new Date() };
-      if (pageField) {
-        const current = Math.max(0, Number(uData?.[pageField] || 0));
-        newBalance = current + credits;
-        userUpdate[pageField] = newBalance;
-      } else {
-        const current = Math.max(0, Number(uData?.aiCredits || 0));
-        newBalance = current + credits;
-        userUpdate.aiCredits = newBalance;
-      }
+      /* ✅ v9.8 — la réserve dédiée est la SEULE poche créditée : plus aucun
+         chemin ne tombe dans aiCredits (réserve commune) côté rechargement. */
+      const current = Math.max(0, Number(uData?.[pageField] || 0));
+      newBalance = current + credits;
+      userUpdate[pageField] = newBalance;
       tx.update(userRef, userUpdate);
 
       tx.update(codeRef, {
@@ -196,8 +200,8 @@ export default async function handler(req, res) {
         title: code.title || (pack ? pack.title : 'Pack de requêtes'),
         /* ✅ v9.7 — le creditPage EFFECTIF (code validé, sinon catalogue) :
            la traçabilité (bibliothèque élève + console Finances) montre la
-           réserve réellement créditée, pas une valeur héritée brute. */
-        creditPage: pageKey || null,
+           réserve réellement créditée, jamais « global » (v9.8 fail-closed). */
+        creditPage: pageKey,
         price: Number(code.price) || (pack ? pack.price : 0),
         email: uData.email || '',
         fullName: [uData.firstName, uData.lastName].filter(Boolean).join(' ') || uData.email || ''
@@ -223,7 +227,7 @@ export default async function handler(req, res) {
         packId: result.code.packId || null,
         title: result.title,
         credits: result.credits,
-        creditPage: result.creditPage || 'global',
+        creditPage: result.creditPage, /* ✅ v9.8 — toujours une réserve dédiée (jamais 'global') */
         validityDays: result.code.validityDays || 30,
         amount: result.price,
         method: 'code',
@@ -251,7 +255,7 @@ export default async function handler(req, res) {
         packId: result.code.packId || null,
         title: result.title,
         credits: result.credits,
-        creditPage: result.creditPage || 'global',
+        creditPage: result.creditPage, /* ✅ v9.8 — toujours une réserve dédiée (jamais 'global') */
         validityDays: result.code.validityDays || 30,
         amount: result.price,
         method: 'code',
@@ -286,7 +290,7 @@ export default async function handler(req, res) {
       added: {
         title: result.title,
         credits: result.credits,
-        creditPage: result.creditPage || 'global',
+        creditPage: result.creditPage, /* ✅ v9.8 — toujours une réserve dédiée (jamais 'global') */
         validityDays: result.code.validityDays || 30,
         reference: prettyCode
       },

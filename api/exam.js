@@ -1520,14 +1520,21 @@ CE QUE TU DOIS GÉNÉRER POUR CHAQUE QUESTION (obligatoire, sans exception) :
 1. "number" : REPRODUIS EXACTEMENT le numéro de la question dans les données (ex: "1.a", "2.c"). INTERDIT de renuméroter, de simplifier ou d'inventer un autre format.
 2. "points" : la note décimale attribuée, entre 0 et maxPoints de la question.
 3. "status" : "correct" (note max ou presque), "partial" (note intermédiaire), "wrong" (0 mais réponse fournie), "unanswered" (pas de réponse).
-4. "explanation" : Explication complète (3-6 phrases), comme un prof qui explique la réponse attendue.
-5. "steps" : Tableau des ÉTAPES DE CORRECTION (2 à 7) — OBLIGATOIRE pour TOUTE question de calcul (chaque étape du raisonnement chiffré) ET pour la dissertation (plan détaillé : introduction/problématique, thèses, arguments, exemples du cours, conclusion). Pour une question de restitution, "steps" liste les points clés attendus (1 à 3).
-6. "concept" : La notion/théorème testée (une phrase).
-7. "whyWrong" : Si l'élève a raté, explication de SON erreur précise.
-8. "commonMistake" : L'erreur classique.
-9. "toReview" : Ce qu'il faut revoir.
-10. "betterMethod" : Une astuce (si pertinent).
-11. "feedback" : Message encourageant adapté à SA réponse.
+4. "correctAnswer" : LA BONNE RÉponse COMPLÈTE — ✅ v9.8 RÉSOLUTION FORCÉE (demande du propriétaire : « même si l'utilisateur a trouvé la réponse, l'IA doit résoudre et donner la bonne réponse, SANS EXCEPTION pour tout ») :
+   · tu RE-RÉSOUS chaque question DE ZÉRO, même si la réponse de l'élève est déjà juste ;
+   · tu écris la réponse juste ENTIÈRE (résultat final + valeurs + formulation attendue), JAMAIS null, JAMAIS « correct » ou « voir explication » à la place ;
+   · si les données fournissent déjà "correctAnswer" ou une solution, tu la reproduis intégralement en la complétant si elle est incomplète ;
+   · QCM : la lettre attendue (ex: "B").
+5. "steps" : LA DÉMARCHE COMPLÈTE (2 à 7 étapes) — ✅ v9.8 OBLIGATOIRE POUR TOUTES LES QUESTIONS, SANS EXCEPTION (avant : seulement les calculs) : chaque étape du raisonnement pour un calcul ; pour une dissertation le plan détaillé (introduction/problématique, thèses, arguments, exemples du cours, conclusion) ; pour une restitution, chaque point clé attendu avec sa justification. L'élève doit pouvoir refaire la question en suivant tes étapes.
+6. "explanation" : Explication complète (3-6 phrases), comme un prof qui explique la réponse attendue.
+7. "concept" : La notion/théorème testée (une phrase).
+8. "whyWrong" : Si l'élève a raté, explication de SON erreur précise. Si sa réponse est juste, mets null — mais la résolution complète reste obligatoire (champs 4 et 5).
+9. "commonMistake" : L'erreur classique.
+10. "toReview" : Ce qu'il faut revoir.
+11. "betterMethod" : Une astuce (si pertinent).
+12. "feedback" : Message encourageant adapté à SA réponse.
+
+⚠️ RÈGLE D'OR v9.8 — CORRECTION 100 % COMPLÈTE : chaque question des données reçoit une correction COMPLÈTE (note + status + correctAnswer réellement résolu + steps de la démarche + explanation) — même les réponses justes, même les questions faciles, même les QCM. AUCUNE question ne sort sans sa solution entière. Le compte des questions rendues doit être ÉGAL au compte des questions reçues.
 
 BARÈME STRICT — RÈGLES DE NOTATION (à appliquer rigoureusement) :
 - Réponse complète et juste → points = maxPoints (status "correct").
@@ -1557,8 +1564,8 @@ FORMAT JSON :
       "explanation": "Bilan de l'exercice (2-3 phrases)",
       "advice": "Conseil pour progresser",
       "questions": [
-        { "number": "1.a", "points": 1.33, "status": "correct", "explanation": "...", "steps": ["..."], "concept": "...", "whyWrong": null, "commonMistake": "...", "toReview": "...", "betterMethod": "...", "feedback": "..." },
-        { "number": "1.b", "points": 0.5, "status": "partial", "explanation": "...", "steps": [], "concept": "...", "whyWrong": "...", "commonMistake": "...", "toReview": "...", "betterMethod": null, "feedback": "..." }
+        { "number": "1.a", "points": 1.33, "status": "correct", "correctAnswer": "La réponse complète résolue (même si l'élève a juste)", "steps": ["Étape 1…", "Étape 2…", "Étape 3…"], "explanation": "...", "concept": "...", "whyWrong": null, "commonMistake": "...", "toReview": "...", "betterMethod": "...", "feedback": "..." },
+        { "number": "1.b", "points": 0.5, "status": "partial", "correctAnswer": "La réponse complète résolue", "steps": ["Étape 1…", "Étape 2…"], "explanation": "...", "concept": "...", "whyWrong": "...", "commonMistake": "...", "toReview": "...", "betterMethod": null, "feedback": "..." }
       ]
     }
   ],
@@ -2463,7 +2470,19 @@ function mergeAiCorrection(deterministicResults, aiResult) {
       if (aiQ.toReview) match.toReview = String(aiQ.toReview);
       if (aiQ.betterMethod) match.betterMethod = String(aiQ.betterMethod);
       if (aiQ.feedback) match.feedback = String(aiQ.feedback);
-      if (aiQ.correctAnswer && !match.correctAnswer) match.correctAnswer = String(aiQ.correctAnswer);
+      /* ✅ v9.8 — RÉSOLUTION FORCÉE (demande du propriétaire : « même si
+         l'utilisateur a trouvé la réponse, l'IA doit résoudre et donner la
+         bonne réponse, sans exception pour tout ») : la solution complète
+         ré-résolue par l'IA PRIME sur l'ancienne (souvent absente ou
+         abrégée) — sauf pour le QCM où la lettre déterministe reste
+         l'autorité de notation. */
+      if (String(match.type).toLowerCase() !== 'choice') {
+        const aiAns = String(aiQ.correctAnswer || '').trim();
+        const curAns = String(match.correctAnswer || '').trim();
+        if (aiAns && (!curAns || aiAns.length > curAns.length)) match.correctAnswer = aiAns;
+      } else if (aiQ.correctAnswer && !match.correctAnswer) {
+        match.correctAnswer = String(aiQ.correctAnswer);
+      }
 
       // 2) QCM resté en attente faute de correctAnswer : re-note dès que l'IA le fournit
       if (String(match.type).toLowerCase() === 'choice' && match.status === 'pending') {
@@ -2577,6 +2596,17 @@ function enforceGradingCoherence(deterministicResults, aiGlobalScore) {
 function ensureEveryQuestionExplained(deterministicResults) {
   deterministicResults.forEach((r) => {
     r.exerciseResult.questions.forEach((q) => {
+      /* ✅ v9.8 — filet RÉSOLUTION FORCÉE : AUCUNE question ne reste sans sa
+         bonne réponse (l'élève doit TOUJOURS voir la solution attendue, même
+         quand sa réponse est juste). On reconstruit depuis la démarche ou
+         l'explication si l'IA a omis le champ. */
+      if (!q.correctAnswer || !String(q.correctAnswer).trim()) {
+        if (Array.isArray(q.steps) && q.steps.length) {
+          q.correctAnswer = 'Solution attendue : ' + q.steps.map((s) => String(s)).join(' → ');
+        } else if (q.explanation && String(q.explanation).trim()) {
+          q.correctAnswer = String(q.explanation).replace(/<[^>]*>/g, '').slice(0, 220);
+        }
+      }
       const answered = isAnswered(q.studentAnswer);
       if (!q.explanation || !String(q.explanation).trim()) {
         if (String(q.type).toLowerCase() === 'choice') {

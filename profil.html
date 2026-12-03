@@ -2622,11 +2622,22 @@
   function majProfilStreak() {
     if (!window.ARVEXA_STREAK) return;
     var st = window.ARVEXA_STREAK.get();
+    /* ✅ v9.8 — AFFICHAGE STABLE : max(serveur, local) via la règle unique
+       du module — la série du profil ne retombe plus quand le dashboard
+       Firestore arrive avec une valeur plus ancienne que le module local. */
+    var srv = 0;
+    try {
+      var dash = JSON.parse(localStorage.getItem('arvexa_dash_cache_v1') || 'null');
+      srv = Math.max(0, Math.floor(Number((dash && dash.streak && (dash.streak.current || dash.streak.count)) || 0)));
+    } catch (e) {}
+    var n = (window.ARVEXA_STREAK.display && typeof window.ARVEXA_STREAK.display === 'function')
+      ? window.ARVEXA_STREAK.display(srv)
+      : Math.max(st.count || 0, srv);
     var el = document.getElementById('profilStreak');
     if (!el) return;
-    var txt = '🔥 Série : ' + (st.count || 0) + ((st.count === 1) ? ' jour' : ' jours');
+    var txt = '🔥 Série : ' + n + ((n === 1) ? ' jour' : ' jours');
     if (st.freeze > 0) txt += ' · 🛡️ 1 congé';
-    el.textContent = txt;
+    if (el.textContent !== txt) el.textContent = txt; /* anti-clignotement */
   }
   window.addEventListener('DOMContentLoaded', majProfilStreak);
   document.addEventListener('arvexa-streak-change', majProfilStreak);

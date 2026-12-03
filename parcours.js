@@ -502,11 +502,22 @@
       /* ✅ v9.6 — SÉRIE FIDÈLE (bugs signalés : « ça ne fonctionne pas comme
          il faut ») : le MAXIMUM entre la série SERVEUR (activité réelle
          multi-appareils, getDashboard → d.streak.current) et la série LOCALE
-         du module multi-appareils. Jamais 0 si l'élève a bossé. */
-      var sSrv = 0, sLoc = 0;
+         du module multi-appareils. Jamais 0 si l'élève a bossé.
+         ✅ v9.8 — AFFICHAGE STABLE : la règle unique ARVEXA_STREAK.display
+         (max serveur/local) est partagée par TOUTES les pages — le compteur
+         ne peut plus basculer d'une source à l'autre ni retomber à « … »
+         pendant une session. */
+      var sSrv = 0;
       try { sSrv = Math.max(0, Math.floor(Number((d && d.streak && (d.streak.current || d.streak.count)) || 0))); } catch (eS0) {}
-      try { sLoc = ((window.ARVEXA_STREAK && window.ARVEXA_STREAK.get().count) || 0); } catch (eS1) {}
-      var sTxt = Math.max(sSrv, sLoc) + ' j';
+      var sTxt = '';
+      try {
+        if (window.ARVEXA_STREAK && typeof window.ARVEXA_STREAK.display === 'function') {
+          sTxt = window.ARVEXA_STREAK.display(sSrv) + ' j';
+        } else {
+          var sLoc = ((window.ARVEXA_STREAK && window.ARVEXA_STREAK.get().count) || 0);
+          sTxt = Math.max(sSrv, sLoc) + ' j';
+        }
+      } catch (eS1) { sTxt = sSrv + ' j'; }
       stS.textContent = sTxt;
     }
     var stN = byId('psStatSections');

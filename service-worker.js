@@ -1,7 +1,7 @@
 // ================================================================
-// SERVICE WORKER — ARVEXA School — ✅ v9.7 RAPIDE ET TOUJOURS FRAIS
+// SERVICE WORKER — ARVEXA School — ✅ v9.8 RAPIDE ET TOUJOURS FRAIS
 // ─────────────────────────────────────────────────────────────────
-// v9.7 : montée de version (transitions animées + compteurs fidèles —
+// v9.8 : montée de version (requêtes séparées par outil + examen unique + étapes de correction —
 // demande du propriétaire). La stratégie décrite ci-dessous est inchangée.
 // Demande du propriétaire (v9.6) : « on va ajouter le SW parce que les
 // pages étaient plus rapides, mais dès qu'il y a une mise à jour elle
@@ -33,9 +33,9 @@
 // fichiers statiques. Une erreur de réseau n'invente jamais des données.
 // ================================================================
 
-let SW_VERSION = 'arvexa-fast-v9.7';
+let SW_VERSION = 'arvexa-fast-v9.8';
 
-const PRECACHE = 'arvexa-precache-v9.7';
+const PRECACHE = 'arvexa-precache-v9.8';
 
 /* Fichiers essentiels précachés à l'installation (petits, rapides) */
 const CORE_ASSETS = [

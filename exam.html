@@ -166,6 +166,10 @@ main.shell { width: 100%; max-width: 780px; margin: 0 auto; padding: 18px 16px c
 .step-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text-light); margin-bottom: 10px; }
 .step-label i { color: var(--accent-bright); font-size: 13px; }
 .source-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+/* ✅ v9.8 — une seule carte « Examen » dans la feuille Préparer : pleine
+   largeur, active en permanence (plus de second choix). */
+.source-toggle.single { grid-template-columns: 1fr; }
+.source-toggle.single .source-btn { cursor: default; }
 .source-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 13px 14px; border-radius: 14px;
   background: var(--bg-surface); border: 1.5px solid rgba(255,255,255,0.08); transition: var(--transition); text-align: left; }
 .source-btn b { font-size: 13.5px; color: var(--text-light); display: inline-flex; align-items: center; gap: 7px; }
@@ -282,6 +286,9 @@ main.shell { width: 100%; max-width: 780px; margin: 0 auto; padding: 18px 16px c
 .footer-count b { color: var(--accent-bright); }
 .footer-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 14px 18px; border-radius: 14px;
   background: linear-gradient(135deg, var(--accent-bright), var(--accent)); color: #0A0A0A; font-size: 14.5px; font-weight: 800; }
+/* ✅ v9.8 — état « occupé » du bouton Terminer : impossible à re-cliquer,
+   visuellement évident (anti double-envoi de la copie). */
+.footer-btn:disabled, .footer-btn.busy { opacity: 0.75; pointer-events: none; }
 
 /* ── Correction ── */
 .score-hero { text-align: center; padding: 26px 16px 22px; }
@@ -307,6 +314,12 @@ main.shell { width: 100%; max-width: 780px; margin: 0 auto; padding: 18px 16px c
 .qd-row.bad .val { color: var(--danger-light); }
 .qd-fb { margin-top: 8px; padding: 11px 13px; border-radius: 12px; background: rgba(184,134,11,0.06); border: 1px solid rgba(184,134,11,0.15); font-size: 12.8px; color: var(--text-body); }
 .qd-fb .lbl { color: var(--accent-bright); font-weight: 700; }
+/* ✅ v9.8 — LA DÉMARCHE : la solution rédigée étape par étape, sur le
+   gabarit du « Le correcteur » mais avec une liste numérotée. */
+.qd-steps { margin-top: 8px; padding: 11px 13px; border-radius: 12px; background: rgba(96,165,250,0.05); border: 1px solid rgba(96,165,250,0.18); font-size: 12.8px; color: var(--text-body); }
+.qd-steps .lbl { color: #93B8F5; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.qd-steps ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; }
+.qd-steps li { line-height: 1.45; overflow-wrap: anywhere; }
 
 /* ── Historique ── */
 /* ✅ v9.6 — mini-cartes d'historique (principe Résumé) : icône, matière +
@@ -503,7 +516,7 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
   <section class="view active" id="view-prep">
     <div class="hero">
       <h2>Choisis ton <em>épreuve</em></h2>
-      <p>Examen blanc ou entraînement sur ton cours — noté sur 20, corrigé dans les détails.</p>
+      <p>Ton examen sur ton cours — noté sur 20, corrigé dans les détails.</p>
     </div>
 
     <div id="resumeBand" class="resume-band" style="display:none">
@@ -574,6 +587,29 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
     <div id="questionsAll"></div>
   </section>
 
+  <!-- ═══ ✅ v9.8 — CORRECTION EN COURS : les MÊMES ÉTAPES que la rédaction
+       des sujets (demande du propriétaire : « après avoir confirmé que tu as
+       bien terminé il y aura aussi des étapes qui se montent pour la
+       correction, comme la rédaction des sujets »). ═══ -->
+  <section class="view" id="view-correcting">
+    <div class="hero">
+      <h2>On corrige ta <em>copie</em></h2>
+      <p id="corrSubjectLine">—</p>
+    </div>
+    <div class="card gold-card">
+      <div style="display:flex;justify-content:center;margin-bottom:14px"><span class="gen-time" id="corrTime"><i class="fas fa-hourglass-half"></i> <span id="corrTimeVal">≈ 40 s</span></span></div>
+      <div class="gen-progress"><span class="mini-spinner"></span><span class="pct-badge" id="corrPct">0 %</span><span id="corrProgTxt">ARVEXA corrige ton épreuve…</span></div>
+      <div class="gen-bar"><i id="corrBarFill"></i></div>
+      <div class="gen-steps" id="corrSteps">
+        <div class="gen-step" id="cStep1"><span class="gen-dot"><i class="fas fa-paper-plane"></i></span><div><b>Réception de ta copie</b><span id="cSub1">Tes réponses sont enregistrées</span></div></div>
+        <div class="gen-step" id="cStep2"><span class="gen-dot"><i class="fas fa-magnifying-glass"></i></span><div><b>Lecture de tes réponses</b><span id="cSub2">Question par question</span></div></div>
+        <div class="gen-step" id="cStep3"><span class="gen-dot"><i class="fas fa-square-root-variable"></i></span><div><b>Résolution et barème</b><span id="cSub3">Chaque question est résolue en entier</span></div></div>
+        <div class="gen-step" id="cStep4"><span class="gen-dot"><i class="fas fa-circle-check"></i></span><div><b>Rédaction de la correction</b><span id="cSub4">Bonne réponse + démarche détaillée</span></div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:13px"><div class="empty">💡 Ne quitte pas la page : ta correction s'affiche dès qu'elle est prête, et rien ne se perd.</div></div>
+  </section>
+
   <!-- ═══ CORRECTION ═══ -->
   <section class="view" id="view-corr">
     <div class="card gold-card score-hero">
@@ -608,22 +644,24 @@ html[data-theme="light"] .menu-toggle, html[data-theme="light"] .icon-btn { back
     <button class="modal-close" type="button" aria-label="Fermer"><i class="fas fa-times"></i></button>
     <div class="modal-head">
       <h2>Préparer mon épreuve</h2>
-      <p id="prepSubtitle">Choisis le type, ta matière et la durée — ARVEXA s'occupe du reste</p>
+      <p id="prepSubtitle">Choisis ta matière, ton cours et la durée — ARVEXA s'occupe du reste</p>
     </div>
     <div class="prep-body">
       <div class="step-block">
         <div class="step-label"><i class="fas fa-file-signature"></i> Type d'épreuve</div>
-        <div class="source-toggle">
-          <button class="source-btn active" id="srcBlanc" type="button">
-            <b><i class="fas fa-file-pen"></i> Examen</b>
-            <span>Toutes les leçons, avec durée — comme au vrai examen.</span>
-          </button>
-          <button class="source-btn" id="srcCahier" type="button">
-            <b><i class="fas fa-notebook"></i> Entraînement</b>
-            <span>L'épreuve lit TON cours résumé.</span>
+        <!-- ✅ v9.8 — UNE SEULE CARTE « EXAMEN » (demande du propriétaire :
+             « supprime la carte examen, laisse celle de entraînement, change
+             son nom en examen — la carte sera fixée uniquement sur l'examen »).
+             L'épreuve lit TOUJOURS TON cours résumé (ce qui marchait), avec
+             la durée choisie — l'ancien mode « Examen blanc » (le « général »
+             qui ne marchait pas) est retiré. -->
+        <div class="source-toggle single">
+          <button class="source-btn active" id="srcExam" type="button">
+            <b><i class="fas fa-graduation-cap"></i> Examen</b>
+            <span>L'épreuve lit TON cours résumé — ta durée, notée /20, corrigée en détail.</span>
           </button>
         </div>
-        <div id="chapterWrap" style="display:none; margin-top:12px">
+        <div id="chapterWrap" style="margin-top:12px">
           <!-- ✅ v8.85 — dropdown custom aux couleurs du site (remplace le select natif) -->
           <div class="dd" id="chapterDD">
             <button type="button" class="dd-btn" id="chapterDDBtn" aria-haspopup="listbox" aria-expanded="false">
@@ -806,7 +844,10 @@ const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const state = {
   user: null, credits: null, premium: false, classe: '',
-  prepMode: 'blanc', subject: null, chapter: null, duration: 180,
+  /* ✅ v9.8 — la page est 100 % EXAMEN : l'épreuve lit toujours TON cours
+     résumé (ancien mode « entraînement », le seul qui marchait) avec la
+     durée choisie. prepMode reste envoyé au serveur pour compatibilité. */
+  prepMode: 'cahier', subject: null, chapter: null, duration: 180,
   chaptersCache: {}, chaptersLoading: false, mySubjects: [],
   exam: null, answers: {}, startedAt: 0, timedMode: true,
   timerId: null, remaining: 0, submitting: false, genAbort: null
@@ -864,7 +905,48 @@ function showView(id) {
   $(id).classList.add('active');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   $('examFooter').style.display = id === 'view-exam' ? '' : 'none';
+  /* ✅ v9.8 — HISTORIQUE DE NAVIGATION (même principe que la page Résumé) :
+     chaque étape pousse une entrée — le bouton retour de l'écran REVIENT À
+     L'ÉTAPE PRÉCÉDENTE DE LA PAGE au lieu de quitter vers l'accueil du site. */
+  if (!__navFromHistory) {
+    try {
+      const hash = viewHashOf(id);
+      if (window.location.hash !== hash) window.history.pushState({ arvexam: id }, '', hash);
+    } catch (e) {}
+  }
 }
+/* ═══ ✅ v9.8 — ROUTAGE PAR HASH (principe Résumé) : accueil → génération →
+   épreuve → correction deviennent des étapes d'historique ; retour écran =
+   étape précédente de la page, jamais sortie brutale vers l'accueil. ═══ */
+function viewHashOf(id) {
+  if (id === 'view-gen') return '#/generation';
+  if (id === 'view-exam') return '#/epreuve';
+  /* ✅ v9.8 — l'étape « correction en cours » partage le hash de l'épreuve :
+     le retour écran pendant la correction ramène à la copie (jamais vers
+     un écran de progression périmé), et correction → retour = copie. */
+  if (id === 'view-correcting') return '#/epreuve';
+  if (id === 'view-corr') return '#/correction';
+  return '#/preparer';
+}
+function viewFromHash(hash) {
+  const h = String(hash || '').replace(/^#\/?/, '');
+  if (h === 'generation') return 'view-gen';
+  if (h === 'epreuve') return 'view-exam';
+  if (h === 'correction') return 'view-corr';
+  return 'view-prep';
+}
+let __navFromHistory = false;
+try { window.history.replaceState({ arvexam: 'view-prep' }, '', viewHashOf('view-prep')); } catch (e) {}
+window.addEventListener('popstate', () => {
+  try {
+    const bd = $('modalBackdrop');
+    if (bd && bd.classList.contains('show')) { closePrepModal(true); return; }
+  } catch (e) {}
+  const target = viewFromHash(window.location.hash);
+  if (target === 'view-exam' && !state.exam) return; /* pas d'épreuve en mémoire : on reste */
+  __navFromHistory = true;
+  try { showView(target); } finally { __navFromHistory = false; }
+});
 
 /* ═══ AUTHENTIFICATION + PROFIL ═══ */
 requireAuth({
@@ -1038,27 +1120,14 @@ function paintSubjects(list) {
       b.addEventListener('click', () => {
         state.subject = info.key;
         grid.querySelectorAll('.subject-chip').forEach((c) => c.classList.toggle('active', c === b));
-        if (state.prepMode === 'cahier') loadChapters(info.key);
+        /* ✅ v9.8 — carte fixée sur l'examen : on lit toujours TON cours résumé. */
+        loadChapters(info.key);
         updateCta();
       });
       grid.appendChild(b);
     });
   }
   updateCta();
-}
-
-$('srcBlanc').addEventListener('click', () => setMode('blanc'));
-$('srcCahier').addEventListener('click', () => setMode('cahier'));
-function setMode(mode) {
-  state.prepMode = mode;
-  $('srcBlanc').classList.toggle('active', mode === 'blanc');
-  $('srcCahier').classList.toggle('active', mode === 'cahier');
-  $('chapterWrap').style.display = mode === 'cahier' ? '' : 'none';
-  $('durBlock').style.display = mode === 'cahier' ? 'none' : '';
-  if (mode === 'cahier') {
-    if (state.subject) loadChapters(state.subject);
-    updateCta();
-  } else updateCta();
 }
 async function loadChapters(subject) {
   const hint = $('chapterHint');
@@ -1143,8 +1212,8 @@ function fillChapters(subject) {
 })();
 function updateCta() {
   const btn = $('generateBtn');
-  let ok = !!state.subject && state.mySubjects.length > 0;
-  if (state.prepMode === 'cahier') ok = ok && !!state.chapter;
+  /* ✅ v9.8 — la carte est fixée sur l'examen : matière + cours + durée. */
+  let ok = !!state.subject && state.mySubjects.length > 0 && !!state.chapter;
   btn.disabled = !ok;
   const hint = $('ctaHint');
   if (hint) {
@@ -1152,7 +1221,7 @@ function updateCta() {
       hint.textContent = "Ajoute d’abord un cours dans ta page Résumé.";
     } else if (state.premium) {
       hint.textContent = 'Premium : épreuves illimitées — aucune requête débitée.';
-    } else if (state.prepMode === 'cahier' && state.subject && !state.chapter) {
+    } else if (state.subject && !state.chapter) {
       const n = (state.chaptersCache[state.subject] || []).length;
       hint.textContent = n ? 'Choisis ton cours ci-dessus.' : 'Aucun cours résumé dans cette matière pour le moment.';
     } else if (state.credits !== null && state.credits <= 0) {
@@ -1165,22 +1234,42 @@ function updateCta() {
 
 /* ═══ ✅ v9.6 — MODALE « PRÉPARER » (même modèle que la modale Ajouter du
    Résumé) : ouverture depuis le bouton Préparer, fermeture par la croix,
-   le clic extérieur, la poignée (arvexa-modal.js) ou Échap. ═══ */
+   le clic extérieur, la poignée (arvexa-modal.js) ou Échap.
+   ✅ v9.8 — la feuille pousse SON état dans l'historique : le bouton retour
+   de l'écran la FERME au lieu de quitter la page Épreuves. ═══ */
+let __modalHistOpen = false;
 function openPrepModal() {
   const bd = $('modalBackdrop');
   if (!bd) return;
   bd.classList.add('show');
   document.body.style.overflow = 'hidden';
   try { updateCta(); } catch (e) {}
+  try {
+    if (!__modalHistOpen) {
+      __modalHistOpen = true;
+      window.history.pushState({ arvexamModal: 1 }, '', viewHashOf('view-prep'));
+    }
+  } catch (e) {}
 }
-function closePrepModal() {
+function closePrepModal(fromHistory) {
   const bd = $('modalBackdrop');
   if (!bd) return;
+  if (!fromHistory && __modalHistOpen) {
+    /* ✅ v9.8 — on consomme l'état « feuille ouverte » PAR REMPLACEMENT
+       (replaceState) et non par history.back() : un back() ici ferait
+       la course avec le pushState de l'étape suivante (génération) et
+       casserait la pile. L'entrée historique reste mais pointe déjà
+       sur l'accueil de la page — un retour supplémentaire est sans effet. */
+    try { window.history.replaceState({ arvexam: 'view-prep' }, '', viewHashOf('view-prep')); } catch (e) {}
+  }
+  __modalHistOpen = false;
   bd.classList.remove('show');
   document.body.style.overflow = '';
 }
 $('prepBtn').addEventListener('click', openPrepModal);
-$('modalBackdrop').querySelector('.modal-close').addEventListener('click', closePrepModal);
+/* ✅ v9.8 — on passe bien closePrepModal() SANS argument : l'event ne doit
+   jamais être confondu avec le drapeau fromHistory. */
+$('modalBackdrop').querySelector('.modal-close').addEventListener('click', () => closePrepModal());
 $('modalBackdrop').addEventListener('click', (e) => {
   if (e.target === $('modalBackdrop')) closePrepModal();
 });
@@ -1229,18 +1318,19 @@ $('generateBtn').addEventListener('click', generateExam);
 async function generateExam() {
   if (!state.user || !state.subject) return;
   if (!state.mySubjects.length) return;
-  if (state.prepMode === 'cahier' && !state.chapter) return;
+  /* ✅ v9.8 — carte fixée sur l'examen : le cours résumé est OBLIGATOIRE. */
+  if (!state.chapter) return;
   /* ✅ v8.85 — RÈGLE DE REQUÊTES UNIFORME : Premium = illimité (on va
      jusqu'au serveur, qui ne débite rien) ; sinon 5 requêtes offertes puis
      les requêtes achetées ; solde nul → pop-up uniforme Marketplace. */
   if (!state.premium && state.credits !== null && state.credits <= 0) { window.arvexaPaywall('exam'); return; }
 
-  $('genSubjectLine').textContent = SUBJECTS[state.subject].label + (state.chapter ? ' · ' + state.chapter.title : '') + ' · ' + (state.prepMode === 'cahier' ? 'ton cours' : (state.duration >= 60 ? (state.duration / 60) + ' h' : state.duration + ' min'));
+  $('genSubjectLine').textContent = SUBJECTS[state.subject].label + (state.chapter ? ' · ' + state.chapter.title : '') + ' · ' + (state.duration >= 60 ? (state.duration % 60 === 0 ? (state.duration / 60) + ' h' : Math.floor(state.duration / 60) + ' h ' + (state.duration % 60) + ' min') : state.duration + ' min');
   closePrepModal(); /* ✅ v9.6 — la feuille se ferme dès que la génération démarre */
   showView('view-gen');
   resetGen();
   const t0 = Date.now();
-  const estTotal = state.prepMode === 'cahier' ? 45000 : 60000;
+  const estTotal = 45000;
 
   const tick = setInterval(() => {
     const el = Date.now() - t0;
@@ -1267,11 +1357,12 @@ async function generateExam() {
       subject: state.subject,
       subjectLabel: SUBJECTS[state.subject].label,
       level: state.classe || 'Lycée',
-      chapter: state.prepMode === 'cahier' ? state.chapter.title : 'Tous les chapitres',
+      chapter: state.chapter.title,
       duration: state.duration,
-      avoidStatements: seenStatements(state.subject)
+      avoidStatements: seenStatements(state.subject),
+      /* ✅ v9.8 — l'examen lit TOUJOURS ton cours résumé (ce qui marchait). */
+      notebookContext: { chapterId: state.chapter.id, chapterTitle: state.chapter.title, useNotebook: true }
     };
-    if (state.prepMode === 'cahier') body.notebookContext = { chapterId: state.chapter.id, chapterTitle: state.chapter.title, useNotebook: true };
 
     const res = await fetch('/api/exam', {
       method: 'POST',
@@ -1314,7 +1405,8 @@ async function generateExam() {
     state.exam = pl.exam;
     state.answers = {};
     state.startedAt = Date.now();
-    state.timedMode = state.prepMode === 'blanc';
+    /* ✅ v9.8 — durée choisie = chrono réel (comme au vrai examen). */
+    state.timedMode = true;
     state.remaining = state.duration * 60;
     if (pl.creditMode && typeof pl.creditsRemaining === 'number' && !state.premium) {
       state.credits = pl.creditsRemaining;
@@ -1537,14 +1629,14 @@ function updateExamProgress() {
   $('examProgFill').style.width = (total ? Math.round((answered / total) * 100) : 0) + '%';
   $('footerCount').innerHTML = '<b>' + answered + '</b>/' + total + ' traitées';
   const chip = $('examModeTxt');
-  if (chip && !state.timedMode) chip.textContent = 'Entraînement — sans limite de temps';
+  if (chip && !state.timedMode) chip.textContent = 'Examen — sans limite de temps';
 }
 
 /* ═══ CHRONO ═══ */
 function startTimer() {
   clearInterval(state.timerId);
   const chip = $('examModeTxt');
-  if (!state.timedMode) { chip.textContent = 'Entraînement — sans limite de temps'; return; }
+  if (!state.timedMode) { chip.textContent = 'Examen — sans limite de temps'; return; }
   chip.textContent = fmtTime(state.remaining) + ' restantes';
   state.timerId = setInterval(() => {
     state.remaining -= 1;
@@ -1559,13 +1651,27 @@ function fmtTime(s) {
 }
 
 /* ═══ CORRECTION ═══ */
+/* ✅ v9.8 — le bouton « Terminer » est fiabilisé (il « buguait » parfois) :
+   · aucune action si aucune épreuve ou si l'envoi est déjà en cours ;
+   · un SEUL appel par appui (anti double-tap, même sur les vieux Android) ;
+   · le bouton devient visuellement occupé pendant l'envoi. */
+function setFinishBusy(busy) {
+  const b = $('finishBtn');
+  if (!b) return;
+  b.disabled = !!busy;
+  b.classList.toggle('busy', !!busy);
+  b.innerHTML = busy
+    ? '<i class="fas fa-circle-notch fa-spin"></i> Envoi de ta copie…'
+    : '<i class="fas fa-paper-plane"></i> Terminer et corriger';
+}
 $('finishBtn').addEventListener('click', () => {
+  if (!state.exam || state.submitting || state.confirming) return;
   const subject = state.exam && state.exam.subjects && state.exam.subjects[0];
   let total = 0, answered = 0;
   if (subject) (subject.exercises || []).forEach((ex, eIdx) => (ex.questions || []).forEach((q, qIdx) => {
     total += 1; if (String(state.answers[answerKey(eIdx, qIdx)] || '').trim()) answered += 1;
   }));
-  if (answered < total && !state.submitting) {
+  if (answered < total) {
     confirmFinish(answered, total);
     return;
   }
@@ -1573,13 +1679,16 @@ $('finishBtn').addEventListener('click', () => {
 });
 /* ✅ v8.86 — récapitulatif « Terminer » UNIFORME au site (design de la modale
    de déconnexion / arvexa-confirm.js) : fini le window.confirm gris du
-   navigateur. Boutons « Continuer l'épreuve » / « Terminer et corriger ». */
+   navigateur. Boutons « Continuer l'épreuve » / « Terminer et corriger ».
+   ✅ v9.8 — la modale est blindée : un seul dialogue à la fois, jamais
+   deux confirmations superposées, et le bouton reste fermé pendant le choix. */
 function confirmFinish(answered, total) {
   if (typeof window.arvexaConfirm !== 'function') {
     // repli sécurité si le module n'est pas chargé
     if (window.confirm(answered + ' question' + (answered > 1 ? 's' : '') + ' sur ' + total + ' traitée' + (answered > 1 ? 's' : '') + '.\nEnvoyer quand même pour la correction ?')) submitExam(false);
     return;
   }
+  state.confirming = true;
   window.arvexaConfirm({
     title: 'Terminer l\'épreuve ?',
     message: answered === 0
@@ -1589,14 +1698,64 @@ function confirmFinish(answered, total) {
     confirmText: 'Terminer et corriger',
     cancelText: 'Continuer l\'épreuve',
     variant: 'primary',
-    onConfirm: () => submitExam(false)
+    onConfirm: () => { state.confirming = false; submitExam(false); },
+    onCancel: () => { state.confirming = false; }
   });
+}
+
+/* ✅ v9.8 — ÉTAPES DE CORRECTION (comme la rédaction des sujets) : pendant
+   que le serveur corrige, l'élève voit le processus vivant — réception →
+   lecture → résolution → rédaction. Barre + pourcentage + étapes cochées,
+   exactement le gabarit de view-gen. */
+let __corrTick = null;
+function resetCorrSteps() {
+  for (let i = 1; i <= 4; i++) { const el = $('cStep' + i); if (el) el.classList.remove('done', 'active'); }
+  const bar = $('corrBarFill'); if (bar) bar.style.width = '0%';
+  const pctEl = $('corrPct'); if (pctEl) pctEl.textContent = '0 %';
+  const prog = $('corrProgTxt'); if (prog) prog.textContent = 'ARVEXA corrige ton épreuve…';
+  const tv = $('corrTimeVal'); if (tv) tv.textContent = '≈ 40 s';
+}
+function startCorrSteps() {
+  resetCorrSteps();
+  const t0 = Date.now();
+  const estTotal = 40000;
+  $('corrSubjectLine').textContent = (state.subject && SUBJECTS[state.subject] ? SUBJECTS[state.subject].label : 'Épreuve') + (state.chapter ? ' · ' + state.chapter.title : '');
+  showView('view-correcting');
+  __corrTick = setInterval(() => {
+    const el = Date.now() - t0;
+    const left = Math.max(0, Math.round((estTotal - el) / 1000));
+    const pct = Math.min(92, Math.round((el / estTotal) * 100));
+    const tv = $('corrTimeVal');
+    if (tv) tv.textContent = left > 3 ? '≈ ' + (left >= 60 ? Math.ceil(left / 60) + ' min' : left + ' s') : 'Presque prêt…';
+    const bar = $('corrBarFill'); if (bar) bar.style.width = pct + '%';
+    const pctEl = $('corrPct'); if (pctEl) pctEl.textContent = pct + ' %';
+    const step = el < 2500 ? 1 : el < estTotal * 0.45 ? 2 : el < estTotal * 0.8 ? 3 : 4;
+    for (let i = 1; i <= 4; i++) {
+      const s = $('cStep' + i);
+      if (!s) continue;
+      s.classList.toggle('done', i < step);
+      s.classList.toggle('active', i === step);
+    }
+    const prog = $('corrProgTxt');
+    if (prog) prog.textContent = ['Réception de ta copie…', 'Lecture de tes réponses…', 'Résolution et barème…', 'Rédaction de la correction…'][step - 1];
+  }, 500);
+}
+function stopCorrSteps(done) {
+  if (__corrTick) { clearInterval(__corrTick); __corrTick = null; }
+  if (done) {
+    const bar = $('corrBarFill'); if (bar) bar.style.width = '100%';
+    const pctEl = $('corrPct'); if (pctEl) pctEl.textContent = '100 %';
+    const prog = $('corrProgTxt'); if (prog) prog.textContent = 'Ta correction est prête !';
+    for (let i = 1; i <= 4; i++) { const s = $('cStep' + i); if (s) { s.classList.remove('active'); s.classList.add('done'); } }
+  }
 }
 async function submitExam(auto) {
   if (state.submitting) return;
+  if (!state.exam || !state.user) return;
   state.submitting = true;
-  $('finishBtn').disabled = true;
+  setFinishBusy(true);
   clearInterval(state.timerId);
+  startCorrSteps();
   try {
     const token = await getIdToken(state.user);
     const subject = state.exam.subjects[0];
@@ -1625,16 +1784,20 @@ async function submitExam(auto) {
         subjectId: subject.id,
         exam: state.exam,
         answers: answersPayload,
-        notebookContext: state.prepMode === 'cahier' && state.chapter ? { chapterId: state.chapter.id, chapterTitle: state.chapter.title, useNotebook: true } : null
+        notebookContext: state.chapter ? { chapterId: state.chapter.id, chapterTitle: state.chapter.title, useNotebook: true } : null
       })
     });
     const pl = await res.json().catch(() => null);
-    if (res.status === 401) { window.location.href = 'login.html'; return; }
+    if (res.status === 401) { stopCorrSteps(false); window.location.href = 'login.html'; return; }
     if (!res.ok || !pl || !pl.result) {
+      stopCorrSteps(false);
+      showView('view-exam');
       toast('Correction indisponible — tes réponses sont gardées. Réessaie.', 'error');
-      state.submitting = false; $('finishBtn').disabled = false; startTimerSafe();
+      state.submitting = false; setFinishBusy(false); startTimerSafe();
       return;
     }
+    stopCorrSteps(true);
+    await sleep(650);
     renderCorrection(pl.result);
     /* ✅ v9.6 — une épreuve TRAVAILLÉE = la série 🔥 flambe (comme le
        quotidien et la lecture de cours) */
@@ -1642,11 +1805,13 @@ async function submitExam(auto) {
     rememberStatements(state.subject, state.exam);
     clearSession();
   } catch (e) {
+    stopCorrSteps(false);
+    showView('view-exam');
     toast('Connexion interrompue — tes réponses sont gardées. Réessaie.', 'error');
-    state.submitting = false; $('finishBtn').disabled = false; startTimerSafe();
+    state.submitting = false; setFinishBusy(false); startTimerSafe();
   } finally {
     state.submitting = false;
-    $('finishBtn').disabled = false;
+    setFinishBusy(false);
   }
 }
 function startTimerSafe() {
@@ -1676,6 +1841,14 @@ function renderCorrection(result) {
       let rows = '<div class="qd-q">' + escapeHtml(q.number ? q.number + '. ' : '') + fmtText(q.questionText || '') + '</div>';
       rows += '<div class="qd-row"><span class="lbl">Ta réponse</span><span class="val">' + fmtText(String(q.studentAnswer === null || q.studentAnswer === undefined ? '— non traitée' : q.studentAnswer)) + '</span></div>';
       rows += '<div class="qd-row ' + (good ? 'good' : 'bad') + '"><span class="lbl">' + (good ? 'Réponse valide' : 'Attendu') + '</span><span class="val">' + fmtText(String(q.correctAnswer || '—')) + '</span></div>';
+      /* ✅ v9.8 — LA DÉMARCHE AFFICHÉE (résolution forcée côté serveur) :
+         chaque question montre ses étapes de correction, comme un prof qui
+         rédige la solution au tableau — même quand la réponse était juste. */
+      const steps = Array.isArray(q.steps) ? q.steps.filter((s) => s && String(s).trim()) : [];
+      if (steps.length) {
+        rows += '<div class="qd-steps"><span class="lbl"><i class="fas fa-list-ol"></i> La démarche</span><ol>' +
+          steps.map((s) => '<li>' + fmtText(String(s)) + '</li>').join('') + '</ol></div>';
+      }
       if (q.feedback) rows += '<div class="qd-fb"><span class="lbl">Le correcteur :</span> ' + fmtText(String(q.feedback)) + '</div>';
       d.innerHTML = rows;
       blk.appendChild(d);
@@ -1711,7 +1884,9 @@ function gradeInfo(ex) {
   else if (/passable/i.test(g)) cls = 'g-passable';
   return { grade: g, cls: cls, pct: pct };
 }
-function histTypeLabel(ex) { return ex && ex.fromNotebook ? 'Entraînement' : 'Examen'; }
+/* ✅ v9.8 — la page est maintenant 100 % EXAMEN (l'entraînement est devenu
+   l'examen) : tout l'historique s'affiche « Examen ». */
+function histTypeLabel() { return 'Examen'; }
 
 function paintHistory(exams, isStale) {
   const card = $('histCard');

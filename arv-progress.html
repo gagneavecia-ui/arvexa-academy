@@ -4313,17 +4313,27 @@ function renderStatsCard(data) {
    délavée = aucun effort encore marqué aujourd'hui (série en danger). */
 function statStreakNow(data) {
   let s = 0, active = false;
+  let srv = 0;
   try {
     const d = (data && data.streak) || {};
-    s = Math.max(0, Math.floor(Number(d.current || d.count || 0)));
+    srv = Math.max(0, Math.floor(Number(d.current || d.count || 0)));
   } catch (e) {}
   try {
     if (window.ARVEXA_STREAK && typeof ARVEXA_STREAK.get === 'function') {
       const l = ARVEXA_STREAK.get();
-      if (l && l.count > s) s = l.count;
+      /* ✅ v9.8 — AFFICHAGE STABLE : une seule règle sur tout le site
+         (ARVEXA_STREAK.display = max(serveur, local)) — la flamme ne peut
+         plus basculer entre deux valeurs ni retomber à 0 pendant une
+         session (le serveur et le module local ne sont plus des sources
+         concurrentes). */
+      s = (window.ARVEXA_STREAK.display && typeof ARVEXA_STREAK.display === 'function')
+        ? ARVEXA_STREAK.display(srv)
+        : Math.max(l.count || 0, srv);
       active = !!l.activeToday;
+    } else {
+      s = srv;
     }
-  } catch (e) {}
+  } catch (e) { s = srv; }
   return { count: s, activeToday: active };
 }
 function renderStatStreak(data) {
@@ -4348,7 +4358,21 @@ function refreshStatStreakLive() {
   const st = statStreakNow(data);
   const zero = st.count <= 0;
   const cls = zero ? ' zero' : (st.activeToday ? ' lit' : ' lit risk');
-  el.innerHTML = `<span class="stat-streak-flame${cls}" aria-hidden="true">🔥</span><span class="stat-num">${st.count}</span><span class="stat-lbl">Série</span>`;
+  /* ✅ v9.8 — MISE À JOUR EN PLACE (anti-clignotement) : on ne reconstruit
+     JAMAIS le nœud — la flamme, le nombre et la classe ne sont touchés que
+     s'ils changent réellement. Fini le « s'affiche → disparaît → réapparaît »
+     à chaque événement de série ou repaint du tableau de bord. */
+  const flame = el.querySelector('.stat-streak-flame');
+  const num = el.querySelector('.stat-num');
+  if (flame) {
+    const next = ('stat-streak-flame' + cls);
+    if (flame.className !== next) flame.className = next;
+  }
+  if (num && num.textContent !== String(st.count)) num.textContent = String(st.count);
+  const tip = zero ? 'Fais une activité aujourd\'hui pour démarrer ta série'
+    : (st.activeToday ? 'Série vivante — continue demain pour la garder'
+    : 'Révise aujourd\'hui pour ne pas perdre ta série');
+  if (el.getAttribute('title') !== tip) el.setAttribute('title', tip);
 }
 try { window.addEventListener('arvexa-streak-change', refreshStatStreakLive); } catch (e) {}
 

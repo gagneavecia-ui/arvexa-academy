@@ -79,6 +79,19 @@
     };
   }
 
+  /* ── ✅ v9.8 — VALEUR À AFFICHER (le compteur de série devient STABLE :
+     « il s'affiche puis il disparaît puis il réapparaît » — cause : chaque
+     page repeignait la série depuis SA source (serveur d'un côté, module
+     local de l'autre) avec des valeurs différentes → l'affichage basculait
+     d'une valeur à l'autre à chaque repaint. Une SEULE fonction décide
+     désormais partout : le MAXIMUM entre la série du serveur et la série
+     locale — un nombre ne peut plus jamais baisser pendant une session. */
+  function display(serverCount) {
+    var s = get();
+    var srv = Math.max(0, Math.floor(Number(serverCount) || 0));
+    return Math.max(s.count || 0, srv);
+  }
+
   /* ── Marquer l'activité du jour (idempotent) ────────────────────── */
   function mark() {
     var today = dayKey();
@@ -219,8 +232,8 @@
     }).catch(function () { });
   }
 
-  window.ARVEXA_STREAK = { get: get, mark: mark, adoptCloud: adoptCloud };
-  console.log('🔥 ARVEXA — module Série chargé (arvexa-streak.js v2, cloud multi-appareils)');
+  window.ARVEXA_STREAK = { get: get, mark: mark, adoptCloud: adoptCloud, display: display };
+  console.log('🔥 ARVEXA — module Série chargé (arvexa-streak.js v3, affichage stable max(serveur, local), cloud multi-appareils)');
 
   // Tissage : au repos (après chargement), on récupère la série du compte.
   if (document.readyState === 'loading') {
