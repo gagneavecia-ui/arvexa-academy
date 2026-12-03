@@ -33,9 +33,9 @@
 // fichiers statiques. Une erreur de réseau n'invente jamais des données.
 // ================================================================
 
-let SW_VERSION = 'arvexa-fast-v9.8';
+let SW_VERSION = 'arvexa-fast-v9.9';
 
-const PRECACHE = 'arvexa-precache-v9.8';
+const PRECACHE = 'arvexa-precache-v9.9';
 
 /* Fichiers essentiels précachés à l'installation (petits, rapides) */
 const CORE_ASSETS = [

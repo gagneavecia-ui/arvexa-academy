@@ -360,28 +360,55 @@
     }
     .avis-btn-inline:active { transform: translateY(0) scale(0.98); }
 
-    /* ✅ v8.55a — AMBASSADEUR ARVEXA : carte d'accueil luxueuse (bouton seul,
-       la page du programme sera conçue plus tard). Même langage visuel que
-       la carte avis : liseré doré, halo radial, bouton pilule doré. */
-    .amb-card { position: relative; overflow: hidden; }
-    .amb-card::before {
+    /* ✅ v9.9 — CARTE « COURBE D'ÉVOLUTION » (choix du propriétaire parmi
+       les 10 propositions pour la place de l'ambassadeur) : la courbe
+       d'activité des 14 derniers jours, dessinée en SVG local (zéro requête
+       externe, zéro librairie), même langage visuel luxueux : liseré doré,
+       halo radial, bouton pilule doré. */
+    .evol-card { position: relative; overflow: hidden; }
+    .evol-card::before {
       content: ''; position: absolute; inset: 0;
       background: radial-gradient(ellipse 60% 50% at 85% 0%, rgba(224, 184, 74, 0.16), transparent 65%);
       pointer-events: none;
     }
-    .amb-head { display: flex; align-items: center; gap: 14px; }
-    .amb-ico {
+    .evol-head { display: flex; align-items: center; gap: 14px; }
+    .evol-ico {
       width: 46px; height: 46px; flex: 0 0 46px; border-radius: 14px;
       display: flex; align-items: center; justify-content: center;
       background: linear-gradient(135deg, var(--accent-bright), var(--accent));
       color: var(--on-gold); font-size: 19px;
       box-shadow: 0 6px 20px rgba(184, 134, 11, 0.35);
     }
-    .amb-title { font-family: var(--font-serif); font-size: 1.12rem; font-weight: 700; color: var(--text-light); }
-    .amb-sub { font-size: 12.5px; color: var(--text-dim); margin-top: 2px; }
-    .amb-text { margin-top: 12px; font-size: 13.5px; line-height: 1.65; color: var(--text-dim); }
-    .amb-text strong { color: var(--accent-bright); font-weight: 600; }
-    /* ✅ v8.58a — .amb-badge (badge « Nouveau ») retiré avec son élément HTML */
+    .evol-title { font-family: var(--font-serif); font-size: 1.12rem; font-weight: 700; color: var(--text-light); }
+    .evol-sub { font-size: 12.5px; color: var(--text-dim); margin-top: 2px; }
+    .evol-chart { margin-top: 14px; height: 96px; }
+    .evol-chart svg { width: 100%; height: 100%; display: block; }
+    .evol-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .evol-stat {
+      background: rgba(184, 134, 11, 0.05); border: 1px solid rgba(184, 134, 11, 0.10);
+      border-radius: 12px; padding: 9px 8px; text-align: center; min-width: 0;
+    }
+    .evol-stat strong {
+      display: block; font-size: 15px; font-weight: 800; color: var(--text-light);
+      font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .evol-stat strong em { font-style: normal; font-size: 11.5px; font-weight: 800; }
+    .evol-stat.up strong em { color: var(--success-light); }
+    .evol-stat.down strong em { color: var(--danger-light); }
+    .evol-stat span { display: block; font-size: 10.5px; line-height: 1.35; color: var(--text-muted); margin-top: 3px; letter-spacing: 0.02em; }
+    @media (max-width: 380px) {
+      .evol-stats { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .evol-stat { padding: 8px 6px; }
+      .evol-stat strong { font-size: 14px; }
+      .evol-stat span { font-size: 9.5px; }
+    }
+    .evol-phrase { margin-top: 11px; font-size: 13px; line-height: 1.6; color: var(--text-dim); }
+    .evol-phrase strong { color: var(--accent-bright); font-weight: 600; }
+    html[data-theme="light"] .evol-stat { background: rgba(184, 134, 11, 0.06); border-color: rgba(184, 134, 11, 0.16); }
+    html[data-theme="light"] .evol-stat strong { color: #3A3428; }
+
+    /* ✅ v9.9 — CSS .amb-* retiré avec la carte Ambassadeur (remplacée par
+       la carte « courbe d'évolution », choix du propriétaire). */
 
     .subscription-reminder { margin-top: 14px; }
     .sub-card {
@@ -1939,6 +1966,123 @@
              gardes le fichier mais tu enlèves tout ce qui est chemin vers
              l'ambassadeur » — la page reviendra quand elle sera retravaillée).
              ============================================================ -->
+
+        <!-- ============================================================
+             BLOC 5ter — COURBE D'ÉVOLUTION (✅ v9.9 — choix du propriétaire)
+             « Concernant le remplacement de la carte ambassadeur on va
+             choisir une carte avec courbe d'évolution » : la courbe
+             d'activité des 14 derniers jours (SVG local, données de
+             l'appareil) + tendance semaine vs semaine passée + série 🔥,
+             à la place de l'ancienne carte Ambassadeur.
+             ============================================================ -->
+        <div class="section-title"><h3>📈 Ta courbe d'évolution</h3></div>
+        <div class="next-card avis-card evol-card">
+          <div class="evol-head">
+            <div class="evol-ico"><i class="fas fa-chart-line"></i></div>
+            <div>
+              <div class="evol-title">Ta courbe d'évolution</div>
+              <div class="evol-sub">Ton travail des 14 derniers jours — la régularité paie</div>
+            </div>
+          </div>
+          <div class="evol-chart" id="evolChart" aria-hidden="true"></div>
+          <div class="evol-stats">
+            <div class="evol-stat" id="evolStatWeek"><strong>…</strong><span>sections cette semaine</span></div>
+            <div class="evol-stat" id="evolStatTrend"><strong>…</strong><span>vs semaine passée</span></div>
+            <div class="evol-stat" id="evolStatStreak"><strong>…</strong><span>série 🔥</span></div>
+          </div>
+          <div class="evol-phrase" id="evolPhrase">Ta courbe se prépare…</div>
+          <a class="avis-btn-inline" href="progression.html"
+             style="text-decoration:none;display:inline-flex;align-items:center;gap:8px;color:inherit">
+            <i class="fas fa-arrow-trend-up"></i> Voir ma progression complète
+          </a>
+        </div>
+        <script>
+          /* ✅ v9.9 — peinture de la courbe : données locales (arvexa_daily_activity,
+             la même source que la progression) + série locale ARVEXA_STREAK.
+             Zéro requête réseau, zéro flash : repainted sur retour/visibilité. */
+          (function () {
+            var ACT = 'arvexa_daily_activity';
+            function dayStr(d) {
+              return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            }
+            function readActivity() {
+              try { var v = JSON.parse(localStorage.getItem(ACT) || '{}'); return (v && typeof v === 'object') ? v : {}; }
+              catch (e) { return {}; }
+            }
+            function last14(act) {
+              var out = [];
+              for (var i = 13; i >= 0; i--) {
+                var d = new Date(Date.now() - i * 86400000);
+                out.push({ v: Number(act[dayStr(d)]) || 0 });
+              }
+              return out;
+            }
+            function streakSafe() {
+              try { return (window.ARVEXA_STREAK && ARVEXA_STREAK.get().count) || 0; } catch (e) { return 0; }
+            }
+            function paint() {
+              var days = last14(readActivity());
+              var chart = document.getElementById('evolChart');
+              if (chart) {
+                var W = Math.max(280, Math.round(chart.clientWidth || 320));
+                var H = 96, padX = 5, padTop = 12, padBot = 10;
+                var max = 1;
+                for (var i = 0; i < days.length; i++) if (days[i].v > max) max = days[i].v;
+                var pts = days.map(function (x, i) {
+                  var px = padX + i * (W - 2 * padX) / 13;
+                  var py = H - padBot - (x.v / max) * (H - padTop - padBot);
+                  return [Math.round(px * 10) / 10, Math.round(py * 10) / 10];
+                });
+                var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ' ' + p[1]; }).join(' ');
+                var area = line + ' L ' + pts[pts.length - 1][0] + ' ' + (H - padBot) + ' L ' + pts[0][0] + ' ' + (H - padBot) + ' Z';
+                var dots = pts.map(function (p, i) {
+                  var last = i === pts.length - 1;
+                  return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (last ? 3.4 : 2.1) +
+                    '" fill="' + (days[i].v > 0 ? '#E0B84A' : 'rgba(224,184,74,0.35)') + '"/>';
+                }).join('');
+                chart.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Courbe de ton activité des 14 derniers jours">' +
+                  '<defs><linearGradient id="evolGrad" x1="0" y1="0" x2="0" y2="1">' +
+                  '<stop offset="0%" stop-color="#E0B84A" stop-opacity="0.34"/>' +
+                  '<stop offset="100%" stop-color="#E0B84A" stop-opacity="0.02"/></linearGradient></defs>' +
+                  '<line x1="0" y1="' + (H - padBot) + '" x2="' + W + '" y2="' + (H - padBot) + '" stroke="rgba(184,134,11,0.18)" stroke-width="1"/>' +
+                  '<path d="' + area + '" fill="url(#evolGrad)"/>' +
+                  '<path d="' + line + '" fill="none" stroke="#E0B84A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+                  dots + '</svg>';
+              }
+              var week = 0, prev = 0;
+              days.forEach(function (x, i) { if (i >= 7) week += x.v; else prev += x.v; });
+              var weekEl = document.getElementById('evolStatWeek');
+              if (weekEl) weekEl.innerHTML = '<strong>' + week + '</strong><span>sections cette semaine</span>';
+              var trendEl = document.getElementById('evolStatTrend');
+              if (trendEl) {
+                var pct = prev === 0 ? null : Math.round((week - prev) / prev * 100);
+                var val, cls = 'evol-stat';
+                if (pct === null) val = week > 0 ? '+100 %' : '—';
+                else { var sign = pct > 0 ? '+' : ''; val = sign + pct + ' %'; cls += pct >= 0 ? ' up' : ' down'; }
+                trendEl.className = cls;
+                trendEl.innerHTML = '<strong><em>' + val + '</em></strong><span>vs semaine passée</span>';
+              }
+              var stEl = document.getElementById('evolStatStreak');
+              if (stEl) stEl.innerHTML = '<strong>' + streakSafe() + ' j</strong><span>série 🔥</span>';
+              var ph = document.getElementById('evolPhrase');
+              if (ph) {
+                var html;
+                if (week > 0 && week >= prev) html = 'En hausse — <strong>' + week + ' section' + (week > 1 ? 's' : '') + ' cette semaine</strong>. La régularité paie : garde ton rythme.';
+                else if (week > 0 && prev === 0) html = 'La courbe démarre — <strong>' + week + ' section' + (week > 1 ? 's' : '') + ' cette semaine</strong>. Continue demain, c\'est ainsi qu\'on progresse.';
+                else if (week > 0 && week < prev) html = 'Un peu moins que la semaine passée — <strong>une section aujourd\'hui</strong> relance ta courbe.';
+                else if (week === 0 && prev > 0) html = 'Semaine calme jusqu\'ici — <strong>une section aujourd\'hui</strong> et ta courbe repart.';
+                else html = 'Ta courbe démarre dès ta <strong>première section travaillée</strong> — ouvre un cours et elle prend vie.';
+                ph.innerHTML = html;
+              }
+            }
+            paint();
+            window.addEventListener('pageshow', function () { try { paint(); } catch (e) {} });
+            document.addEventListener('visibilitychange', function () { if (!document.hidden) { try { paint(); } catch (e) {} } });
+            window.addEventListener('arvexa-progress-updated', function () { try { paint(); } catch (e) {} });
+            window.addEventListener('arvexa-streak-change', function () { try { paint(); } catch (e) {} });
+            window.addEventListener('resize', function () { try { paint(); } catch (e) {} });
+          })();
+        </script>
 
         <!-- ============================================================
              BLOC 6 — AVIS

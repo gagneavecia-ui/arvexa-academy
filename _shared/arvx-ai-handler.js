@@ -300,6 +300,40 @@ function extractJson(text) {
   try { return JSON.parse(t.slice(start, end + 1)); } catch (e) { return null; }
 }
 
+/* ✅ v9.5 — FIABILISATION « RÉPONDRE PAR PHOTO » (page Épreuves) :
+   le mode 'answer' demande au modèle un verdict JSON
+   {"readable": true, "text": "…"} ou {"readable": false, "reason": "…"}.
+   Certains modèles répondent en texte brut, d'autres enveloppent le JSON
+   de commentary ou de balises de code — le client recevait un texte non
+   exploitable (cause « l'envoi d'image et l'extraction ne marchent pas »).
+   Le serveur NORMALISE ici : la page reçoit TOUJOURS
+   { readable, text, reason } — verdict tranché côté serveur, un seul
+   format, aucune page ne re-devine. */
+function extractAnswerVerdict(text) {
+  const raw = String(text || '').trim();
+  const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  let obj = null;
+  try { obj = JSON.parse(cleaned); } catch (e) { obj = null; }
+  if (!obj || typeof obj !== 'object' || typeof obj.readable !== 'boolean') {
+    const ext = extractJson(cleaned);
+    obj = (ext && typeof ext === 'object' && typeof ext.readable === 'boolean') ? ext : null;
+  }
+  if (obj) {
+    const t = String(obj.text || '').trim();
+    const reason = String(obj.reason || '').trim();
+    if (obj.readable === true && t) return { readable: true, text: t, reason: '' };
+    if (obj.readable === false) {
+      /* le modèle refuse : raison transmise telle quelle (FR/AN) */
+      return { readable: false, text: '', reason: (reason || 'photo illisible').slice(0, 160) };
+    }
+  }
+  /* Repli : le modèle a ignoré la consigne JSON et répondu le texte seul —
+     ce texte EST la transcription (c'est le comportement voulu en fin de
+     cascade). Vide ou refus phrase par phrase → illisible. */
+  if (cleaned && !looksUseless(cleaned)) return { readable: true, text: cleaned, reason: '' };
+  return { readable: false, text: '', reason: 'réponse illisible' };
+}
+
 /* ── validation des demandes ──────────────────────────────────────── */
 function sanitize(task, p) {
   const out = { lang: p.lang === 'an' ? 'an' : 'fr', isDoc: task === 'doc' };
@@ -440,6 +474,9 @@ async function handler(req, res) {
     const { provider, text } = await generate(v.mode, v);
     if (v.mode === 'json') {
       json(res, 200, { ok: true, provider, data: { json: extractJson(text), text } });
+    } else if (v.mode === 'answer') {
+      /* ✅ v9.5 — verdict normalisé { readable, text, reason } (voir extractAnswerVerdict) */
+      json(res, 200, { ok: true, provider, data: extractAnswerVerdict(text) });
     } else {
       json(res, 200, { ok: true, provider, data: { text } });
     }

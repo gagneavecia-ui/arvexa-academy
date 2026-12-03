@@ -850,7 +850,10 @@ const state = {
   prepMode: 'cahier', subject: null, chapter: null, duration: 180,
   chaptersCache: {}, chaptersLoading: false, mySubjects: [],
   exam: null, answers: {}, startedAt: 0, timedMode: true,
-  timerId: null, remaining: 0, submitting: false, genAbort: null
+  timerId: null, remaining: 0, submitting: false, genAbort: null,
+  /* ✅ v9.9 — l'épreuve est corrigée : le retour écran depuis la correction
+     ne doit PAS remettre la bande « Reprendre » ni annoncer une pause. */
+  corrected: false
 };
 
 /* ✅ v8.85 — détection Premium IDENTIQUE au serveur (api/_credits.js) :
@@ -900,18 +903,43 @@ function toast(message, type) {
   $('toastContainer').appendChild(t);
   setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(() => t.remove(), 320); }, 3400);
 }
+/* ✅ v9.9 — vue courante (suivi simple pour l'historique) */
+let __currentView = 'view-prep';
+function currentViewId() { return __currentView; }
 function showView(id) {
   document.querySelectorAll('main .view').forEach((v) => v.classList.remove('active'));
   $(id).classList.add('active');
   window.scrollTo({ top: 0, behavior: 'smooth' });
   $('examFooter').style.display = id === 'view-exam' ? '' : 'none';
-  /* ✅ v9.8 — HISTORIQUE DE NAVIGATION (même principe que la page Résumé) :
-     chaque étape pousse une entrée — le bouton retour de l'écran REVIENT À
-     L'ÉTAPE PRÉCÉDENTE DE LA PAGE au lieu de quitter vers l'accueil du site. */
+  const prev = __currentView;
+  __currentView = id;
+  /* ✅ v9.9 — HISTORIQUE DE NAVIGATION, UNE SEULE ENTRÉE POUR TOUT LE FLUX
+     (demande du propriétaire : après la correction, le retour de l'écran
+     doit ramener À L'ACCUEIL DES ÉPREUVES, pas recommencer à éplucher
+     épreuve → génération avant l'accueil) :
+     · en quittant l'accueil des épreuves → UNE entrée est poussée ;
+     · chaque progression interne (épreuve, correction) REMPLACE cette
+       entrée — l'écran de génération périmé ne traîne jamais dans la pile ;
+     · le retour écran, à n'importe quelle étape du flux, tombe donc
+       TOUJOURS sur l'accueil des épreuves ; un second retour quitte la
+       page (règle site : retour → accueil). */
   if (!__navFromHistory) {
     try {
       const hash = viewHashOf(id);
-      if (window.location.hash !== hash) window.history.pushState({ arvexam: id }, '', hash);
+      if (prev === 'view-prep' || prev === undefined) {
+        /* ✅ v9.9 — si l'entrée courante est la feuille « Préparer » déjà
+           consommée, on la REMPLACE au lieu d'en pousser une nouvelle :
+           la pile ne garde qu'UNE entrée pour tout le flux — aucun retour
+           mort entre l'accueil des épreuves et l'épreuve. */
+        const st0 = (window.history && window.history.state) || null;
+        if (st0 && st0.modal === 1) {
+          window.history.replaceState({ arvexam: id }, '', hash);
+        } else if (window.location.hash !== hash) {
+          window.history.pushState({ arvexam: id }, '', hash);
+        }
+      } else if (window.location.hash !== hash) {
+        window.history.replaceState({ arvexam: id }, '', hash);
+      }
     } catch (e) {}
   }
 }
@@ -921,9 +949,9 @@ function showView(id) {
 function viewHashOf(id) {
   if (id === 'view-gen') return '#/generation';
   if (id === 'view-exam') return '#/epreuve';
-  /* ✅ v9.8 — l'étape « correction en cours » partage le hash de l'épreuve :
-     le retour écran pendant la correction ramène à la copie (jamais vers
-     un écran de progression périmé), et correction → retour = copie. */
+  /* ✅ v9.9 — l'étape « correction en cours » partage le hash de l'épreuve :
+     le retour écran pendant la correction ramène à l'accueil des épreuves
+     (jamais vers un écran de progression périmé). */
   if (id === 'view-correcting') return '#/epreuve';
   if (id === 'view-corr') return '#/correction';
   return '#/preparer';
@@ -946,6 +974,15 @@ window.addEventListener('popstate', () => {
   if (target === 'view-exam' && !state.exam) return; /* pas d'épreuve en mémoire : on reste */
   __navFromHistory = true;
   try { showView(target); } finally { __navFromHistory = false; }
+  /* ✅ v9.9 — retour à l'accueil des épreuves : l'épreuve en cours est
+     MISE EN PAUSE (chrono figé, réponses gardées) et la bande « Reprendre »
+     réapparaît — jamais de chrono qui continue en coulisses ni d'envoi
+     surprise pendant que l'élève est sur l'accueil. */
+  if (target === 'view-prep' && state.exam && !state.corrected) {
+    clearInterval(state.timerId);
+    try { saveSession(); checkSavedSession(); } catch (e) {}
+    toast('Épreuve en pause — reprends-la quand tu veux.', 'info');
+  }
 });
 
 /* ═══ AUTHENTIFICATION + PROFIL ═══ */
@@ -1259,8 +1296,10 @@ function closePrepModal(fromHistory) {
        (replaceState) et non par history.back() : un back() ici ferait
        la course avec le pushState de l'étape suivante (génération) et
        casserait la pile. L'entrée historique reste mais pointe déjà
-       sur l'accueil de la page — un retour supplémentaire est sans effet. */
-    try { window.history.replaceState({ arvexam: 'view-prep' }, '', viewHashOf('view-prep')); } catch (e) {}
+       sur l'accueil de la page — un retour supplémentaire est sans effet.
+       ✅ v9.9 — l'entrée porte le marqueur modal:1 : si la génération
+       démarre juste après, showView la REMPLACE (aucune entrée morte). */
+    try { window.history.replaceState({ arvexam: 'view-prep', modal: 1 }, '', viewHashOf('view-prep')); } catch (e) {}
   }
   __modalHistOpen = false;
   bd.classList.remove('show');
@@ -1304,10 +1343,17 @@ function checkSavedSession() {
       state.startedAt = s.startedAt || Date.now(); state.timedMode = s.timedMode !== false;
       state.remaining = typeof s.remaining === 'number' ? s.remaining : state.duration * 60;
       $('examSubjectTxt').textContent = state.subject ? SUBJECTS[state.subject].label : '—';
+      $('resumeBand').style.display = 'none';
+      /* ✅ v9.9 — reprise d'une épreuve dont le temps était déjà écoulé : la
+         copie part directement à la correction (cohérent, pas de chrono mort). */
+      if (state.timedMode && state.remaining <= 0) {
+        toast('Le temps était écoulé — ta copie part à la correction.', 'info');
+        submitExam(true);
+        return;
+      }
       showView('view-exam');
       renderExam();
       startTimer();
-      $('resumeBand').style.display = 'none';
       toast('Épreuve restaurée — continue où tu t\'étais arrêté.', 'success');
     };
   } catch (e) {}
@@ -1404,6 +1450,7 @@ async function generateExam() {
 
     state.exam = pl.exam;
     state.answers = {};
+    state.corrected = false;
     state.startedAt = Date.now();
     /* ✅ v9.8 — durée choisie = chrono réel (comme au vrai examen). */
     state.timedMode = true;
@@ -1420,6 +1467,15 @@ async function generateExam() {
       if (chipB) chipB.classList.toggle('zero', pl.creditsRemaining <= 0);
     }
     $('examSubjectTxt').textContent = SUBJECTS[state.subject].label;
+    /* ✅ v9.9 — l'élève a quitté le flux pendant la génération (bouton Retour) :
+       l'épreuve est déjà débitée et SAUVEGARDÉE en session — elle réapparaît
+       via la bande « Reprendre ». On ne l'arrache JAMAIS à l'accueil. */
+    if (currentViewId() === 'view-prep') {
+      saveSession();
+      checkSavedSession();
+      toast('Ton épreuve est prête — reprends-la quand tu veux.', 'success');
+      return;
+    }
     showView('view-exam');
     renderExam();
     startTimer();
@@ -1578,6 +1634,16 @@ function renderExam() {
   renderKatex(container);
 }
 
+/* ✅ v9.9 — RÉPONDRE PAR PHOTO, FIABILISÉ (demande du propriétaire :
+   « le problème vient de l'envoi d'image et l'extraction ») :
+   · le serveur renvoie un verdict NORMALISÉ { readable, text, reason } —
+     la page ne re-devine plus le format ;
+   · l'ancien code lisait r.answer / r.text / r.content (inexistants — la
+     donnée vit dans r.data) : la transcription échouait À COUP SÛR, d'où
+     « Image illisible » systématique ;
+   · un échec réseau/IA est retenté une fois automatiquement ;
+   · les messages disent POURQUOI (flou, luminosité, doigt…) ;
+   · question à nombre : le dernier nombre transcrit remplit le champ. */
 function photoRow(key, kind) {
   const row = document.createElement('div');
   row.className = 'photo-row';
@@ -1586,6 +1652,17 @@ function photoRow(key, kind) {
   b.innerHTML = '<i class="fas fa-camera"></i> Répondre par photo';
   const st = document.createElement('span');
   st.className = 'photo-status';
+  const askOnce = async (dataUrl) => {
+    const r = await ARVX_AI.ask('image', { mode: 'answer', images: [dataUrl] });
+    const d = (r && r.data) || {};
+    if (d.readable === false) {
+      const err = new Error(String(d.reason || 'photo illisible'));
+      err.noRetry = true; throw err;
+    }
+    const txt = String(d.text || '').trim();
+    if (!txt) { const err = new Error('réponse illisible'); err.noRetry = true; throw err; }
+    return txt;
+  };
   b.addEventListener('click', async () => {
     try {
       const input = document.createElement('input');
@@ -1593,21 +1670,51 @@ function photoRow(key, kind) {
       input.onchange = async () => {
         const file = input.files && input.files[0];
         if (!file) return;
-        st.textContent = 'Transcription en cours…';
+        if (!/^image\//.test(String(file.type || 'image/*'))) { st.textContent = 'Ce fichier n’est pas une photo.'; return; }
+        b.disabled = true;
+        st.textContent = 'Préparation de la photo…';
         try {
-          const dataUrl = await ARVX_AI.compressImageFile(file, { maxSide: 1400, quality: 0.8 });
-          const r = await ARVX_AI.ask('image', { mode: 'answer', images: [dataUrl] });
-          const txt = (r && (r.answer || r.text || r.content)) || '';
-          if (!String(txt).trim()) { st.textContent = 'Image illisible — rapproche-toi et recommence.'; return; }
-          const existing = String(state.answers[key] || '');
-          state.answers[key] = (existing && existing.indexOf('[Photo] ') !== 0 ? existing + '\n\n' : '') + '[Photo] ' + txt;
+          const dataUrl = await ARVX_AI.compressImageFile(file, { maxSide: 1400, quality: 0.8, enhance: true });
+          st.textContent = 'Transcription en cours…';
+          let txt = null, lastErr = null;
+          for (let tries = 0; tries < 2 && !txt; tries++) {
+            try { txt = await askOnce(dataUrl); }
+            catch (e) {
+              lastErr = e;
+              if (e && e.noRetry) break;            /* verdict « illisible » : retenter ne changera rien */
+              if (tries < 1) { st.textContent = 'Nouvel essai…'; await sleep(1200); }
+            }
+          }
+          if (!txt) {
+            const msg = (lastErr && lastErr.noRetry)
+              ? 'Photo illisible — ' + String(lastErr.message || 'vérifie la netteté') + '. Recadre et recommence.'
+              : ((lastErr && lastErr.code) ? ARVX_AI.errMessage(lastErr.code) : 'Transcription impossible — écris ta réponse.');
+            st.textContent = msg;
+            return;
+          }
+          const isNum = !!row.parentElement.querySelector('.answer-num');
+          if (isNum) {
+            const nums = txt.match(/-?\d+(?:[.,]\d+)?/g);
+            if (!nums) { st.textContent = 'Aucun nombre trouvé dans la photo — saisis ta réponse.'; return; }
+            const val = nums[nums.length - 1].replace(',', '.');
+            state.answers[key] = val;
+            const numIn = row.parentElement.querySelector('.answer-num');
+            if (numIn) numIn.value = val;
+            st.textContent = 'Nombre transcrit ✓ (' + val + ')';
+            toast('Le nombre lu sur ta photo a été mis dans la réponse.', 'success');
+          } else {
+            const existing = String(state.answers[key] || '');
+            state.answers[key] = (existing && existing.indexOf('[Photo] ') !== 0 ? existing + '\n\n' : '') + '[Photo] ' + txt;
+            const ta = row.parentElement.querySelector('.answer');
+            if (ta) ta.value = state.answers[key];
+            st.textContent = 'Transcrite ✓';
+            toast('Ta photo a été transcrite dans la réponse.', 'success');
+          }
           debouncedSave(); updateExamProgress();
-          const ta = row.parentElement.querySelector('.answer');
-          if (ta) ta.value = state.answers[key];
-          st.textContent = 'Transcrite ✓';
-          toast('Ta photo a été transcrite dans la réponse.', 'success');
         } catch (e) {
-          st.textContent = 'Transcription impossible — écris ta réponse.';
+          st.textContent = (e && e.code) ? ARVX_AI.errMessage(e.code) : 'Transcription impossible — écris ta réponse.';
+        } finally {
+          b.disabled = false;
         }
       };
       input.click();
@@ -1791,13 +1898,22 @@ async function submitExam(auto) {
     if (res.status === 401) { stopCorrSteps(false); window.location.href = 'login.html'; return; }
     if (!res.ok || !pl || !pl.result) {
       stopCorrSteps(false);
-      showView('view-exam');
-      toast('Correction indisponible — tes réponses sont gardées. Réessaie.', 'error');
+      if (currentViewId() === 'view-prep') {
+        /* ✅ v9.9 — l'élève avait quitté le flux pendant la correction : pas de
+           yank, l'épreuve reste disponible via la bande « Reprendre ». */
+        saveSession();
+        checkSavedSession();
+        toast('Correction indisponible — ton épreuve est gardée, réessaie.', 'error');
+      } else {
+        showView('view-exam');
+        toast('Correction indisponible — tes réponses sont gardées. Réessaie.', 'error');
+      }
       state.submitting = false; setFinishBusy(false); startTimerSafe();
       return;
     }
     stopCorrSteps(true);
     await sleep(650);
+    state.corrected = true;
     renderCorrection(pl.result);
     /* ✅ v9.6 — une épreuve TRAVAILLÉE = la série 🔥 flambe (comme le
        quotidien et la lecture de cours) */
@@ -1806,8 +1922,14 @@ async function submitExam(auto) {
     clearSession();
   } catch (e) {
     stopCorrSteps(false);
-    showView('view-exam');
-    toast('Connexion interrompue — tes réponses sont gardées. Réessaie.', 'error');
+    if (currentViewId() !== 'view-prep') {
+      showView('view-exam');
+      toast('Connexion interrompue — tes réponses sont gardées. Réessaie.', 'error');
+    } else {
+      saveSession();
+      checkSavedSession();
+      toast('Connexion interrompue — ton épreuve est gardée, réessaie.', 'error');
+    }
     state.submitting = false; setFinishBusy(false); startTimerSafe();
   } finally {
     state.submitting = false;
@@ -1857,7 +1979,20 @@ function renderCorrection(result) {
   });
   renderKatex(box);
 }
-$('newExamBtn').addEventListener('click', () => { state.exam = null; showView('view-prep'); checkSavedSession(); });
+$('newExamBtn').addEventListener('click', () => {
+  state.exam = null;
+  state.corrected = false;
+  clearSession();
+  checkSavedSession();
+  /* ✅ v9.9 — l'entrée de flux devient inutile : on la CONSOME (history.go)
+     au lieu d'en pousser une nouvelle — depuis l'accueil des épreuves, un
+     seul retour quitte ensuite proprement vers l'accueil du site. */
+  const h = String(window.location.hash || '');
+  if (h === '#/generation' || h === '#/epreuve' || h === '#/correction') {
+    try { history.go(-1); return; } catch (e) {}
+  }
+  showView('view-prep');
+});
 
 /* ═══ HISTORIQUE ═══ */
 /* ✅ v9.6 — APPRÉCIATIONS du site (demande du propriétaire : « sur chaque
