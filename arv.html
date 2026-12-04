@@ -2405,7 +2405,11 @@ async function sendMessage() {
         images: images.length ? images : undefined,
         /* ✅ v8.77a — le serveur débite la réserve Flash Cards quand la
            demande vient d'une carte Flash du Réviseur */
-        task: isFlashSend ? 'flash' : undefined
+        task: isFlashSend ? 'flash' : undefined,
+        /* ✅ v10.1 — langue de l'interface → l'ARV Assistant répond dans
+           LA langue de l'élève (100 % français ou 100 % anglais) */
+        lang: (window.ARVEXA_LANG && window.ARVEXA_LANG.get && window.ARVEXA_LANG.get() === 'en')
+          || localStorage.getItem('arvexa-lang') === 'en' ? 'en' : 'fr'
       })
     });
 

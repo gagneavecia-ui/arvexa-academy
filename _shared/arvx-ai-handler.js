@@ -53,26 +53,30 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* Modèles de la COURSE — les meilleurs lecteurs d'écriture manuscrite ET
    tapée, tous testés sur photos de cahier (v8.42) et documents imprimés. */
+/* ✅ v10.1 — LISTES RECALIBRÉES LE 04/12/2026 (sonde réelle openrouter/api/v1/models) :
+   les anciens modèles gratuits (qwen2.5-vl-72b:free, gemma-3-27b:free, dots-3,
+   mistral-small-3.1:free, llama-4-maverick:free, kimi-vl:free…) ont DISPARU du
+   catalogue OpenRouter — chaque appel renvoyait 404/400 → TOUTE la cascade
+   échouait → 502 « ai_error » = « service momentanément indisponible » vu par
+   l'élève. Seuls 5 modèles :free acceptent encore UNE IMAGE aujourd'hui :
+   particle-1, nemotron-3.5-super-vl, nemotron-3-nano-omni, gemma-4-31b,
+   gemma-4-26b-a4b. La course et le secours sont réalignés SUR CE CATALOGUE RÉEL. */
 const RACE_SET = {
   gemini: ['gemini-flash-latest'],
   openrouter: [
-    'qwen/qwen2.5-vl-72b-instruct:free',
-    'google/gemma-3-27b-it:free',
+    'google/gemma-4-31b-it:free',
+    'nvidia/nemotron-3.5-super-vl:free',
   ],
   groq: ['meta-llama/llama-4-scout-17b-16e-instruct'],
 };
 
 /* Cascade séquentielle COMPLÈTE (secours) — modèle par modèle, en sautant
    ceux que la course vient d'essayer sans succès. */
-const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-2.0-flash'];
+const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 const OR_VISION = [
-  'qwen/qwen2.5-vl-72b-instruct:free',
-  'google/gemma-3-27b-it:free',
-  'meta-llama/llama-4-maverick:free',
-  'nvidia/nemotron-3.5-super-vl:free',
-  'dots-studio/dots-3-note-preview:free',
-  'mistralai/mistral-small-3.1-24b-instruct:free',
-  'moonshotai/kimi-vl-a3b-thinking:free',
+  'particle-ai/particle-1:free',
+  'google/gemma-4-26b-a4b-it:free',
+  'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
 ];
 const GROQ_VISION = [
   'meta-llama/llama-4-scout-17b-16e-instruct',
@@ -153,6 +157,24 @@ async function httpJson(url, body, headers, timeoutMs, externalCtrl) {
 
 /* Fournisseurs morts (clé invalide) — évite de retenter à chaque appel */
 const dead = { openrouter: false, gemini: false, groq: false };
+
+/* ✅ v10.1 — DIAGNOSTIC PAR APPEL : chaque essai (course + secours) note son
+   résultat (code HTTP ou « err ») dans ce tableau. En cas d'échec total, la
+   réponse 502 l'emporte dans `diag` : le client (et le rapport d'audit) voit
+   ENFIN POURQUOI le service était indisponible — plus jamais une boîte noire. */
+function newDiag() { return { race: [], fallback: [] }; }
+const __diag = { cur: null };
+function diagNote(kind, label, info) {
+  try {
+    if (!__diag.cur) return;
+    const d = { model: label };
+    if (info && info.status !== undefined) d.status = info.status;
+    if (info && info.err) d.err = String(info.err).slice(0, 60);
+    if (info && info.empty) d.empty = true;
+    __diag.cur[kind].push(d);
+    if (__diag.cur[kind].length > 24) __diag.cur[kind].shift();
+  } catch (e) {}
+}
 
 /* ── construire le message multimodal (texte + images) ────────────── */
 function partsFor(mode, v) {
@@ -252,6 +274,7 @@ async function raceVision(parts, maxTok, tried) {
         { 'x-goog-api-key': process.env.GEMINI_API_KEY },
         RACE_WINDOW_MS, ctrl);
       const text = geminiText(r);
+      diagNote('race', 'gemini/' + model, r.status === 200 && text && !looksUseless(text) ? { status: 200 } : { status: r.status, empty: r.status === 200 });
       if (r.status === 200 && text && !looksUseless(text)) return { provider: 'gemini/' + model, text };
       if (r.status === 401 || r.status === 403) dead.gemini = true;
       return null;
@@ -271,6 +294,7 @@ async function raceVision(parts, maxTok, tried) {
           RACE_WINDOW_MS, ctrl);
         const text = openAiText(r);
         if (r.status === 200 && text && !looksUseless(text)) return { provider: 'openrouter/' + model.split('/')[1], text };
+        diagNote('race', 'openrouter/' + model, { status: r.status, empty: r.status === 200 });
         if (r.status === 401 || r.status === 403) dead.openrouter = true;
         return null;
       })();
@@ -290,6 +314,7 @@ async function raceVision(parts, maxTok, tried) {
         RACE_WINDOW_MS, ctrl);
       const text = openAiText(r);
       if (r.status === 200 && text && !looksUseless(text)) return { provider: 'groq/' + model, text };
+      diagNote('race', 'groq/' + model, { status: r.status, empty: r.status === 200 });
       if (r.status === 401 || r.status === 403) dead.groq = true;
       return null;
     })();
@@ -324,8 +349,9 @@ async function generate(mode, v) {
 
   /* ── 1) LA COURSE ── */
   const tried = {};
+  __diag.cur = newDiag();
   const win = await raceVision(parts, maxTok, tried);
-  if (win && left() > 0) return win;
+  if (win && left() > 0) { __diag.cur = null; return win; }
 
   /* ── 2) SECOURS SÉQUENTIEL (modèles restants uniquement) ── */
   const triedModel = (prov, model) => Object.prototype.hasOwnProperty.call(tried, prov + ':' + model);
@@ -344,9 +370,11 @@ async function generate(mode, v) {
           geminiBody(parts, maxTok), auth, Math.min(PROVIDER_TIMEOUT_MS, left())));
         if (r.status === 200 && r.data && r.data.candidates && r.data.candidates[0]) {
           const text = geminiText(r);
-          if (text && !looksUseless(text)) return { provider: 'gemini/' + model, text };
+          if (text && !looksUseless(text)) { __diag.cur = null; return { provider: 'gemini/' + model, text }; }
+          diagNote('fallback', 'gemini/' + model, { status: r.status, empty: true });
           break; /* réponse inutile → modèle suivant */
         }
+        diagNote('fallback', 'gemini/' + model, { status: r.status });
         if (r.status === 401 || r.status === 403) continue; /* autre style d'auth */
         if (r.status === 429 || r.status >= 500) { await sleep(RETRY_BACKOFF_MS); continue; }
         break; /* modèle indisponible → modèle suivant */
@@ -367,9 +395,11 @@ async function generate(mode, v) {
           Math.min(PROVIDER_TIMEOUT_MS, left())));
         if (r.status === 200 && r.data && r.data.choices && r.data.choices[0]) {
           const text = openAiText(r);
-          if (text && !looksUseless(text)) return { provider: 'openrouter/' + model.split('/')[1], text };
+          if (text && !looksUseless(text)) { __diag.cur = null; return { provider: 'openrouter/' + model.split('/')[1], text }; }
+          diagNote('fallback', 'openrouter/' + model, { status: r.status, empty: true });
           break; /* réponse vide ou inutile → modèle suivant */
         }
+        diagNote('fallback', 'openrouter/' + model, { status: r.status });
         if (r.status === 401 || r.status === 403) { dead.openrouter = true; break; }
         if (r.status === 429 || r.status >= 500 || r.status === 0) {
           if (left() < 4000) break;
@@ -395,9 +425,11 @@ async function generate(mode, v) {
           Math.min(PROVIDER_TIMEOUT_MS, left())));
         if (r.status === 200 && r.data && r.data.choices && r.data.choices[0]) {
           const text = openAiText(r);
-          if (text && !looksUseless(text)) return { provider: 'groq/' + model, text };
+          if (text && !looksUseless(text)) { __diag.cur = null; return { provider: 'groq/' + model, text }; }
+          diagNote('fallback', 'groq/' + model, { status: r.status, empty: true });
           break;
         }
+        diagNote('fallback', 'groq/' + model, { status: r.status });
         if (r.status === 401 || r.status === 403) { dead.groq = true; break; }
         if (r.status === 429 || r.status >= 500 || r.status === 0) { await sleep(RETRY_BACKOFF_MS); continue; }
         break;
@@ -406,7 +438,11 @@ async function generate(mode, v) {
     }
   }
 
-  throw Object.assign(new Error('ai_error'), { code: 'ai_error' });
+  /* ✅ v10.1 — plus JAMAIS de boîte noire : l'échec total embarque le
+     diagnostic (modèles essayés + codes HTTP). L'élève garde le même
+     message simple ; les pages peuvent loguer `body.diag` en console. */
+  const diagOut = __diag.cur; __diag.cur = null;
+  throw Object.assign(new Error('ai_error'), { code: 'ai_error', diag: diagOut });
 }
 
 /* ── extraction JSON stricte pour le mode 'json' ──────────────────── */
@@ -605,7 +641,7 @@ async function handler(req, res) {
       json(res, 200, { ok: true, provider, data: { text } });
     }
   } catch (e) {
-    json(res, 502, { ok: false, error: (e && e.code) || 'ai_error' });
+    json(res, 502, { ok: false, error: (e && e.code) || 'ai_error', diag: (e && e.diag) || undefined });
   }
 }
 

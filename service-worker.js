@@ -28,14 +28,27 @@
 //      · JAMAIS intercepté : /api/** (paiements, IA, progression),
 //        PDF lourds (cours), tout domaine tiers (Firebase, gstatic,
 //        cdnjs, Google Fonts — laissés au cache HTTP du navigateur).
-// Fraîcheur garantie : les pages sont toujours servies du réseau quand
-// le site est joignable — le cache ne sert qu'au hors ligne et aux
-// fichiers statiques. Une erreur de réseau n'invente jamais des données.
+// ✅ v10.1 — DEMANDES DU PROPRIÉTAIRE (audit 04/12/2026) : « le SW n'enregistre
+// pas en cache : lorsque je rentre dans une page ça doit la télécharger à
+// chaque fois alors que normalement avec le SW c'est instantané » + « le SW
+// doit tout garder en cache A→Z pour garantir une fluidité maximale, même
+// avec peu de RAM » :
+//   · TOUTES LES PAGES .html A→Z sont précachées à l'installation (32 pages,
+//     ~3,5 Mo au total — moins qu'une seule vidéo TikTok) : chaque page
+//     visitée s'affiche INSTANTANÉMENT dès la 2e ouverture, même en 2G,
+//     même sur le téléphone le moins puissant du monde ;
+//   · les PAGES passent en STALE-WHILE-REVALIDATE : affichage instantané
+//     depuis le cache + rafraîchissement silencieux en arrière-plan (la
+//     prochaine ouverture est toujours à jour). Les DONNÉES de l'élève
+//     (crédits, séries, corrections) viennent de Firestore — jamais du
+//     cache — donc aucune donnée en retard ;
+//   · la mise à jour reste TRANSPARENTE : nouveau SW → skipWaiting +
+//     rechargement silencieux géré par register-sw.js.
 // ================================================================
 
-let SW_VERSION = 'arvexa-fast-v9.9';
+let SW_VERSION = 'arvexa-fast-v10.1';
 
-const PRECACHE = 'arvexa-precache-v9.9';
+const PRECACHE = 'arvexa-precache-v10.1';
 
 /* Fichiers essentiels précachés à l'installation (petits, rapides) */
 const CORE_ASSETS = [
@@ -68,6 +81,45 @@ const CORE_ASSETS = [
   'arvexa-paywall.js'
 ];
 
+/* ✅ v10.1 — LES PAGES A→Z : chaque page du site est précachée à
+   l'installation (demande du propriétaire : « toutes les pages A→Z sans
+   exception »). Un fichier manquant ou hors ligne n'annule JAMAIS le
+   reste du précachage (try individuel). */
+const ALL_PAGES = [
+  '404.html',
+  'abonnement.html',
+  'ambassadeur.html',
+  'arv.html',
+  'arv-progress.html',
+  'auth-choice.html',
+  'calculatrice.html',
+  'chapitre.html',
+  'conditions.html',
+  'confidentialite.html',
+  'exam-history.html',
+  'exam.html',
+  'flashcards-deck.html',
+  'flashcards.html',
+  'forgot-password.html',
+  'formulaires.html',
+  'index.html',
+  'lecture.html',
+  'login.html',
+  'marketplace.html',
+  'mathmind.html',
+  'matiere.html',
+  'notifications.html',
+  'onboarding.html',
+  'outils.html',
+  'planificateur.html',
+  'profil.html',
+  'progression.html',
+  'quotidien.html',
+  'register.html',
+  'tableau-periodique.html',
+  'whatsapp.html'
+];
+
 const PAGE_RE = /\.html?($|\?)/i;
 const STATIC_RE = /\.(css|js|mjs|json|svg|png|jpg|jpeg|webp|woff2?|ttf)($|\?)/i;
 const NEVER_RE = /\/api\//i;
@@ -80,6 +132,11 @@ self.addEventListener('install', (event) => {
       const cache = await caches.open(PRECACHE);
       /* individuel : un fichier manquant n'annule pas tout le précachage */
       await Promise.all(CORE_ASSETS.map(async (u) => {
+        try { await cache.add(new Request(u, { cache: 'reload' })); } catch (e) {}
+      }));
+      /* ✅ v10.1 — précachage A→Z de toutes les pages (individuel aussi :
+         le précachage continue même si une page répond 4xx) */
+      await Promise.all(ALL_PAGES.map(async (u) => {
         try { await cache.add(new Request(u, { cache: 'reload' })); } catch (e) {}
       }));
     } catch (e) {}
@@ -124,10 +181,15 @@ function revalidate(request) {
   }).catch(() => {});
 }
 
-/* ✅ RÉSEAU D'ABORD avec délai de garde : les pages HTML sont TOUJOURS
-   récentes quand le réseau répond ; le cache ne dépanne qu'hors ligne.
-   timeoutMs : au-delà, on retombe sur le cache (réseau très lent). */
-async function networkFirst(request, timeoutMs) {
+/* ✅ v10.1 — STALE-WHILE-REVALIDATE pour les PAGES : la page visitée
+   s'affiche INSTANTANÉMENT depuis le cache (la fluidité demandée par le
+   propriétaire — même en 2G, même avec peu de RAM), PUIS le réseau
+   rafraîchit le cache en arrière-plan : la prochaine ouverture est
+   toujours à jour. Les DONNÉES de l'élève ne passent jamais par ici
+   (/api/** et Firestore ne sont pas interceptés) → aucune donnée en
+   retard. Après chaque déploiement, register-sw.js rechargera
+   silencieusement les onglets ouverts (nouveau SW → SW_ACTIVATED). */
+async function staleWhileRevalidate(request) {
   let cacheMatched = null;
   try { cacheMatched = await caches.match(request); } catch (e) {}
   const network = fetch(request).then(async (fresh) => {
@@ -136,21 +198,13 @@ async function networkFirst(request, timeoutMs) {
     }
     return fresh;
   });
-  /* ✅ si le cache répond avant le réseau (garde 3,5 s), la course réseau
-     continue en arrière-plan pour rafraîchir le cache — ses erreurs sont
-     absorbées (jamais de « unhandled rejection ») */
+  /* la course réseau continue toujours en arrière-plan ; ses erreurs
+     sont absorbées (jamais de « unhandled rejection ») */
   network.catch(() => {});
-  try {
-    const winner = await Promise.race([
-      network,
-      new Promise((resolve) => setTimeout(() => resolve(cacheMatched), timeoutMs))
-    ]);
-    if (winner) return winner;
-    /* réseau plus lent que la garde ET aucun cache → on attend le réseau */
-    return await network;
-  } catch (e) {
-    if (cacheMatched) return cacheMatched;
-    /* hors ligne et jamais visité : retombe sur l'ACCUEIL en cache —
+  if (cacheMatched) return cacheMatched;
+  try { return await network; }
+  catch (e) {
+    /* hors ligne et jamais précachée : retombe sur l'ACCUEIL en cache —
        jamais de message brut bloquant */
     try {
       const home = await caches.match('index.html') || await caches.match(new URL('index.html', request.url).href);
@@ -177,12 +231,14 @@ self.addEventListener('fetch', (event) => {
   if (!isPage && !isStatic) return;
 
   if (isPage) {
-    /* ✅ PAGES : réseau d'abord (garde 3,5 s) → toujours fraîches */
+    /* ✅ v10.1 — PAGES : cache d'abord (INSTANTANÉ) + rafraîchissement
+       silencieux en arrière-plan → la fluidité demandée, données toujours
+       fraîches côté Firestore */
     event.respondWith((async () => {
       const key = (url.pathname === '/' || url.pathname === '/index.html')
         ? new URL('index.html', url.origin).href
         : req;
-      return networkFirst(key, 3500);
+      return staleWhileRevalidate(key);
     })());
     return;
   }

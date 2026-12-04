@@ -32,7 +32,21 @@
     constructor(code) { super(code); this.code = code; }
   }
 
+  /* ✅ v10.1 — LANGUE UNIFIÉE avec le site : arvexa-i18n.js mémorise le
+     choix dans localStorage['arvexa-lang'] avec les valeurs 'en' | 'fr'.
+     L'ancien code lisait une clé 'arvx-lang' que PERSONNE n'écrit → l'IA
+     (OCR, chat kit) restait TOUJOURS française même pour un élève en
+     anglais. Désormais : window.ARVEXA_LANG (module i18n) PUIS la clé du
+     site ; 'en' est traduit en 'an' (code interne du kit). */
   function lang() {
+    try {
+      if (window.ARVEXA_LANG && typeof window.ARVEXA_LANG.get === 'function') {
+        if (window.ARVEXA_LANG.get() === 'en') return 'an';
+      }
+    } catch (e) {}
+    try {
+      if (localStorage.getItem('arvexa-lang') === 'en') return 'an';
+    } catch (e) {}
     return (window.ARVX_LANG === 'an' || localStorage.getItem('arvx-lang') === 'an') ? 'an' : 'fr';
   }
   function setLang(l) {

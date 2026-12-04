@@ -983,7 +983,15 @@ module.exports = async function handler(request, response) {
     ]);
 
     // ═══ Construction des messages pour l'IA ═══
-    const systemPrompt = buildSystemPrompt(context);
+    // ✅ v10.1 — LANGUE DE L'ÉLÈVE : la page envoie body.lang ('en' si
+    // l'interface est en anglais). La consigne FAIT FOI : l'ARV Assistant
+    // répond 100 % en anglais quand l'élève utilise le site en anglais,
+    // et reste 100 % francophone sinon (comportement historique).
+    const userLang = body.lang === 'en' ? 'en' : 'fr';
+    const systemPrompt = buildSystemPrompt(context)
+      + (userLang === 'en'
+        ? '\n\n═══ LANGUE OBLIGATOIRE ═══\n- L\'élève utilise ARVEXA en ANGLAIS : réponds TOUJOURS entièrement en anglais (English), quel que soit le sujet ou la langue de sa question. Les formules mathématiques restent en LaTeX standard.'
+        : '\n\n═══ LANGUE OBLIGATOIRE ═══\n- Réponds TOUJOURS entièrement en français.');
     const messages = [{ role: 'system', content: systemPrompt }];
 
     /* ✅ v8.77a — consigne FLASH CARDS : le paquet est un Q&R recto/verso
@@ -1000,7 +1008,8 @@ module.exports = async function handler(request, response) {
           + 'Règles : 8 à 12 cartes selon le sujet demandé ; une seule idée par carte ; '
           + 'couvre les notions clés du sujet au niveau de l\u2019élève (contexte fourni) ; '
           + "les formules, définitions et dates importantes vont dans BACK. Du collège à l'université : "
-          + "adapte la difficulté au niveau de l'élève. Réponds en français."
+          + "adapte la difficulté au niveau de l'élève. "
+          + (userLang === 'en' ? 'Write the cards in ENGLISH.' : 'Réponds en français.')
       });
     }
 
