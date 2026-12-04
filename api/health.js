@@ -115,6 +115,10 @@ export default async function handler(req, res) {
     }
     providers = {
       groq: await probe('https://api.groq.com/openai/v1/chat/completions', process.env.GROQ_MODEL || 'openai/gpt-oss-120b', process.env.GROQ_API_KEY),
+      /* ✅ v10.2 — sonde du modèle VISION réel de Groq (qwen3.8-27b, remplace
+         llama-4-scout retiré du catalogue en juillet 2026) : un 404 ici = OCR
+         Groq en panne, visible en un coup d'œil. */
+      groqVision: await probe('https://api.groq.com/openai/v1/chat/completions', 'qwen/qwen3.8-27b', process.env.GROQ_API_KEY),
       // ✅ v8.65a — la sonde teste la VRAIE chaîne :free (plus gpt-oss-120b payant)
       openrouter: await probe('https://openrouter.ai/api/v1/chat/completions', process.env.OPENROUTER_MODEL || 'particle-ai/particle-1:free', process.env.OPENROUTER_API_KEY, {
         'HTTP-Referer': (process.env.APP_ORIGIN || '').startsWith('http') ? process.env.APP_ORIGIN : 'https://arvexa-academy.vercel.app',
@@ -414,6 +418,9 @@ export default async function handler(req, res) {
       openrouter: process.env.OPENROUTER_MODEL || 'particle-ai/particle-1:free',
       mistral: process.env.MISTRAL_MODEL || 'open-mistral-nemo'
     },
-    providers
+    /* ✅ v10.2 — résolution de la promesse Gemini : la sonde gemini est un
+       async IIFE → sans await, JSON.stringify la sérialisait en {} et le
+       diagnostic restait vide. */
+    providers: providers ? await providers.gemini.then((g) => Object.assign({}, providers, { gemini: g })) : null
   });
 }

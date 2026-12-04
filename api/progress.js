@@ -668,7 +668,10 @@ function getProviders() {
       // Nouvelle chaîne : llama-3.3-70b-versatile + openai/gpt-oss-20b — les
       // TPM Groq sont des SEAUX PAR MODÈLE, donc chaque repli a sa propre
       // fenêtre (la rotation passe au suivant si l'un est retiré).
-      fallbackModels: ['llama-3.3-70b-versatile', 'openai/gpt-oss-20b'],
+      /* ✅ v10.2 — llama-3.3-70b est passé ENTERPRISE-ONLY sur Groq (2026) :
+         404 pour un compte standard. Secours réels : gpt-oss-20b (1000 t/s)
+         + qwen3.8-27b (250K TPM, également multimodal). */
+      fallbackModels: ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b'],
       jsonMode: true
     },
     {

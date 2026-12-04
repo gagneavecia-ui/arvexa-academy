@@ -67,7 +67,11 @@ const RACE_SET = {
     'google/gemma-4-31b-it:free',
     'nvidia/nemotron-3.5-super-vl:free',
   ],
-  groq: ['meta-llama/llama-4-scout-17b-16e-instruct'],
+  /* ✅ v10.2 — Groq a RETIRÉ du catalogue public Llama 4 Scout (juillet 2026)
+     et Llama 4 Maverick (mars 2026) → 404 à chaque OCR. Le modèle vision
+     PUBLIC actuel de Groq est Qwen 3.8 27B (docs console.groq.com/docs/vision :
+     multimodal, 3 images max, image = 2048 tokens, 250K TPM / 1K RPM). */
+  groq: ['qwen/qwen3.8-27b'],
 };
 
 /* Cascade séquentielle COMPLÈTE (secours) — modèle par modèle, en sautant
@@ -79,8 +83,8 @@ const OR_VISION = [
   'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
 ];
 const GROQ_VISION = [
-  'meta-llama/llama-4-scout-17b-16e-instruct',
-  'meta-llama/llama-4-maverick-17b-128e-instruct',
+  'qwen/qwen3.8-27b',
+  'meta-models/muse-spark-open', /* limited preview : 404 inoffensif si absent */
 ];
 
 /* ✅ v8.42 — détection de réponses INUTILES : un modèle qui répond « je ne
