@@ -1778,11 +1778,13 @@ $('finishBtn').addEventListener('click', () => {
   if (subject) (subject.exercises || []).forEach((ex, eIdx) => (ex.questions || []).forEach((q, qIdx) => {
     total += 1; if (String(state.answers[answerKey(eIdx, qIdx)] || '').trim()) answered += 1;
   }));
-  if (answered < total) {
-    confirmFinish(answered, total);
-    return;
-  }
-  submitExam(false);
+  /* ✅ v10.3 — RÉPARATION FINALE du signalement (« quand j'ai répondu à
+     TOUTES mes questions, le bouton terminé ne fonctionne pas, la modale
+     de confirmation ne se voit pas ») : la modale s'ouvre DÉSORMAIS
+     TOUJOURS — copie complète, partielle ou vide. Avant, une copie
+     complète partait en silence (submitExam direct), l'élève ne voyait
+     « rien » pendant toute la correction. */
+  confirmFinish(answered, total);
 });
 /* ✅ v8.86 — récapitulatif « Terminer » UNIFORME au site (design de la modale
    de déconnexion / arvexa-confirm.js) : fini le window.confirm gris du
@@ -1790,17 +1792,21 @@ $('finishBtn').addEventListener('click', () => {
    ✅ v9.8 — la modale est blindée : un seul dialogue à la fois, jamais
    deux confirmations superposées, et le bouton reste fermé pendant le choix. */
 function confirmFinish(answered, total) {
+  const complete = total > 0 && answered === total;
+  const recap = '<strong>' + answered + ' question' + (answered > 1 ? 's' : '') + '</strong> sur ' + total;
   if (typeof window.arvexaConfirm !== 'function') {
     // repli sécurité si le module n'est pas chargé
-    if (window.confirm(answered + ' question' + (answered > 1 ? 's' : '') + ' sur ' + total + ' traitée' + (answered > 1 ? 's' : '') + '.\nEnvoyer quand même pour la correction ?')) submitExam(false);
+    if (window.confirm((complete ? 'Toutes les questions traitées (' + answered + '/' + total + ').' : answered + ' question' + (answered > 1 ? 's' : '') + ' sur ' + total + ' traitée' + (answered > 1 ? 's' : '') + '.') + '\nEnvoyer pour la correction ?')) submitExam(false);
     return;
   }
   state.confirming = true;
   window.arvexaConfirm({
     title: 'Terminer l\'épreuve ?',
-    message: answered === 0
-      ? 'Tu n\'as encore rien répondu. En envoyer la correction quand même ?'
-      : 'Tu as traité <strong>' + answered + ' question' + (answered > 1 ? 's' : '') + '</strong> sur ' + total + '. Tes autres réponses resteront sans réponse.',
+    message: complete
+      ? 'Tu as traité ' + recap + '. Ta copie est complète — l\'envoyer pour la correction ?'
+      : answered === 0
+        ? 'Tu n\'as encore rien répondu. En envoyer la correction quand même ?'
+        : 'Tu as traité ' + recap + '. Tes autres réponses resteront sans réponse.',
     icon: '📤',
     confirmText: 'Terminer et corriger',
     cancelText: 'Continuer l\'épreuve',
@@ -1863,6 +1869,13 @@ async function submitExam(auto) {
   setFinishBusy(true);
   clearInterval(state.timerId);
   startCorrSteps();
+  /* ✅ v10.3 — anti-pendage navigateur : si le relais IA ne répond jamais
+     (micro-coupure réseau, fonction Vercel figée), l'envoi est lâché à
+     100 s — message honnête, copie gardée, bouton immédiatement
+     pressable. Le serveur a déjà son deadline à 82 s ; celui-ci couvre
+     le cas où la réponse elle-même ne revient jamais. */
+  const abortCtl = new AbortController();
+  const killTimer = setTimeout(() => { try { abortCtl.abort(); } catch (e) {} }, 100000);
   try {
     const token = await getIdToken(state.user);
     const subject = state.exam.subjects[0];
@@ -1885,6 +1898,7 @@ async function submitExam(auto) {
     });
     const res = await fetch('/api/exam', {
       method: 'POST',
+      signal: abortCtl.signal,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({
         action: 'correct',
@@ -1895,6 +1909,7 @@ async function submitExam(auto) {
       })
     });
     const pl = await res.json().catch(() => null);
+    clearTimeout(killTimer); /* ✅ v10.3 — réponse reçue : le garde-fou est désarmé */
     if (res.status === 401) { stopCorrSteps(false); window.location.href = 'login.html'; return; }
     if (!res.ok || !pl || !pl.result) {
       stopCorrSteps(false);
@@ -1921,14 +1936,23 @@ async function submitExam(auto) {
     rememberStatements(state.subject, state.exam);
     clearSession();
   } catch (e) {
+    clearTimeout(killTimer);
     stopCorrSteps(false);
+    /* ✅ v10.3 — abort() à 100 s : message « trop long » honnête au lieu
+       d'un faux « connexion interrompue », copie gardée, flux revenu
+       proprement sur l'épreuve. */
+    const aborted = e && (e.name === 'AbortError');
     if (currentViewId() !== 'view-prep') {
       showView('view-exam');
-      toast('Connexion interrompue — tes réponses sont gardées. Réessaie.', 'error');
+      toast(aborted
+        ? 'La correction met trop de temps — ta copie est gardée, réessaie dans un instant.'
+        : 'Connexion interrompue — tes réponses sont gardées. Réessaie.', 'error');
     } else {
       saveSession();
       checkSavedSession();
-      toast('Connexion interrompue — ton épreuve est gardée, réessaie.', 'error');
+      toast(aborted
+        ? 'La correction met trop de temps — ton épreuve est gardée, réessaie.'
+        : 'Connexion interrompue — ton épreuve est gardée, réessaie.', 'error');
     }
     state.submitting = false; setFinishBusy(false); startTimerSafe();
   } finally {
