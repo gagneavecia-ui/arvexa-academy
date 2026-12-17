@@ -381,9 +381,9 @@
         <button class="menu-toggle" id="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="arvxSidebar">
           <i class="fas fa-bars"></i>
         </button>
-        <button class="back-btn hidden" id="backBtn" aria-label="Retour">
+        <a href="index.html" class="back-btn" id="backBtn" aria-label="Retour" title="Retour">
           <i class="fas fa-arrow-left"></i>
-        </button>
+        </a>
         <span class="header-divider" aria-hidden="true"></span>
         <h1 class="page-title" id="pageTitle">
           <span class="emoji">🗂️</span>
@@ -1126,12 +1126,19 @@
     refreshBalance().finally(() => { window.ARVSkel && ARVSkel.settled('balance'); });
   });
 
-  /* Les cours ajoutés pendant que la page est ouverte (retour du Résumé) */
+  /* Les cours ajoutés pendant que la page est ouverte (retour du Résumé)
+     ✅ v10.6 — GARDE DOM : après un swap SPA vers une autre page, ces
+     listeners document/window survivent — sans garde, paintFlow/rependait
+     dans le DOM de l'AUTRE page ($('subjectGrid') null → TypeError à
+     chaque sortie de Flash Cards). Si notre DOM n'est plus là, on ne
+     fait plus rien. */
   window.addEventListener('focus', () => {
+    if (!document.getElementById('subjectGrid')) return;
     const u = auth.currentUser;
     if (u) loadSectionCourses(u.uid);
   });
   document.addEventListener('arvexa:spa:navigated', () => {
+    if (!document.getElementById('subjectGrid')) return;
     paintFlow();
     renderLibrary();
     const u = auth.currentUser;
