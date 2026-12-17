@@ -1344,9 +1344,6 @@
   <div class="main-content">
     <header class="header">
       <div class="header-left">
-        <button class="menu-toggle" id="menuToggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="sidebar">
-          <svg class="icon"><use href="#i-menu"></use></svg>
-        </button>
         <a href="index.html" class="back-btn" aria-label="Retour" title="Retour"><svg class="icon"><use href="#i-back"></use></svg></a>
         <div class="greeting">
           <span id="greetingText">Bonjour</span>
@@ -3125,8 +3122,7 @@
   function openSidebar() {
     els.sidebar.classList.add('open');
     els.sidebarOverlay.classList.add('active');
-    els.menuToggle.setAttribute('aria-expanded', 'true');
-    els.menuToggle.setAttribute('aria-label', 'Fermer le menu');
+    if (els.menuToggle) { els.menuToggle.setAttribute('aria-expanded', 'true'); els.menuToggle.setAttribute('aria-label', 'Fermer le menu'); }
     els.sidebar.removeAttribute('inert');
     document.body.classList.add('drawer-open');
     if (currentView === 'game' && session && !session.answered && session.timerEnabled && timerId !== null) {
@@ -3144,8 +3140,7 @@
     const wasFocusInside = els.sidebar.contains(document.activeElement);
     els.sidebar.classList.remove('open');
     els.sidebarOverlay.classList.remove('active');
-    els.menuToggle.setAttribute('aria-expanded', 'false');
-    els.menuToggle.setAttribute('aria-label', 'Ouvrir le menu');
+    if (els.menuToggle) { els.menuToggle.setAttribute('aria-expanded', 'false'); els.menuToggle.setAttribute('aria-label', 'Ouvrir le menu'); }
     document.body.classList.remove('drawer-open');
     syncSidebarInert();
     if (sidebarTimerPaused) {
@@ -3153,7 +3148,7 @@
       if (currentView === 'game' && session && !session.answered) resumeTimer();
     }
     if (wasFocusInside && window.matchMedia('(max-width:767px)').matches) {
-      try { els.menuToggle.focus({ preventScroll: true }); } catch (error) { els.menuToggle.focus(); }
+      if (els.menuToggle) { try { els.menuToggle.focus({ preventScroll: true }); } catch (error) { els.menuToggle.focus(); } }
     }
   }
 
@@ -4087,7 +4082,7 @@
   }
 
   function bindEvents() {
-    els.menuToggle.addEventListener('click', openSidebar);
+    if (els.menuToggle) els.menuToggle.addEventListener('click', openSidebar);
     els.sidebarClose.addEventListener('click', closeSidebar);
     els.sidebarOverlay.addEventListener('click', closeSidebar);
     els.soundBtn.addEventListener('click', toggleSound);
@@ -4200,7 +4195,7 @@
     updateHome();
     showScreen('home', false);
     closeSidebar();
-    els.menuToggle.setAttribute('aria-expanded', 'false');
+    if (els.menuToggle) els.menuToggle.setAttribute('aria-expanded', 'false');
     resizeConfetti();
   }
 

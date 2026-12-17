@@ -673,6 +673,113 @@
 
     .status-badge.pending { background: rgba(212,160,23,0.15); color: var(--warning); }
 
+    /* ✅ v10.7 — --rgb-soft défini (utilisé par .info-row/.sidebar mais absent
+       du thème → teintes douces invisibles). Valeurs alignées sur les autres
+       pages (forgot-password, whatsapp) : clair sur sombre, sombre sur clair. */
+    html { --rgb-soft: 245, 240, 232; }
+    html[data-theme="light"] { --rgb-soft: 28, 27, 23; }
+
+    /* ============================================================
+       ✅ v10.7 — « MES INFORMATIONS » : en-tête de section, bouton
+       Modifier, formulaire d'édition inline (demande du propriétaire :
+       « le fait de changer quelques informations, les choses bien
+       détaillées sur l'utilisateur »)
+       ============================================================ */
+    .info-section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 4px 4px 0;
+    }
+
+    .info-section-title {
+      font-size: clamp(13px, 1.3vw, 15px); font-weight: 700;
+      color: var(--text-light);
+      display: flex; align-items: center; gap: 8px; min-width: 0;
+    }
+
+    .info-section-title i { color: var(--accent-bright); flex: none; }
+
+    .info-edit-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px; border-radius: 12px; flex: none;
+      border: 1px solid rgba(184, 134, 11, 0.30);
+      background: rgba(184, 134, 11, 0.10);
+      color: var(--accent-bright);
+      font-size: 12.5px; font-weight: 700; font-family: inherit;
+      cursor: pointer; transition: var(--transition-fast);
+    }
+
+    .info-edit-btn:hover {
+      background: rgba(184, 134, 11, 0.20);
+      border-color: rgba(184, 134, 11, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .info-edit-btn:active { transform: translateY(0) scale(0.97); }
+
+    .edit-field { display: flex; flex-direction: column; gap: 6px; padding: 2px 4px; }
+
+    .edit-field label {
+      font-size: clamp(11px, 1.1vw, 12.5px);
+      color: var(--text-dim, var(--text-muted));
+      font-weight: 600;
+      display: flex; align-items: center; gap: 7px;
+    }
+
+    .edit-field label i { color: var(--accent-bright); width: 16px; text-align: center; flex: none; }
+
+    .edit-field input, .edit-field select {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid rgba(184, 134, 11, 0.14);
+      background: rgba(184, 134, 11, 0.045);
+      color: var(--text-light);
+      font-size: 14px; font-weight: 600; font-family: inherit;
+      outline: none; transition: var(--transition-fast);
+    }
+
+    .edit-field input:focus, .edit-field select:focus {
+      border-color: rgba(184, 134, 11, 0.55);
+      background: rgba(184, 134, 11, 0.08);
+      box-shadow: 0 0 0 3px rgba(184, 134, 11, 0.10);
+    }
+
+    .edit-field input::placeholder { color: var(--text-dim, var(--text-muted)); opacity: 0.75; font-weight: 500; }
+
+    .edit-field select {
+      appearance: none; -webkit-appearance: none;
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--accent-bright) 50%),
+        linear-gradient(135deg, var(--accent-bright) 50%, transparent 50%);
+      background-position: calc(100% - 19px) 55%, calc(100% - 14px) 55%;
+      background-size: 5px 5px; background-repeat: no-repeat;
+      padding-right: 34px;
+    }
+
+    .edit-field select option { background: var(--bg-dark); color: var(--text-light); }
+
+    .edit-hint { font-size: 11px; color: var(--text-dim, var(--text-muted)); opacity: 0.85; padding-left: 2px; }
+
+    .edit-error {
+      margin: 4px 2px 0; padding: 10px 14px; border-radius: 12px;
+      background: rgba(184, 92, 58, 0.12);
+      border: 1px solid rgba(184, 92, 58, 0.35);
+      color: var(--danger-light); font-size: 12.5px; font-weight: 600;
+    }
+
+    .edit-field input[type="date"] { color-scheme: dark; min-height: 46px; }
+    html[data-theme="light"] .edit-field input[type="date"] { color-scheme: light; }
+
+    html[data-theme="light"] .edit-field input,
+    html[data-theme="light"] .edit-field select {
+      background: rgba(184, 134, 11, 0.05);
+      border-color: rgba(184, 134, 11, 0.25);
+      color: #3A3020;
+    }
+
+    html[data-theme="light"] .edit-field select option { background: #FFFFFF; color: #2A2418; }
+
+    html[data-theme="light"] .info-section-title { color: #3A3020; }
+    html[data-theme="light"] .info-edit-btn { background: rgba(184, 134, 11, 0.10); color: #8A6408; }
+
     /* ============================================================
        APPARENCE — bascule mode clair / sombre (réglage Profil)
        ============================================================ */
@@ -1618,8 +1725,22 @@
             <div class="badges-grid" id="badgesGrid"></div>
           </div>
 
-          <!-- INFO -->
-          <div class="profile-info">
+          <!-- INFO — ✅ v10.7 : section « Mes informations » + bouton Modifier -->
+          <div class="profile-info" id="infoSection">
+            <div class="info-section-head">
+              <span class="info-section-title"><i class="fas fa-id-card"></i> Mes informations</span>
+              <button class="info-edit-btn" id="editInfoBtn" type="button" aria-label="Modifier mes informations" title="Modifier mes informations">
+                <i class="fas fa-pen"></i> Modifier
+              </button>
+            </div>
+            <div class="info-row">
+              <span class="label"><i class="fas fa-user"></i> Prénom</span>
+              <span class="value" id="userFirstNameRow">Chargement...</span>
+            </div>
+            <div class="info-row">
+              <span class="label"><i class="fas fa-id-badge"></i> Nom</span>
+              <span class="value" id="userLastNameRow">Chargement...</span>
+            </div>
             <div class="info-row">
               <span class="label"><i class="fas fa-school"></i> Établissement</span>
               <span class="value" id="userEstablishment">Chargement...</span>
@@ -1627,6 +1748,22 @@
             <div class="info-row">
               <span class="label"><i class="fas fa-graduation-cap"></i> Classe</span>
               <span class="value" id="userClass">Terminale D</span>
+            </div>
+            <div class="info-row" id="rowSeries" style="display:none;">
+              <span class="label"><i class="fas fa-list-ol"></i> Série</span>
+              <span class="value" id="userSeries">—</span>
+            </div>
+            <div class="info-row">
+              <span class="label"><i class="fab fa-whatsapp"></i> Téléphone WhatsApp</span>
+              <span class="value" id="userWhatsapp">Non renseigné</span>
+            </div>
+            <div class="info-row">
+              <span class="label"><i class="fas fa-city"></i> Ville</span>
+              <span class="value" id="userCity">Non renseignée</span>
+            </div>
+            <div class="info-row">
+              <span class="label"><i class="fas fa-birthday-cake"></i> Date de naissance</span>
+              <span class="value" id="userBirthDate">Non renseignée</span>
             </div>
             <div class="info-row">
               <span class="label"><i class="fas fa-calendar-plus"></i> Membre depuis</span>
@@ -1636,6 +1773,63 @@
               <span class="label"><i class="fas fa-crown"></i> Statut</span>
               <span class="value" id="userStatus">Chargement...</span>
             </div>
+          </div>
+
+          <!-- ✏️ v10.7 — FORMULAIRE « MODIFIER MES INFORMATIONS » (100 % inline,
+               masqué par défaut ; s'affiche quand on touche « Modifier ») -->
+          <div class="profile-info edit-info" id="editInfoSection" style="display:none;">
+            <div class="info-section-head">
+              <span class="info-section-title"><i class="fas fa-pen"></i> Modifier mes informations</span>
+              <button class="info-edit-btn" id="cancelEditInfoBtn" type="button" aria-label="Annuler les modifications">
+                <i class="fas fa-times"></i> Annuler
+              </button>
+            </div>
+            <div class="edit-field">
+              <label for="editFirstName"><i class="fas fa-user"></i> Prénom</label>
+              <input type="text" id="editFirstName" maxlength="40" placeholder="Ton prénom" autocomplete="given-name">
+            </div>
+            <div class="edit-field">
+              <label for="editLastName"><i class="fas fa-id-badge"></i> Nom</label>
+              <input type="text" id="editLastName" maxlength="40" placeholder="Ton nom" autocomplete="family-name">
+            </div>
+            <div class="edit-field">
+              <label for="editEstablishment"><i class="fas fa-school"></i> Établissement</label>
+              <input type="text" id="editEstablishment" maxlength="80" placeholder="École, collège, lycée, université…" autocomplete="organization">
+            </div>
+            <div class="edit-field">
+              <label for="editClassSelect"><i class="fas fa-graduation-cap"></i> Classe</label>
+              <select id="editClassSelect"></select>
+            </div>
+            <div class="edit-field" id="editCustomClassField" style="display:none;">
+              <label for="editCustomClass"><i class="fas fa-keyboard"></i> Écris ta classe</label>
+              <input type="text" id="editCustomClass" maxlength="80" placeholder="Ex. : CAP coiffure, 2ᵉ année de philosophie…">
+            </div>
+            <div class="edit-field" id="editSeriesField" style="display:none;">
+              <label for="editSeriesSelect"><i class="fas fa-list-ol"></i> Série (Terminale)</label>
+              <select id="editSeriesSelect">
+                <option value="">— Aucune série —</option>
+                <option value="A">Série A</option>
+                <option value="C">Série C</option>
+                <option value="D">Série D</option>
+              </select>
+            </div>
+            <div class="edit-field">
+              <label for="editWhatsapp"><i class="fab fa-whatsapp"></i> Téléphone WhatsApp</label>
+              <input type="tel" id="editWhatsapp" maxlength="18" placeholder="Ex. : +227 90 12 34 56" autocomplete="tel" inputmode="tel">
+              <span class="edit-hint">Format international (+227…). Sert à te contacter.</span>
+            </div>
+            <div class="edit-field">
+              <label for="editCity"><i class="fas fa-city"></i> Ville</label>
+              <input type="text" id="editCity" maxlength="50" placeholder="Ex. : Niamey, Maradi, Zinder…" autocomplete="address-level2">
+            </div>
+            <div class="edit-field">
+              <label for="editBirthDate"><i class="fas fa-birthday-cake"></i> Date de naissance</label>
+              <input type="date" id="editBirthDate">
+            </div>
+            <div class="edit-error" id="editInfoError" style="display:none;"></div>
+            <button class="btn-profile primary" id="saveEditInfoBtn" type="button">
+              <i class="fas fa-check"></i> Enregistrer mes informations
+            </button>
           </div>
 
           <!-- APPARENCE (mode clair / sombre) -->
@@ -1748,6 +1942,7 @@
   import {doc,
     onSnapshot,
     updateDoc,
+    deleteField,
     serverTimestamp,
     getFirestore} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
 
@@ -1840,6 +2035,32 @@
   const userStatus = document.getElementById('userStatus');
   const userSince = document.getElementById('userSince');
   const premiumBtn = document.getElementById('premiumBtn');
+
+  // ✅ v10.7 — « Mes informations » détaillées + édition inline
+  const userFirstNameRow = document.getElementById('userFirstNameRow');
+  const userLastNameRow = document.getElementById('userLastNameRow');
+  const rowSeries = document.getElementById('rowSeries');
+  const userSeries = document.getElementById('userSeries');
+  const userWhatsapp = document.getElementById('userWhatsapp');
+  const userCity = document.getElementById('userCity');
+  const userBirthDate = document.getElementById('userBirthDate');
+  const infoSection = document.getElementById('infoSection');
+  const editInfoSection = document.getElementById('editInfoSection');
+  const editInfoBtn = document.getElementById('editInfoBtn');
+  const cancelEditInfoBtn = document.getElementById('cancelEditInfoBtn');
+  const saveEditInfoBtn = document.getElementById('saveEditInfoBtn');
+  const editInfoError = document.getElementById('editInfoError');
+  const editFirstName = document.getElementById('editFirstName');
+  const editLastName = document.getElementById('editLastName');
+  const editEstablishment = document.getElementById('editEstablishment');
+  const editClassSelect = document.getElementById('editClassSelect');
+  const editCustomClassField = document.getElementById('editCustomClassField');
+  const editCustomClass = document.getElementById('editCustomClass');
+  const editSeriesField = document.getElementById('editSeriesField');
+  const editSeriesSelect = document.getElementById('editSeriesSelect');
+  const editWhatsapp = document.getElementById('editWhatsapp');
+  const editCity = document.getElementById('editCity');
+  const editBirthDate = document.getElementById('editBirthDate');
   const statChapters = document.getElementById('statChapters');
   const statTime = document.getElementById('statTime');
   const statLevel = document.getElementById('statLevel');
@@ -2168,9 +2389,25 @@
       premiumBtn.href = 'abonnement.html';
     }
 
-    // Infos
+    // Infos — ✅ v10.7 : profil détaillé (prénom, nom, série, WhatsApp,
+    // ville, date de naissance — demande du propriétaire)
     userEstablishment.textContent = establishment || 'Non renseigné';
-    userClass.textContent = className;
+    // Série (Terminale A/C/D) : affichée dans la ligne Classe et sur sa
+    // propre ligne « Série » pour les comptes qui l'ont renseignée.
+    const seriesVal = (data.classId === 'terminale' && data.series) ? data.series : '';
+    // « Terminale D » plutôt que « Tle · Terminale · Série D »
+    userClass.textContent = seriesVal
+      ? `${(CL && CL.long('terminale')) || 'Terminale'} ${seriesVal}`
+      : className;
+    if (rowSeries && userSeries) {
+      rowSeries.style.display = seriesVal ? 'flex' : 'none';
+      userSeries.textContent = seriesVal ? `Série ${seriesVal}` : '—';
+    }
+    if (userFirstNameRow) userFirstNameRow.textContent = firstName || '—';
+    if (userLastNameRow) userLastNameRow.textContent = lastName || 'Non renseigné';
+    if (userWhatsapp) userWhatsapp.textContent = data.whatsapp ? data.whatsapp : 'Non renseigné';
+    if (userCity) userCity.textContent = data.city || 'Non renseignée';
+    if (userBirthDate) userBirthDate.textContent = formatBirthDate(data.birthDate);
     userSince.textContent = createdAt ? formatDate(createdAt) : 'Inconnue';
 
     // Statut
@@ -2202,6 +2439,199 @@
     // ✅ v8.66a — le profil est peint → le cache de chargement se lève.
     try { if (window.ARVSkel) ARVSkel.settled('profil-user'); } catch (e) {}
     try { if (window.__arvexaBootHide) window.__arvexaBootHide(); } catch (e) {}
+  }
+
+  // ================================================================
+  // ✅ v10.7 — « MODIFIER MES INFORMATIONS » (100 % inline, demande du
+  //    propriétaire : « le fait de changer quelques informations, les
+  //    choses bien détaillées sur l'utilisateur »)
+  //    Champs : prénom, nom, établissement, classe (+ classe libre,
+  //    série Terminale), WhatsApp, ville, date de naissance.
+  //    Écritures alignées sur firestore.rules (whatsapp E.164, customClass
+  //    2-80 car., series A/C/D/'', pas de champ sensible touché).
+  // ================================================================
+
+  const EDIT_CLASSES = [
+    ['sixieme', '6ᵉ — Sixième'],
+    ['cinquieme', '5ᵉ — Cinquième'],
+    ['quatrieme', '4ᵉ — Quatrième'],
+    ['troisieme', '3ᵉ — Troisième'],
+    ['seconde', '2ᵉ — Seconde'],
+    ['premiere', '1ʳᵉ — Première'],
+    ['terminale', 'Tle — Terminale'],
+    ['licence1', 'L1 — Licence 1'],
+    ['licence2', 'L2 — Licence 2'],
+    ['licence3', 'L3 — Licence 3'],
+    ['custom', 'Autre — écrire ma classe']
+  ];
+
+  // Indicatifs courants (détection pays quand l'élève tape « +… »)
+  const EDIT_DIALS = [
+    ['NE', '+227'], ['ML', '+223'], ['SN', '+221'], ['CI', '+225'], ['BF', '+226'],
+    ['BJ', '+229'], ['TG', '+228'], ['GH', '+233'], ['NG', '+234'], ['CM', '+237'],
+    ['TD', '+235'], ['MR', '+222'], ['GN', '+224'], ['FR', '+33']
+  ];
+
+  function formatBirthDate(v) {
+    if (!v) return 'Non renseignée';
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));
+    if (!m) return String(v);
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (isNaN(d.getTime())) return String(v);
+    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function detectDialFromDigits(digits) {
+    let best = null;
+    for (const [iso, dial] of EDIT_DIALS) {
+      const d = dial.slice(1);
+      if (digits.startsWith(d) && (!best || d.length > best.dial.length - 1)) {
+        best = { iso, dial };
+      }
+    }
+    return best;
+  }
+
+  function buildEditClassSelect() {
+    if (!editClassSelect) return;
+    let html = '';
+    for (const [id, lbl] of EDIT_CLASSES) html += `<option value="${id}">${lbl}</option>`;
+    // comptes legacy v ≤ 8.30 : « Terminale D » reste sélectionnable tel quel
+    html += '<option value="terminale_d">Terminale D (ancien compte)</option>';
+    editClassSelect.innerHTML = html;
+  }
+
+  function toggleEditConditionalFields() {
+    if (!editClassSelect) return;
+    const cls = editClassSelect.value;
+    if (editCustomClassField) editCustomClassField.style.display = (cls === 'custom') ? 'flex' : 'none';
+    if (editSeriesField) editSeriesField.style.display = (cls === 'terminale') ? 'flex' : 'none';
+  }
+
+  function showEditError(msg) {
+    if (!editInfoError) return;
+    editInfoError.textContent = msg;
+    editInfoError.style.display = 'block';
+    try { editInfoError.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+  }
+
+  function openEditInfo() {
+    if (!userData || !editInfoSection) return;
+    buildEditClassSelect();
+    editFirstName.value = userData.firstName || '';
+    editLastName.value = userData.lastName || '';
+    editEstablishment.value = userData.establishment || '';
+    editClassSelect.value = userData.classId || 'terminale_d';
+    // valeur non prévue dans la liste → bascule sur « custom »
+    if (![...editClassSelect.options].some(o => o.value === editClassSelect.value)) {
+      editClassSelect.value = 'custom';
+    }
+    editCustomClass.value = userData.customClass || '';
+    editSeriesSelect.value = userData.series || '';
+    editWhatsapp.value = userData.whatsapp || '';
+    editCity.value = userData.city || '';
+    editBirthDate.value = userData.birthDate || '';
+    toggleEditConditionalFields();
+    editInfoError.style.display = 'none';
+    editInfoError.textContent = '';
+    infoSection.style.display = 'none';
+    editInfoSection.style.display = '';
+    try { editFirstName.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  function closeEditInfo() {
+    if (!editInfoSection) return;
+    editInfoSection.style.display = 'none';
+    if (infoSection) infoSection.style.display = '';
+  }
+
+  async function saveEditInfo() {
+    if (!currentUid || !userData || !saveEditInfoBtn) return;
+    editInfoError.style.display = 'none';
+
+    const firstName = editFirstName.value.trim().replace(/\s+/g, ' ');
+    const lastName = editLastName.value.trim().replace(/\s+/g, ' ');
+    const establishment = editEstablishment.value.trim();
+    const city = editCity.value.trim();
+    const classId = editClassSelect.value;
+    const customClass = (editCustomClass.value || '').trim();
+    const series = (editSeriesSelect.value || '').trim();
+    const birthDate = (editBirthDate.value || '').trim();
+    let phoneRaw = (editWhatsapp.value || '').trim();
+
+    // --- Validations (alignées sur firestore.rules) ---
+    if (!firstName) { showEditError('Le prénom est obligatoire.'); editFirstName.focus(); return; }
+    if (classId === 'custom' && customClass.length < 2) {
+      showEditError('Écris ta classe (au moins 2 caractères).'); editCustomClass.focus(); return;
+    }
+
+    // WhatsApp : E.164 « +… » obligatoire (règle ^\+\d{8,15}$).
+    // Mêmes bornes qu'à l'inscription (register.html) : numéro local de
+    // 6 à 12 chiffres après le 0 initial, forme internationale 8-15 chiffres.
+    let whatsappValue = null;
+    if (phoneRaw) {
+      let cleaned = phoneRaw.replace(/[\s.\-()]/g, '');
+      const digits = cleaned.replace(/\D/g, '');
+      if (cleaned.startsWith('+') || digits.startsWith('00')) {
+        const intl = cleaned.startsWith('+') ? cleaned : '+' + digits.slice(2);
+        if (!/^\+\d{8,15}$/.test(intl)) {
+          showEditError('Numéro WhatsApp invalide : format international attendu (ex. +227 74 87 20 82).');
+          editWhatsapp.focus();
+          return;
+        }
+        whatsappValue = intl;
+      } else {
+        const local = digits.replace(/^0+/, '');
+        if (local.length < 6 || local.length > 12) {
+          showEditError('Numéro invalide : 6 à 12 chiffres après l\'indicatif (ex. +227 74 87 20 82).');
+          editWhatsapp.focus();
+          return;
+        }
+        const dial = (userData.whatsappDial && /^\+\d{1,5}$/.test(userData.whatsappDial))
+          ? userData.whatsappDial : '+227';
+        whatsappValue = dial + local;
+      }
+      if (!/^\+\d{8,15}$/.test(whatsappValue)) {
+        showEditError('Numéro WhatsApp invalide : format international attendu (ex. +227 74 87 20 82).');
+        editWhatsapp.focus();
+        return;
+      }
+    }
+
+    saveEditInfoBtn.disabled = true;
+    saveEditInfoBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enregistrement…';
+    try {
+      const patch = {
+        firstName,
+        lastName,
+        establishment,
+        classId,
+        updatedAt: serverTimestamp()
+      };
+      if (lastName) patch.fullName = `${firstName} ${lastName}`.trim(); else patch.fullName = firstName;
+      if (city) patch.city = city; else patch.city = deleteField();
+      if (birthDate) patch.birthDate = birthDate; else patch.birthDate = deleteField();
+      if (classId === 'custom') patch.customClass = customClass;
+      // series : A/C/D quand Terminale, sinon chaîne vide (autorisé en update)
+      patch.series = (classId === 'terminale') ? series : '';
+      if (whatsappValue) {
+        patch.whatsapp = whatsappValue;
+        const detected = detectDialFromDigits(whatsappValue.replace(/\D/g, ''));
+        if (detected) { patch.whatsappDial = detected.dial; patch.whatsappCountry = detected.iso; }
+        else if (!userData.whatsappDial) { patch.whatsappDial = '+227'; patch.whatsappCountry = 'NE'; }
+      } else {
+        patch.whatsapp = deleteField();
+      }
+      await updateDoc(doc(db, 'users', currentUid), patch);
+      showToast('Informations mises à jour', 'success');
+      closeEditInfo();
+    } catch (err) {
+      console.error('saveEditInfo:', err);
+      showEditError('Enregistrement impossible : vérifie ta connexion puis réessaie.');
+    } finally {
+      saveEditInfoBtn.disabled = false;
+      saveEditInfoBtn.innerHTML = '<i class="fas fa-check"></i> Enregistrer mes informations';
+    }
   }
 
   // ================================================================
@@ -2548,6 +2978,19 @@
 
   document.getElementById('logoutProfileBtn').addEventListener('click', () => {
     handleLogout();
+  });
+
+  // ✅ v10.7 — édition des informations du profil (Modifier / Annuler /
+  // changement de classe / Enregistrer)
+  if (editInfoBtn) editInfoBtn.addEventListener('click', openEditInfo);
+  if (cancelEditInfoBtn) cancelEditInfoBtn.addEventListener('click', closeEditInfo);
+  if (editClassSelect) editClassSelect.addEventListener('change', toggleEditConditionalFields);
+  if (saveEditInfoBtn) saveEditInfoBtn.addEventListener('click', saveEditInfo);
+  // Entrée dans un champ = enregistrer (sauf dans le <select> / la date)
+  [editFirstName, editLastName, editEstablishment, editCustomClass, editWhatsapp, editCity].forEach(inp => {
+    if (inp) inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); saveEditInfo(); }
+    });
   });
 
   // ⚡ v8.60a — le menu latéral est désormais piloté par arvexa-menu.js
