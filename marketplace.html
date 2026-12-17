@@ -2091,7 +2091,8 @@
   if (rechargeOverlay) rechargeOverlay.addEventListener('click', (e) => { if (e.target === rechargeOverlay) closeRechargeModal(); });
 </script>
 <script src="register-sw.js" defer></script>
-<script src="install-banner.js" defer></script>
+<!-- ✅ v10.5 — install-banner.js supprimé : le code est fusionné dans
+     register-sw.js (chargé par toutes les pages). -->
 <script src="arvexa-data.js"></script>
 <script src="arvexa-credits.js" defer></script><!-- ✅ v9.7 — solde de requêtes TEMPS RÉEL : la boutique sème le stock partagé (seed) et repeigne ses compteurs instantanément sur les événements arvexa:credits (achat validé, consommation sur une autre page, autre onglet) -->
 <script src="arvexa-refresh.js" defer></script><!-- ✅ v8.82 — bouton ↻ universel -->

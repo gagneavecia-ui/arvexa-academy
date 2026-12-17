@@ -46,9 +46,9 @@
 //     rechargement silencieux géré par register-sw.js.
 // ================================================================
 
-let SW_VERSION = 'arvexa-fast-v10.1';
+let SW_VERSION = 'arvexa-fast-v10.5';
 
-const PRECACHE = 'arvexa-precache-v10.1';
+const PRECACHE = 'arvexa-precache-v10.5';
 
 /* Fichiers essentiels précachés à l'installation (petits, rapides) */
 const CORE_ASSETS = [
@@ -65,17 +65,14 @@ const CORE_ASSETS = [
   'arvexa-classes.js',
   'arvexa-contact.js',
   'arvexa-data.js',
-  'arvexa-sync.js',
   'arvexa-credits.js',
   'arvexa-streak.js',
-  'arvexa-vivant.js',
   'arvexa-cache.js',
   'auth-guard.js',
   'register-sw.js',
   'analytics.js',
   'wake-lock.js',
   'exam-date.js',
-  'install-banner.js',
   'arvexa-refresh.js',
   'arvexa-extract-tracker.js',
   'arvexa-paywall.js'
@@ -88,12 +85,10 @@ const CORE_ASSETS = [
 const ALL_PAGES = [
   '404.html',
   'abonnement.html',
-  'ambassadeur.html',
   'arv.html',
   'arv-progress.html',
   'auth-choice.html',
   'calculatrice.html',
-  'chapitre.html',
   'conditions.html',
   'confidentialite.html',
   'exam-history.html',
@@ -103,11 +98,9 @@ const ALL_PAGES = [
   'forgot-password.html',
   'formulaires.html',
   'index.html',
-  'lecture.html',
   'login.html',
   'marketplace.html',
   'mathmind.html',
-  'matiere.html',
   'notifications.html',
   'onboarding.html',
   'outils.html',

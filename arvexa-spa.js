@@ -76,7 +76,7 @@
      une-fois-par-session : SW, précachage, statistiques, bannières,
      écrans de démarrage pilotés par la page native uniquement). */
   var SKIP_SRC = {
-    'register-sw.js': 1, 'register-fcm-sw.js': 1, 'install-banner.js': 1,
+    'register-sw.js': 1,
     'analytics.js': 1, 'arvexa-precache.js': 1, 'arvexa-loading-cap.js': 1,
     'arvexa-loader.js': 1, 'firebase-messaging-sw.js': 1,
     /* ✅ v8.82 — traqueur d'extraction/analyse : une seule instance par

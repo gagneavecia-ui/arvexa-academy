@@ -10,8 +10,14 @@
   "theme_color": "#0A0A0A",
   "lang": "fr",
   "dir": "ltr",
-  "categories": ["education", "productivity"],
-  "permissions": ["microphone", "audio-capture"],
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "permissions": [
+    "microphone",
+    "audio-capture"
+  ],
   "prefer_related_applications": false,
   "icons": [
     {
@@ -41,25 +47,28 @@
   ],
   "shortcuts": [
     {
-      "name": "Mes matières",
-      "short_name": "Matières",
-      "description": "Accéder directement à mes matières",
-      "url": "./matiere.html?subject=mathematiques",
-      "icons": [{ "src": "icon.png", "sizes": "192x192" }]
-    },
-    {
       "name": "Formulaires",
       "short_name": "Formules",
       "description": "Consulter les formules",
       "url": "./formulaires.html",
-      "icons": [{ "src": "icon.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "icon.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "Calculatrice",
       "short_name": "Calculatrice",
       "description": "Calculatrice scientifique",
       "url": "./calculatrice.html",
-      "icons": [{ "src": "icon.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "icon.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

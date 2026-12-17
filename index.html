@@ -14,7 +14,765 @@
 <script>(function(){try{if(localStorage.getItem('arvexa-theme')==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();</script>
 <script src="theme.js"></script>
   <script src="arvexa-spa.js"></script><!-- ✅ v8.77a — navigation SPA sans chargement --><script src="arvexa-loading-cap.js" defer></script><script src="arvexa-loader.js" defer></script><script>/* ✅ v8.67a — retours de session : l'écran de chargement de l'accueil ne se montre JAMAIS (premier chargement uniquement, demande du propriétaire). Marque posée AVANT la 1ʳᵉ peinture. */try{if(sessionStorage.getItem('arvexa_splash_seen')==='1')document.documentElement.classList.add('arv-return')}catch(e){}</script><script src="arvexa-soon.js" defer></script><script src="arvexa-i18n.js" defer></script><script src="arvexa-menu.js" defer></script><!-- ⚡ v8.60a — menu instantané, n'attend jamais Firebase -->
-<script src="arvexa-sync.js" defer></script><!-- ✅ v8.0 sync Firebase des progressions (par compte) -->
+<script>
+/* ✅ v10.5 — arvexa-sync.js injecté directement dans la page (fichier supprimé, demande du propriétaire) */
+/*! arvexa-sync.js — v1.2 — ARVEXA School
+================================================================
+SYNCHRONISATION FIREBASE DES PROGRESSIONS (v8.5 — demande propriétaire :
+« j'ai créé un tout nouveau compte et je vois les progressions de mon
+autre compte sur le nouveau » → ISOLATION STRICTE par compte :
+« les progressions sont enregistrées en local… chaque compte doit avoir
+ses propres données… tout sauvegardé dans Firebase : progressions,
+chapitres, nombre de sections, et le calcul de la progression »).
+
+CE QUI EST SYNCHRONISÉ (par compte Firebase Auth, doc unique
+users/{uid}/progression/course) :
+  - readParts      : array des sections lues « matiere_chapitre_onglet_partie »
+  - notes          : les notes de lecture par section {clé: {t, u}} (t=texte, u=timestamp)
+  - dailyActivity  : activité quotidienne {jour: nb sections lues}
+  - stats          : LE CALCUL DE PROGRESSION (par section/chapitre/matière/global,
+                     calculé depuis progress-totals.json — structure officielle des cours)
+
+GARANTIES :
+  1. ISOLATION PAR COMPTE (v1.1/v1.2, renforcée) : les données locales sont
+     archivées (« stash ») par uid. Un changement de compte restaure LE stash
+     du compte entrant s'il en a un ; sinon → données locales VIDÉES (aucune
+     adoption silencieuse). La progression ne revient QUE depuis le document
+     cloud du compte entrant.
+     v1.1 : l'« adoption intelligente » v8.0 est SUPPRIMÉE — c'est elle qui
+     faisait fuiter la progression d'un compte vers un compte tout neuf.
+  1b. GARDE ANTI-COURSE : push() et syncDown() capturent l'uid au départ et
+     annulent leur écriture si le compte actif a changé entre-temps (switch
+     de compte pendant un aller-retour réseau → jamais de croisement).
+  1c. COFFRE DE L'APPAREIL + CONFIRMATION UNIQUE (v1.2) : la sync v8.0 n'a
+     JAMAIS tourné (bug authMod) → les progressions de tous les élèves ne
+     vivent qu'en local. Pour ne rien détruire sans sacrifier l'isolation :
+     les données locales inattendues d'un compte entrant sont mises au
+     « coffre » (arvexa_sync_legacy) et PROPOSÉES via une confirmation
+     unique « Ces données sont-elles les tiennes ? » — Oui → adoptées et
+     uploadées dans CE compte ; Non → ce compte démarre à zéro, le coffre
+     reste disponible pour un autre compte de l'appareil. Chaque compte
+     n'est interrogé qu'UNE fois (marqueur par uid). Aucun mélange jamais
+     effectué sans accord explicite.
+  2. RESET COMPLET : resetLive() vide TOUTES les clés de progression
+     (read/notes/meta/activité + snapshot accueil session et persist).
+  3. CONCURRENCE SÛRE (même compte sur 2 appareils ouverts) : écriture en
+     setDoc(merge:true) + arrayUnion pour readParts + champs par clé pour
+     notes/dailyActivity → aucune écriture n'écrase une autre.
+  4. HORS-LIGNE : tout fonctionne en local (comme avant) ; les pushes échoués
+     sont re-tentés au retour du réseau. Fusion par UNION à la reconnexion.
+  5. CACHE COURS INCHANGÉ : les pages de cours restent gérées par le Service
+     Worker (demande propriétaire : « sauf les pages en cache avec les cours »).
+
+ÉVÉNEMENT : window « arvexa-progress-updated » après chaque fusion/écriture →
+les pages (index, matiere, chapitre, arv-progress) re-rendent leur UI.
+API : window.ArvexaProgress.{notifyChange, chapterTotal, subjectTotals, getStats}
+================================================================ */
+(function (root) {
+  'use strict';
+
+  // ─────────────────────────────────────────────────────────────
+  // CLÉS LOCALES (lues aussi par index/matiere/chapitre/lecture)
+  // ─────────────────────────────────────────────────────────────
+  var K_READ = 'arvexa_read_parts';          // array de clés de sections lues
+  var K_NOTES = 'arvexa_notes';              // {clé: texte}
+  var K_NOTES_META = 'arvexa_notes_meta';    // {clé: timestamp dernière édition}
+  var K_ACT = 'arvexa_daily_activity';       // {jour: nb}
+  var K_SNAP = 'arvexa_daily_snap';          // {jour: total cumulé} (accueil)
+  var K_OWNER = 'arvexa_sync_owner';         // uid propriétaire de l'appareil
+  var K_ACTIVE = 'arvexa_sync_active_uid';   // uid actif courant
+  var STASH_PFX = 'arvexa_sync_u_';          // + uid + '_read' / '_notes' / '_meta' / '_act'
+  var K_LEGACY = 'arvexa_sync_legacy';       // ✅ v1.2 coffre de l'appareil
+  var K_ASKED = 'arvexa_sync_asked_';        // ✅ v1.2 + uid = déjà interrogé
+
+  var MAX_NOTE_LEN = 5000;   // aligné maxlength textarea lecture.html
+  var PUSH_DELAY_NOTES = 2000; // debounce notes
+
+  // ─────────────────────────────────────────────────────────────
+  // CŒUR PUR (testable sous Node via module.exports)
+  // ─────────────────────────────────────────────────────────────
+
+  function dayStr(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
+      '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  // « mathematiques_3_cours_2 » → {subject, chapter, tab, part}
+  function parseKey(key) {
+    var parts = String(key || '').split('_');
+    if (parts.length < 4) return null;
+    return {
+      subject: parts[0],
+      chapter: parts[1],
+      tab: parts.slice(2, parts.length - 1).join('_'),
+      part: parts[parts.length - 1]
+    };
+  }
+
+  // Union triée (la progression ne fait que croître)
+  function mergeReadParts(localArr, cloudArr) {
+    var seen = Object.create(null);
+    var out = [];
+    (Array.isArray(localArr) ? localArr : []).concat(Array.isArray(cloudArr) ? cloudArr : [])
+      .forEach(function (k) {
+        var s = String(k || '');
+        if (s && !seen[s]) { seen[s] = 1; out.push(s); }
+      });
+    out.sort();
+    return out;
+  }
+
+  /*
+    Fusion notes : gagnant = édition la plus récente (u/meta) ; égalité → texte le plus long.
+    Formats acceptés : cloud {clé: {t, u}} OU {clé: 'texte'} (hérité) ; local {clé: 'texte'} + meta.
+    Retour {notes: {clé: texte}, meta: {clé: ts}, changed: bool}
+  */
+  function mergeNotes(localNotes, localMeta, cloudNotes) {
+    localNotes = localNotes && typeof localNotes === 'object' ? localNotes : {};
+    localMeta = localMeta && typeof localMeta === 'object' ? localMeta : {};
+    cloudNotes = cloudNotes && typeof cloudNotes === 'object' ? cloudNotes : {};
+    var keys = Object.create(null);
+    Object.keys(localNotes).forEach(function (k) { keys[k] = 1; });
+    Object.keys(cloudNotes).forEach(function (k) { keys[k] = 1; });
+    var notes = {}, meta = {}, changed = false;
+    Object.keys(keys).sort().forEach(function (k) {
+      var lText = typeof localNotes[k] === 'string' ? localNotes[k] : '';
+      var lU = Number(localMeta[k]) || 0;
+      var c = cloudNotes[k];
+      var cText = '';
+      var cU = 0;
+      if (c && typeof c === 'object') { cText = typeof c.t === 'string' ? c.t : ''; cU = Number(c.u) || 0; }
+      else if (typeof c === 'string') { cText = c; cU = 0; }
+      var text, u;
+      if (!cText && !lText) return; // clé vide des deux côtés → ignorée
+      if (cU > lU) { text = cText; u = cU; }
+      else if (lU > cU) { text = lText; u = lU; }
+      else { text = (lText.length >= cText.length ? lText : cText); u = lU || cU; }
+      notes[k] = text; meta[k] = u;
+      if (text !== lText || !localMeta[k]) changed = true;
+    });
+    return { notes: notes, meta: meta, changed: changed };
+  }
+
+  // Fusion activité quotidienne : maximum par jour
+  function mergeActivity(localAct, cloudAct) {
+    localAct = localAct && typeof localAct === 'object' ? localAct : {};
+    cloudAct = cloudAct && typeof cloudAct === 'object' ? cloudAct : {};
+    var out = {}, changed = false;
+    Object.keys(localAct).forEach(function (d) { out[d] = Number(localAct[d]) || 0; });
+    Object.keys(cloudAct).forEach(function (d) {
+      var c = Number(cloudAct[d]) || 0;
+      if (c > (out[d] || 0)) { out[d] = c; changed = true; }
+      else if (!(d in out)) { out[d] = c; }
+    });
+    return { activity: out, changed: changed };
+  }
+
+  /*
+    CALCUL DE PROGRESSION (le « calcul de section et de la progression »
+    demandé par le propriétaire) — à partir des sections lues + du fichier
+    officiel de totaux (progress-totals.json).
+  */
+  function computeStats(readArr, totals) {
+    readArr = Array.isArray(readArr) ? readArr : [];
+    var per = Object.create(null); // subject → Set chapitres touchés + nb sections
+    var sectionsRead = 0;
+    var perChapterRead = Object.create(null); // subject → {chIdx: count}
+    readArr.forEach(function (k) {
+      var p = parseKey(k);
+      if (!p) return;
+      if (!per[p.subject]) per[p.subject] = Object.create(null);
+      var s = per[p.subject];
+      if (!s[p.chapter]) { s[p.chapter] = new Set(); }
+      var sig = p.tab + '_' + p.part;
+      if (!s[p.chapter].has(sig)) {
+        s[p.chapter].add(sig);
+        sectionsRead++;
+        if (!perChapterRead[p.subject]) perChapterRead[p.subject] = Object.create(null);
+        perChapterRead[p.subject][p.chapter] = (perChapterRead[p.subject][p.chapter] || 0) + 1;
+      }
+    });
+
+    var subjects = {};
+    var sectionsTotal = 0, chaptersTotal = 0, chaptersRead = 0;
+    var perSubject = {}, perChapter = {};
+    if (totals && totals.subjects) {
+      Object.keys(totals.subjects).forEach(function (sj) {
+        var st = totals.subjects[sj];
+        var read = 0;
+        var chRead = 0;
+        var chMap = {};
+        (st.chapters || []).forEach(function (ch) {
+          var r = (perChapterRead[sj] && perChapterRead[sj][String(ch.i)]) || 0;
+          chMap[String(ch.i)] = { read: Math.min(r, ch.total), total: ch.total };
+          read += Math.min(r, ch.total);
+          if (r > 0) chRead++;
+        });
+        var tot = st.sectionsTotal || 0;
+        perSubject[sj] = {
+          sectionsRead: read,
+          sectionsTotal: tot,
+          chaptersRead: chRead,
+          chaptersTotal: st.chaptersCount || 0,
+          percent: tot > 0 ? Math.round((read / tot) * 100) : 0
+        };
+        perChapter[sj] = chMap;
+        sectionsTotal += tot;
+        chaptersTotal += (st.chaptersCount || 0);
+        chaptersRead += chRead;
+        subjects[sj] = true;
+      });
+    } else {
+      // Totals indisponibles (hors-ligne avant 1ʳᵉ charge) : compter ce qu'on peut
+      Object.keys(perChapterRead).forEach(function (sj) {
+        var chMap = {}, chRead = 0, read = 0;
+        Object.keys(perChapterRead[sj]).forEach(function (c) { chMap[c] = { read: perChapterRead[sj][c], total: 0 }; read += perChapterRead[sj][c]; chRead++; });
+        perChapter[sj] = chMap;
+        perSubject[sj] = { sectionsRead: read, sectionsTotal: 0, chaptersRead: chRead, chaptersTotal: 0, percent: 0 };
+        sectionsRead = Math.max(sectionsRead, read);
+      });
+    }
+
+    return {
+      sectionsRead: sectionsRead,
+      sectionsTotal: sectionsTotal,
+      percent: sectionsTotal > 0 ? Math.round((sectionsRead / sectionsTotal) * 100) : 0,
+      chaptersRead: chaptersRead,
+      chaptersTotal: chaptersTotal,
+      perSubject: perSubject,
+      perChapter: perChapter,
+      updatedAtMs: null
+    };
+  }
+
+  // Ajuste le snapshot quotidien de l'accueil quand des sections lues AVANT
+  // aujourd'hui arrivent d'un autre appareil (sinon « aujourd'hui » gonfle à tort)
+  function adjustSnapForMerge(snapObj, addedCount, today) {
+    if (!addedCount) return null;
+    snapObj = snapObj && typeof snapObj === 'object' ? snapObj : {};
+    var days = Object.keys(snapObj).filter(function (d) { return d < today; }).sort();
+    if (!days.length) return null;
+    var last = days[days.length - 1];
+    snapObj[last] = (Number(snapObj[last]) || 0) + addedCount;
+    return snapObj;
+  }
+
+  var CORE = {
+    dayStr: dayStr, parseKey: parseKey, mergeReadParts: mergeReadParts,
+    mergeNotes: mergeNotes, mergeActivity: mergeActivity,
+    computeStats: computeStats, adjustSnapForMerge: adjustSnapForMerge,
+    KEYS: { READ: K_READ, NOTES: K_NOTES, NOTES_META: K_NOTES_META, ACT: K_ACT, SNAP: K_SNAP, OWNER: K_OWNER, ACTIVE: K_ACTIVE, STASH_PFX: STASH_PFX }
+  };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = CORE; return; }
+
+  // ─────────────────────────────────────────────────────────────
+  // CÂBLAGE NAVIGATEUR
+  // ─────────────────────────────────────────────────────────────
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyDHscOXw3rLuhV6z1Cny-bdYCumqpnG7QE",
+    authDomain: "arvexa-fbf10.firebaseapp.com",
+    projectId: "arvexa-fbf10",
+    storageBucket: "arvexa-fbf10.firebasestorage.app",
+    messagingSenderId: "920108330053",
+    appId: "1:920108330053:web:f532d71cbc2c824bc7472c"
+  };
+  var SDK = 'https://www.gstatic.com/firebasejs/12.12.1/';
+
+  var LS = {
+    get: function (k, d) {
+      try { var v = root.localStorage.getItem(k); return v == null ? d : JSON.parse(v); }
+      catch (e) { return d; }
+    },
+    set: function (k, v) { try { root.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  var state = {
+    uid: null, app: null, fs: null, authMod: null, fsMod: null,
+    totals: null, totalsPromise: null, hasCloudDoc: false, authAttached: false,
+    knownRead: Object.create(null),     // sections déjà connues du cloud/local (anti double arrayUnion)
+    pushTimer: null, pushInFlight: false, pushQueued: false, pushFailed: false,
+    lastStats: null, booted: false, lastLoginPushMs: 0,
+    pendingAdoption: false, legacyPending: null  // ✅ v1.2 coffre de l'appareil
+  };
+
+  function stashKey(uid, suffix) { return STASH_PFX + uid + suffix; }
+
+  function saveStash(uid) {
+    if (!uid) return;
+    LS.set(stashKey(uid, '_read'), LS.get(K_READ, []));
+    LS.set(stashKey(uid, '_notes'), LS.get(K_NOTES, {}));
+    LS.set(stashKey(uid, '_meta'), LS.get(K_NOTES_META, {}));
+    LS.set(stashKey(uid, '_act'), LS.get(K_ACT, {}));
+  }
+
+  // Restaure le stash du compte ; false si aucun stash (1ʳᵉ fois sur l'appareil)
+  function restoreStash(uid) {
+    var s = LS.get(stashKey(uid, '_read'), null);
+    if (s === null) return false;
+    LS.set(K_READ, Array.isArray(s) ? s : []);
+    LS.set(K_NOTES, LS.get(stashKey(uid, '_notes'), {}));
+    LS.set(K_NOTES_META, LS.get(stashKey(uid, '_meta'), {}));
+    LS.set(K_ACT, LS.get(stashKey(uid, '_act'), {}));
+    return true;
+  }
+
+  // v1.1 — reset COMPLET des clés de progression « live » : plus la snapshot
+  // de l'accueil (session + persist) qui survivait au changement de compte.
+  function resetLive() {
+    LS.set(K_READ, []);
+    LS.set(K_NOTES, {});
+    LS.set(K_NOTES_META, {});
+    LS.set(K_ACT, {});
+    LS.set(K_SNAP, {});
+    try { root.localStorage.removeItem('arvexa_index_snapshot_persist'); } catch (e) {}
+    try { root.sessionStorage.removeItem('arvexa_index_snapshot'); } catch (e) {}
+  }
+
+  // ── ✅ v1.2 — COFFRE DE L'APPAREIL + CONFIRMATION UNIQUE ──────────
+  // La sync v8.0 n'a jamais tourné : les progressions des élèves actuels
+  // ne vivent qu'en local. Quand un compte entrant trouve des données
+  // locales qui ne sont PAS les siennes (pas de stash, pas de session
+  // connue), elles sont mises au coffre PUIS proposées — jamais mélangées
+  // sans accord. Le coffre reste disponible pour un autre compte.
+
+  // Snapshot des clés live ; null si tout est vide (rien à protéger)
+  function snapshotLive() {
+    var read = LS.get(K_READ, []);
+    var notes = LS.get(K_NOTES, {});
+    var act = LS.get(K_ACT, {});
+    var hasRead = Array.isArray(read) && read.length > 0;
+    var hasNotes = notes && typeof notes === 'object' && Object.keys(notes).length > 0;
+    var hasAct = act && typeof act === 'object' && Object.keys(act).length > 0;
+    if (!hasRead && !hasNotes && !hasAct) return null;
+    return {
+      read: hasRead ? read : [],
+      notes: hasNotes ? notes : {},
+      meta: LS.get(K_NOTES_META, {}),
+      act: hasAct ? act : {},
+      snap: LS.get(K_SNAP, {})
+    };
+  }
+
+  // Archive un snapshot dans le coffre (conserve les refus existants)
+  function archiveToSlot(snapObj, freshRejections) {
+    if (!snapObj) return;
+    var prev = LS.get(K_LEGACY, null);
+    LS.set(K_LEGACY, {
+      read: snapObj.read || [], notes: snapObj.notes || {},
+      meta: snapObj.meta || {}, act: snapObj.act || {}, snap: snapObj.snap || {},
+      at: Date.now(),
+      rejectedBy: freshRejections ? [] : ((prev && prev.rejectedBy) || [])
+    });
+  }
+
+  function restoreSnapshot(s) {
+    if (!s) return;
+    LS.set(K_READ, Array.isArray(s.read) ? s.read : []);
+    LS.set(K_NOTES, s.notes || {});
+    LS.set(K_NOTES_META, s.meta || {});
+    LS.set(K_ACT, s.act || {});
+    LS.set(K_SNAP, s.snap || {});
+  }
+
+  /* Demande unique : « ces données sont-elles les tiennes ? »
+     Résout true (garder) / false (à zéro). Repli sûr hors modale : false
+     (isolation d'abord — le coffre reste disponible pour un autre compte). */
+  function askLegacy(uid) {
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish(keep) {
+        if (done) return;
+        done = true;
+        LS.set(K_ASKED + uid, true); // une seule question par compte
+        resolve(keep);
+      }
+      try {
+        if (typeof window === 'undefined' || typeof window.arvexaConfirm !== 'function') { finish(false); return; }
+        window.arvexaConfirm({
+          title: 'Progression trouvée',
+          message: "Des données de progression existent déjà sur cet appareil. Sont-elles <strong>les tiennes</strong> ? « Garder » les transfère dans ce compte. « Non » démarre ce compte à zéro — elles restent récupérables par un autre compte de cet appareil.",
+          icon: '☁️',
+          confirmText: 'Oui, garder',
+          cancelText: 'Non, à zéro',
+          variant: 'primary',
+          onConfirm: function () { finish(true); },
+          onCancel: function () { finish(false); }
+        });
+      } catch (e) { finish(false); }
+    });
+  }
+
+  /* Arbitrage v1.2 (dans syncDown, compte entrant sans données cloud) :
+     candidate = legacyPending (live inattendu) OU coffre de l'appareil.
+     → confirmation unique ; Oui = adoption + upload ; Non = coffre gardé,
+       compte à zéro. Renvoie true si l'arbitrage a TOUT pris en charge
+       (le merge normal est court-circuité). */
+  function arbitrateLegacy(myUid, snapExists, cloudEmpty) {
+    var candidate = state.legacyPending || null;
+    state.legacyPending = null;
+    var slot = LS.get(K_LEGACY, null);
+    var slotUsable = !!(slot && Array.isArray(slot.read) && slot.read.length &&
+                        (slot.rejectedBy || []).indexOf(myUid) === -1);
+    if (candidate) archiveToSlot(candidate, false);   // le live inattendu rejoint le coffre
+    var usable = !!candidate || slotUsable;
+
+    // Compte déjà peuplé côté cloud → le cloud fait foi, jamais de question
+    if (snapExists && !cloudEmpty) return Promise.resolve(false);
+    if (!usable) return Promise.resolve(false);
+    if (LS.get(K_ASKED + myUid, false)) return Promise.resolve(false); // déjà interrogé
+
+    return askLegacy(myUid).then(function (keep) {
+      if (state.uid !== myUid) return true; // compte changé pendant la question
+      if (keep) {
+        restoreSnapshot(candidate || slot);
+        LS.set(K_LEGACY, { read: [], notes: {}, meta: {}, act: {}, snap: {}, at: Date.now(), rejectedBy: [] }); // coffre vidé (revendiqué)
+        push({ full: true }).then(function () {
+          emit({ phase: 'synced', merged: true, adopted: true, stats: state.lastStats });
+        });
+      } else {
+        var s2 = LS.get(K_LEGACY, null);
+        var rej = s2 && s2.rejectedBy ? s2.rejectedBy : [];
+        if (rej.indexOf(myUid) === -1) rej.push(myUid);
+        if (rej.length >= 3) { // 3 refus = données ambiguës → on nettoie
+          LS.set(K_LEGACY, { read: [], notes: {}, meta: {}, act: {}, snap: {}, at: Date.now(), rejectedBy: [] });
+        } else {
+          LS.set(K_LEGACY, { read: (s2 && s2.read) || [], notes: (s2 && s2.notes) || {}, meta: (s2 && s2.meta) || {}, act: (s2 && s2.act) || {}, snap: (s2 && s2.snap) || {}, at: (s2 && s2.at) || Date.now(), rejectedBy: rej });
+        }
+        push({ full: true }).then(function () {
+          emit({ phase: 'synced', merged: false, adopted: false });
+        });
+      }
+      return true;
+    });
+  }
+
+  function emit(detail) {
+    try { root.dispatchEvent(new CustomEvent('arvexa-progress-updated', { detail: detail || {} })); }
+    catch (e) { /* vieux navigateurs */ }
+  }
+
+  // ── Totaux (fichier généré, précaché par le SW → dispo hors-ligne) ──
+  function loadTotals() {
+    if (state.totals) return Promise.resolve(state.totals);
+    if (!state.totalsPromise) {
+      state.totalsPromise = fetch('./progress-totals.json', { cache: 'default' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { state.totals = j; return j; })
+        .catch(function () { return null; });
+    }
+    return state.totalsPromise;
+  }
+
+  // ── Firebase (paresseux — APRÈS le load pour ne pas devancer les modules
+  //    des pages qui appellent initializeFirestore avec un cache persistant) ──
+  var fbPromise = null;
+  function fb() {
+    if (fbPromise) return fbPromise;
+    fbPromise = Promise.all([
+      import(SDK + 'firebase-app.js'),
+      import(SDK + 'firebase-auth.js'),
+      import(SDK + 'firebase-firestore.js')
+    ]).then(function (mods) {
+      var appMod = mods[0], authMod = mods[1], fsMod = mods[2];
+      var app = null;
+      try { app = appMod.getApps().find(function (a) { return a.name === '[DEFAULT]'; }) || null; } catch (e) {}
+      if (!app) app = appMod.initializeApp(FIREBASE_CONFIG);
+      state.app = app; state.authMod = authMod; state.fsMod = fsMod;
+      // ✅ v1.1 — BUG BLOQUANT CORRIGÉ : « authMod » manquait dans l'objet
+      // renvoyé → attachAuth() plantait sur r.authMod.onAuthStateChanged
+      // (TypeError silencieux) → AUCUN handleLogin n'a jamais tourné en
+      // production : ni synchronisation, ni purge de données entre comptes.
+      // C'est la cause racine de la fuite de progression signalée.
+      return { app: app, auth: authMod.getAuth(app), fsMod: fsMod, authMod: authMod };
+    }).catch(function (e) {
+      fbPromise = null; // permettra de re-tenter (réseau)
+      throw e;
+    });
+    return fbPromise;
+  }
+
+  function cloudRef() {
+    if (!state.uid || !state.fsMod || !state.app) return null;
+    try {
+      var db = state.fsMod.getFirestore(state.app);
+      return state.fsMod.doc(db, 'users', state.uid, 'progression', 'course');
+    } catch (e) { return null; }
+  }
+
+  // ── ÉCRITURE (concurrente-sûre : merge + arrayUnion + champs par clé) ──
+  // v1.1 : garde anti-course — si le compte actif change pendant le
+  // aller-retour réseau, l'écriture est ANNULÉE (aucun croisement).
+  function buildCloudNotes() {
+    var notes = LS.get(K_NOTES, {});
+    var meta = LS.get(K_NOTES_META, {});
+    var out = {};
+    Object.keys(notes).forEach(function (k) {
+      var t = typeof notes[k] === 'string' ? notes[k] : '';
+      if (!t) return;
+      if (t.length > MAX_NOTE_LEN) t = t.slice(0, MAX_NOTE_LEN);
+      out[k] = { t: t, u: Number(meta[k]) || Date.now() };
+    });
+    return out;
+  }
+
+  function push(opts) {
+    opts = opts || {};
+    if (!state.uid) return Promise.resolve(false);
+    if (state.pushInFlight) { state.pushQueued = true; return Promise.resolve(false); }
+    state.pushInFlight = true;
+    var myUid = state.uid;             // ✅ v1.1 anti-course
+    var ref = cloudRef();
+    if (!ref) { state.pushInFlight = false; return Promise.resolve(false); }
+
+    return loadTotals().then(function (totals) {
+      if (state.uid !== myUid) return false; // compte changé → on n'écrit RIEN
+      var read = LS.get(K_READ, []);
+      // nouvelles clés uniquement (arrayUnion) — sauf adoption initiale (full)
+      var newKeys = opts.full ? read.slice() : read.filter(function (k) { return !state.knownRead[k]; });
+      state.knownRead = Object.create(null);
+      read.forEach(function (k) { state.knownRead[k] = 1; });
+
+      var data = {
+        notes: buildCloudNotes(),
+        dailyActivity: LS.get(K_ACT, {}),
+        stats: computeStats(read, totals),
+        syncedAtMs: Date.now(),
+        updatedAt: state.fsMod.serverTimestamp()
+      };
+      // readParts : arrayUnion des SEULES nouvelles clés (concurrent-sûre) ;
+      // en adoption initiale (full) → tableau complet, même vide (le doc
+      // créé respecte la règle « readParts is list »).
+      if (opts.full || !state.hasCloudDoc) {
+        data.readParts = read;
+      } else if (newKeys.length) {
+        data.readParts = state.fsMod.arrayUnion.apply(null, newKeys);
+      }
+
+      var p = state.fsMod.setDoc(ref, data, { merge: true });
+      return p.then(function () {
+        state.pushFailed = false;
+        saveStash(state.uid);
+        state.lastStats = data.stats;
+        emit({ phase: 'pushed', stats: data.stats });
+        return true;
+      });
+    }).catch(function (e) {
+      state.pushFailed = true; // re-tenté sur 'online' / prochaine action
+      try { console.warn('[ArvexaSync] push différé:', e && (e.code || e.message)); } catch (e2) {}
+      return false;
+    }).then(function (ok) {
+      state.pushInFlight = false;
+      if (state.pushQueued && state.uid === myUid) { state.pushQueued = false; push(); }
+      else if (state.pushQueued) { state.pushQueued = false; }
+      return ok;
+    });
+  }
+
+  // ── LECTURE + FUSION (à la connexion) ──
+  // v1.1 : garde anti-course — un syncDown lancé pour le compte A et qui se
+  // résout APRÈS un passage au compte B n'écrit plus les données de A en
+  // local ni dans le doc de B (l'ancien garde « !state.uid » laissait passer).
+  function syncDown() {
+    var myUid = state.uid;             // ✅ v1.1 anti-course
+    var ref = cloudRef();
+    if (!ref) return Promise.resolve(false);
+    return state.fsMod.getDoc(ref).then(function (snap) {
+      if (!state.uid || state.uid !== myUid) return false; // compte changé/déco
+
+      // ✅ v1.2 — arbitrage du coffre de l'appareil AVANT toute fusion :
+      // un compte entrant sans données cloud réelles se voit PROPOSER les
+      // données locales inattendues (jamais mélangées sans son accord).
+      var cloudData = snap.exists() ? (snap.data() || {}) : null;
+      var cloudEmpty = !cloudData || !(cloudData.readParts || []).length;
+      if (state.pendingAdoption || LS.get(K_LEGACY, null)) {
+        return arbitrateLegacy(myUid, !!snap.exists(), cloudEmpty)
+          .then(function (handled) {
+            if (handled) return true;
+            if (state.uid !== myUid) return false;
+            return finishSyncDown(myUid, snap);
+          });
+      }
+      return finishSyncDown(myUid, snap);
+    }).catch(function (e) {
+      try { console.warn('[ArvexaSync] syncDown différé:', e && (e.code || e.message)); } catch (e2) {}
+      emit({ phase: 'offline' });
+      return false;
+    });
+  }
+
+  // Fusion normale (exécutée après l'arbitrage éventuel) — même garde uid.
+  function finishSyncDown(myUid, snap) {
+    if (!state.uid || state.uid !== myUid) return Promise.resolve(false);
+    var today = CORE.dayStr(new Date());
+    var mergedSomething = false;
+
+    if (snap.exists()) {
+      state.hasCloudDoc = true;
+      var cloud = snap.data() || {};
+
+      // 1. sections lues (union)
+      var localRead = LS.get(K_READ, []);
+      var mergedRead = CORE.mergeReadParts(localRead, cloud.readParts);
+      if (mergedRead.length !== localRead.length) {
+        var added = mergedRead.length - localRead.length;
+        var snapAdj = CORE.adjustSnapForMerge(LS.get(K_SNAP, {}), added, today);
+        if (snapAdj) LS.set(K_SNAP, snapAdj);
+        LS.set(K_READ, mergedRead);
+        mergedSomething = true;
+      }
+      mergedRead.forEach(function (k) { state.knownRead[k] = 1; });
+
+      // 2. notes (par clé, édition la plus récente gagne)
+      var mn = CORE.mergeNotes(LS.get(K_NOTES, {}), LS.get(K_NOTES_META, {}), cloud.notes);
+      if (mn.changed) {
+        LS.set(K_NOTES, mn.notes);
+        LS.set(K_NOTES_META, mn.meta);
+        mergedSomething = true;
+      }
+
+      // 3. activité quotidienne (max par jour)
+      var ma = CORE.mergeActivity(LS.get(K_ACT, {}), cloud.dailyActivity);
+      if (ma.changed) { LS.set(K_ACT, ma.activity); mergedSomething = true; }
+    }
+
+    return push({ full: !snap.exists() || mergedSomething }).then(function () {
+      emit({ phase: 'synced', merged: mergedSomething, stats: state.lastStats });
+      return mergedSomething;
+    });
+  }
+
+  // ── CYCLE DE VIE COMPTE ──
+  // ✅ v1.1 — ISOLATION STRICTE (signalement propriétaire : un compte tout
+  // neuf affichait la progression de l'autre compte). Règles :
+  //   • le compte entrant a UN STASH (il est déjà venu sur cet appareil) →
+  //     on restaure SON stash : c'est LE sien, jamais celui d'un autre ;
+  //   • pas de stash et même compte (refresh) → le live est déjà le sien ;
+  //   • pas de stash et compte DIFFÉRENT/inconnu → données locales VIDÉES
+  //     (l'ancienne « adoption » v8.0 — qui transférait le local au nouveau
+  //     compte — est supprimée : c'est elle qui faisait fuiter), puis
+  //     syncDown() rapatrie UNIQUEMENT le doc cloud de CE compte.
+  function handleLogin(user) {
+    var uid = user.uid;
+    var prevActive = LS.get(K_ACTIVE, null);
+    var prevOwner = LS.get(K_OWNER, null);
+    state.pendingAdoption = false;   // ✅ v1.2
+    state.legacyPending = null;
+
+    if (prevActive && prevActive !== uid) {
+      saveStash(prevActive); // l'ancien compte actif repart dans son stash
+    } else if (prevOwner && prevOwner !== uid && prevActive === uid) {
+      saveStash(uid); // filet : live = owner sortant sans marque active
+    }
+
+    var sameAccount = (prevOwner === uid) || (prevActive === uid);
+    var hadStash = restoreStash(uid); // SON stash s'il existe (multi-comptes)
+    if (!hadStash && !sameAccount) {
+      // ✅ v1.2 — compte inconnu sans stash : JAMAIS de données héritées
+      // silencieusement. Le live inattendu part au COFFRE de l'appareil et
+      // sera PROPOSÉ au compte entrant (confirmation unique) après lecture
+      // de son document cloud (syncDown → arbitrateLegacy).
+      state.legacyPending = snapshotLive();
+      resetLive();
+      state.pendingAdoption = true;
+    }
+
+    LS.set(K_OWNER, uid);
+    LS.set(K_ACTIVE, uid);
+    state.uid = uid;
+    state.knownRead = Object.create(null);
+    LS.get(K_READ, []).forEach(function (k) { state.knownRead[k] = 1; });
+
+    emit({ phase: 'login', fresh: !sameAccount }); // les pages re-rendent avec les données du bon compte
+    syncDown();
+  }
+
+  function handleLogout() {
+    var prev = LS.get(K_ACTIVE, null);
+    if (prev) saveStash(prev);
+    LS.set(K_ACTIVE, null);
+    state.uid = null;
+    state.knownRead = Object.create(null);
+    state.pendingAdoption = false; // ✅ v1.2
+    state.legacyPending = null;
+  }
+
+  // ── API PUBLIQUE (lecture.html et les pages) ──
+  function notifyChange(kind, key) {
+    if (!state.uid) return; // non connecté : local seulement (comportement historique)
+    saveStash(state.uid);
+    if (kind === 'note') {
+      if (state.pushTimer) clearTimeout(state.pushTimer);
+      state.pushTimer = setTimeout(function () { state.pushTimer = null; push(); }, PUSH_DELAY_NOTES);
+    } else {
+      push(); // une section lue = write immédiat (léger : 1 clé en arrayUnion)
+    }
+  }
+
+  function chapterTotal(subject, chapterIdx) {
+    var t = state.totals;
+    if (!t || !t.subjects || !t.subjects[subject]) return 0;
+    var ch = (t.subjects[subject].chapters || [])[Number(chapterIdx)];
+    return ch ? ch.total : 0;
+  }
+
+  function subjectTotals(subject) {
+    var t = state.totals;
+    if (!t || !t.subjects || !t.subjects[subject]) return null;
+    return t.subjects[subject];
+  }
+
+  function getStats() { return state.lastStats; }
+
+  // ── DÉMARRAGE (après 'load' : les modules des pages ont déjà fait
+  //    initializeFirestore → getFirestore() renverra la même instance) ──
+  function attachAuth() {
+    return fb().then(function (r) {
+      if (state.authAttached) return;
+      state.authAttached = true;
+      r.authMod.onAuthStateChanged(r.auth, function (user) {
+        if (user) handleLogin(user);
+        else handleLogout();
+      });
+    });
+  }
+
+  function boot() {
+    if (state.booted) return;
+    state.booted = true;
+    loadTotals();
+    attachAuth().catch(function (e) { /* hors-ligne au démarrage : local tel quel,
+      attachAuth() est re-tenté à l'événement 'online' */
+      try { console.warn('[ArvexaSync] attach auth différé:', e && (e.code || e.message || e)); } catch (e2) {}
+    });
+
+    root.addEventListener('online', function () {
+      if (!state.authAttached) { attachAuth().catch(function () {}); return; }
+      if (state.uid && state.pushFailed) push();
+      else if (state.uid) syncDown();
+    });
+    root.addEventListener('offline', function () { state.pushFailed = true; });
+    root.addEventListener('visibilitychange', function () {
+      if (root.document.visibilityState === 'visible' && state.uid && state.pushFailed) push();
+    });
+  }
+
+  root.ArvexaProgress = {
+    notifyChange: notifyChange,
+    chapterTotal: chapterTotal,
+    subjectTotals: subjectTotals,
+    getStats: getStats,
+    loadTotals: loadTotals,
+    version: '1.2'
+  };
+
+  if (root.document.readyState === 'complete') {
+    setTimeout(boot, 0);
+  } else {
+    root.addEventListener('load', function () { setTimeout(boot, 0); });
+  }
+})(typeof self !== 'undefined' ? self : this);
+
+</script><!-- ✅ v8.0 sync Firebase des progressions (par compte) -->
   <meta name="description" content="ARVEXA School - Tableau de bord">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.png">
@@ -28,7 +786,60 @@
   <script src="register-sw.js" defer></script>
   <!-- ✅ v8.91 — arvexa-precache.js RETIRÉ : plus de Service Worker, les élèves voient toujours les vraies données -->
 
-  <script src="register-fcm-sw.js" defer></script>
+  <script>
+/* ✅ v10.5 — register-fcm-sw.js injecté directement dans la page (fichier supprimé, demande du propriétaire) */
+// ================================================================
+// REGISTER FCM SERVICE WORKER — ARVEXA School
+// Version : v2.1
+// Corrections appliquées :
+//  - C1 : garde anti-double enregistrement
+//  - C2 : résoudre avec null au lieu de rejeter (évite UnhandledPromiseRejection)
+//  - C3 : vérifier document.readyState (ne pas dépendre uniquement de 'load')
+//  - C4 : console.warn au lieu de console.log pour l'absence de support
+// ================================================================
+
+(function() {
+  'use strict';
+
+  // ✅ C1 — Garde anti-double enregistrement
+  if (window.arvexaFcmRegistration) return;
+
+  if (!('serviceWorker' in navigator)) {
+    // ✅ C4 — warn (plus visible que log)
+    console.warn('[FCM-SW] Service Worker non supporté');
+    // ✅ C2 — résoudre avec null plutôt que de rester en attente
+    window.arvexaFcmRegistration = Promise.resolve(null);
+    return;
+  }
+
+  // ✅ C2 — Résoudre avec null en cas d'échec (pas de rejet)
+  // Cela évite les UnhandledPromiseRejection si aucun consommateur ne catch.
+  window.arvexaFcmRegistration = new Promise((resolve) => {
+    const registerSW = () => {
+      navigator.serviceWorker.register('firebase-messaging-sw.js', {
+        scope: './firebase-cloud-messaging-push-scope'
+      })
+        .then((registration) => {
+          console.log('[FCM-SW] ✅ Service Worker FCM enregistré. Scope:', registration.scope);
+          resolve(registration);
+        })
+        .catch((error) => {
+          console.warn('[FCM-SW] ⚠️ Échec d\'enregistrement (non bloquant) :', error && error.message ? error.message : error);
+          // ✅ C2 — resolve(null), pas reject
+          resolve(null);
+        });
+    };
+
+    // ✅ C3 — Vérifier document.readyState pour ne pas dépendre de 'load'
+    if (document.readyState === 'complete') {
+      registerSW();
+    } else {
+      window.addEventListener('load', registerSW, { once: true });
+    }
+  });
+})();
+
+</script>
   <script src="exam-date.js"></script>
   <script src="arvexa-classes.js"></script><!-- ✅ v8.35 — registre des classes pour le héros (examen national / objectif) -->
 
@@ -4372,7 +5183,7 @@
   // ================================================================
   // PRÉCHAUFFAGE DU CACHE — pendant que l'utilisateur consulte
   // l'accueil, Firestore télécharge en arrière-plan les données des
-  // autres pages (matières, chapitres, notifications) : leurs
+  // autres pages (notifications) : leurs
   // visites seront instantanées grâce au cache-first.
   // ================================================================
   async function prewarmPagesCache() {
@@ -4389,11 +5200,8 @@
         console.log('[Cache] Préchauffage déjà fait aujourd\'hui — 0 lecture Firestore');
         return;
       }
-      // 4 matières : doc + sous-collection chapters (données matiere.html)
-      for (const key of ['mathematiques', 'physique', 'chimie', 'svt']) {
-        await getDoc(doc(db, 'subjects', key)).catch(() => {});
-        await getDocs(collection(db, 'subjects', key, 'chapters')).catch(() => {});
-      }
+      // ✅ v10.5 — module cours supprimé (matiere/chapitre/lecture) :
+      // plus aucune lecture Firestore subjects/chapters au préchauffage.
       // Notifications (notifications.html)
       await getDocs(collection(db, 'users', u.uid, 'notifications')).catch(() => {});
       writeDayGate('prewarm', { uid: u.uid });
@@ -4515,8 +5323,762 @@
   </script>
 <script src="arvexa-streak.js" defer></script>
 <script src="arvexa-credits.js" defer></script><!-- ✅ v9.6 — pastille requêtes temps réel sur l'accueil -->
-<script src="parcours.js" defer></script>
-<script src="arvexa-vivant.js"></script>
+<script>
+/* ✅ v10.5 — parcours.js injecté directement dans la page (fichier supprimé, demande du propriétaire) */
+/* ================================================================
+   parcours.js v2.0 — ARVEXA School — MODÈLE A « Ton parcours vers la réussite »
+   - Données : parcours.json (généré au build, plan indicatif)
+   - Progression : localStorage « arv-parcours-v1 » (étapes validées)
+     + auto-détection des chapitres lus via « arvexa_read_parts »
+   - ✅ v8.51a — S'affiche UNIQUEMENT sur index.html (#parcoursCard) :
+     la carte est EN DUR dans le HTML et cette librairie ne fait que
+     METTRE À JOUR ses valeurs (aucune reconstruction du DOM). L'ancienne
+     page parcours.html est supprimée (fusionnée dans progression.html) ;
+     renderPage() ne tourne que si un #pcApp existe (aucun aujourd'hui).
+   ================================================================ */
+(function () {
+  'use strict';
+
+  var STORE = 'arv-parcours-v1';
+  var READ_KEY = 'arvexa_read_parts';
+
+  /* ---------- CSS injecté (carte d'accueil) ---------- */
+  var CSS = [
+    '.parcours-card{--pc-b:var(--accent-bright,#E0B84A);position:relative;overflow:hidden}',
+    '.pc-wrap{font-family:Inter,sans-serif}',
+    '.pc-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}',
+    '.pc-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--pc-b);background:rgba(var(--rgb-soft,224,184,74),.10);border:1px solid rgba(var(--rgb-soft,224,184,74),.25);padding:6px 12px;border-radius:999px}',
+    '.pc-week{margin-left:auto;font-size:12px;color:var(--text-dim,#8A8A7A)}',
+    '.pc-subject{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#0A0A0A;padding:6px 14px;border-radius:999px}',
+    '.pc-title{font-family:\'Playfair Display\',serif;font-size:26px;font-weight:700;color:var(--text-light,#F5F0E8);line-height:1.25;margin:12px 0 6px;overflow-wrap:anywhere}',
+    '.pc-meta{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text-dim,#8A8A7A);margin-bottom:16px}',
+    '.pc-meta i{color:var(--pc-b)}',
+    '.pc-bar{height:10px;border-radius:999px;background:var(--bg-surface,#141414);overflow:hidden;margin-bottom:8px}',
+    '.pc-bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent,#B8860B),var(--accent-bright,#E0B84A));transition:width .5s ease}',
+    '.pc-stats{display:flex;justify-content:space-between;font-size:13px;color:var(--text-dim,#8A8A7A);margin-bottom:18px;gap:8px;flex-wrap:wrap}',
+    '.pc-stats strong{color:var(--text-light,#F5F0E8)}',
+    '.pc-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}',
+    '.pc-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px;text-decoration:none;border:none;cursor:pointer}',
+    '.pc-btn-main{background:linear-gradient(135deg,var(--accent-bright,#E0B84A),var(--accent,#B8860B));color:var(--on-gold,#0A0A0A);box-shadow:0 6px 18px rgba(184,134,11,.25)}',
+    '.pc-btn-ghost{background:var(--bg-surface,#141414);color:var(--text-light,#F5F0E8);border:1px solid rgba(255,255,255,.12)}',
+    '.pc-links{margin-top:14px;font-size:13px}',
+    '.pc-links a{color:var(--text-dim,#8A8A7A);text-decoration:none}',
+    '.pc-links a:hover{color:var(--pc-b)}',
+    '.pc-done-note{display:inline-flex;align-items:center;gap:8px;color:#7AE04A;font-weight:600}',
+    '.pc-class{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--text-dim,#8A8A7A);margin:2px 0 12px}',
+    '.pc-class i{color:var(--pc-b)}',
+    '.pc-class strong{color:var(--text-light,#F5F0E8);font-weight:600}',
+    '.pc-hero .pc-class{margin:0 0 6px}',
+    /* ✅ v8.46a — CARTE INTELLIGENTE de l\'accueil : PLUS PETITE, MOINS
+       D\'ÉLÉMENTS, PLUS MAGNIFIQUE (demande propriétaire : « tu l\'as rendu un
+       peu comme basique donc rend le plus petit moins d\'éléments et plus
+       magnifique »). UNE ligne d\'en-tête (parcours + objectif), UNE phrase fine,
+       UNE ligne métrique (temps + trait de progression + %), UNE action.
+       Fini les 3 boîtes de statistiques — le luxe est dans la sobriété. */
+    '.ps-wrap{display:flex;flex-direction:column;gap:9px;cursor:pointer}',
+    '.ps-head{display:flex;align-items:center;justify-content:space-between;gap:8px}',
+    '.ps-title{display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--text-dim,#8A8A7A)}',
+    '.ps-title i{color:var(--accent-bright,#E0B84A);font-size:11px}',
+    '.ps-exam{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--accent-bright,#E0B84A);background:rgba(var(--rgb-soft,224,184,74),.10);border:1px solid rgba(var(--rgb-soft,224,184,74),.22);padding:3px 9px;border-radius:999px;white-space:nowrap}',
+    '.ps-phrase{font-size:13.5px;font-weight:600;line-height:1.5;color:var(--text-light,#F5F0E8);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}',
+    '.ps-phrase em{font-style:normal;color:var(--accent-bright,#E0B84A);font-weight:700}',
+    '.ps-meta{display:flex;align-items:center;gap:9px}',
+    '.ps-time{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--text-dim,#8A8A7A);white-space:nowrap}',
+    '.ps-time i{color:var(--accent-bright,#E0B84A);font-size:10.5px}',
+    '.ps-bar{flex:1;height:4px;border-radius:999px;background:var(--bg-surface,#141414);overflow:hidden}',
+    '.ps-bar-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent,#B8860B),var(--accent-bright,#E0B84A));transition:width .5s ease;box-shadow:0 0 8px rgba(224,184,74,.35)}',
+    '.ps-pct{font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent-bright,#E0B84A);min-width:30px;text-align:right}',
+    '.ps-cta{display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:700;color:var(--text-light,#F5F0E8);background:linear-gradient(135deg,rgba(var(--rgb-soft,224,184,74),.14),rgba(var(--rgb-soft,224,184,74),.07));border:1px solid rgba(var(--rgb-soft,224,184,74),.28);border-radius:999px;padding:9px 14px;transition:transform .2s ease,background .2s ease;overflow:hidden;white-space:nowrap}',
+    '.ps-cta > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.ps-cta i{margin-left:auto;color:var(--accent-bright,#E0B84A);flex-shrink:0}',
+    '.ps-wrap:active .ps-cta{transform:scale(.985);background:rgba(var(--rgb-soft,224,184,74),.18)}',
+    '@media (max-width:560px){.pc-title{font-size:21px}.pc-btn{width:100%;justify-content:center}}'
+  ].join('\n');
+
+  function injectCss() {
+    if (document.getElementById('pc-style')) return;
+    var s = document.createElement('style');
+    s.id = 'pc-style';
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  /* ---------- données ---------- */
+  var M = null;            // manifest
+  var validated = {};      // numéro d'étape -> true (validation manuelle)
+  var readParts = {};      // "subject_idx" -> {section lue -> true}
+
+  function loadLocal() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(STORE) || '{}');
+      validated = raw.validated || {};
+    } catch (e) { validated = {}; }
+    try {
+      var parts = JSON.parse(localStorage.getItem(READ_KEY) || '[]') || [];
+      readParts = {};
+      parts.forEach(function (k) {
+        var pp = String(k).split('_');
+        if (pp.length >= 3) {
+          var key = pp[0] + '_' + pp[1];
+          (readParts[key] = readParts[key] || {})[pp.slice(2).join('_')] = true;
+        }
+      });
+    } catch (e) { readParts = {}; }
+  }
+
+  function saveValidated() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({ validated: validated }));
+    } catch (e) { /* quota */ }
+  }
+
+  function readCount(step) {
+    var s = readParts[step.subject + '_' + step.chapterIdx];
+    return s ? Object.keys(s).length : 0;
+  }
+
+  function status(step) {
+    if (validated[step.n] || (step.totalSections && readCount(step) >= step.totalSections)) return 'done';
+    if (readCount(step) > 0) return 'started';
+    return 'todo';
+  }
+
+  function doneCount() {
+    return M.steps.filter(function (s) { return status(s) === 'done'; }).length;
+  }
+
+  /* ---------- helpers ---------- */
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function chapterLink(step) {
+    // ✅ v8.50a — pages matières/chapitres déconnectées : le plan renvoie
+    // vers la page Résumé (cahier IA), nouvelle porte d'entrée du contenu.
+    return 'arv-progress.html';
+  }
+
+  function daysToExam() {
+    try {
+      if (window.ARVEXA_getExamDate) {
+        return Math.max(0, Math.ceil((window.ARVEXA_getExamDate() - Date.now()) / 86400000));
+      }
+    } catch (e) { /* fallback */ }
+    if (M && M.examDate) {
+      var d = new Date(M.examDate + 'T09:00:00');
+      return Math.max(0, Math.ceil((d - Date.now()) / 86400000));
+    }
+    return null;
+  }
+
+  function fmtDate(iso) {
+    try {
+      return new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    } catch (e) { return iso; }
+  }
+
+  /* ✅ v8.34 — la VRAIE classe complète de l'élève (index.html publie
+     window.ARVEXA_USER_PROFILE + l'événement « arvexa:profile ») :
+     « Terminale C », « Troisième », « Bac Pro comptabilité »… */
+  function classLineHtml() {
+    var c = '';
+    try {
+      var up = window.ARVEXA_USER_PROFILE || {};
+      var CL = window.ARVEXA_CLASSES;
+      if (CL && (up.classId || up.customClass)) {
+        c = CL.full(up.classId, up.customClass, up.series) || '';
+      }
+    } catch (e) { c = ''; }
+    return c
+      ? '<div class="pc-class"><i class="fas fa-graduation-cap"></i> Ta classe : <strong>' + esc(c) + '</strong></div>'
+      : '';
+  }
+
+  function currentStep() {
+    for (var i = 0; i < M.steps.length; i++) {
+      if (status(M.steps[i]) !== 'done') return M.steps[i];
+    }
+    return null; // parcours terminé
+  }
+
+  /* ---------- carte « étape » (réutilisée index + page) ---------- */
+  function stepCardHtml(step) {
+    var st = status(step);
+    var pct = Math.round(doneCount() / M.steps.length * 100);
+    var subj = M.subjects[step.subject] || {};
+    var finish = M.finishDate ? fmtDate(M.finishDate) : '';
+    var d = daysToExam();
+    var head = st === 'done'
+      ? '<span class="pc-done-note"><i class="fas fa-circle-check"></i> Chapitre maîtrisé</span>'
+      : '<span class="pc-badge"><i class="fas fa-route"></i> Étape ' + step.n + ' / ' + M.steps.length + '</span>'
+        + '<span class="pc-week">Semaine ' + step.week + ' · ' + fmtDate(step.dateStart) + ' → ' + fmtDate(step.dateEnd) + '</span>';
+    var action = st === 'done'
+      ? '<button class="pc-btn pc-btn-ghost" data-pc-unvalidate="' + step.n + '"><i class="fas fa-rotate-left"></i> Reprendre cette étape</button>'
+      : '<a class="pc-btn pc-btn-main" href="' + chapterLink(step) + '"><i class="fas fa-play"></i> ' + (st === 'started' ? 'Reprendre ce chapitre' : 'Commencer ce chapitre') + '</a>'
+        + '<button class="pc-btn pc-btn-ghost" data-pc-validate="' + step.n + '"><i class="fas fa-circle-check"></i> Je valide cette étape</button>';
+    return ''
+      + '<div class="pc-top">' + head + '</div>'
+      + '<span class="pc-subject" style="background:' + subj.color + '"><i class="fas ' + subj.icon + '"></i> ' + esc(subj.label) + '</span>'
+      + '<div class="pc-title">' + esc(step.title) + '</div>'
+      + classLineHtml()
+      + '<div class="pc-meta">'
+      +   '<span><i class="fas fa-clock"></i> ~' + step.durationMin + ' min</span>'
+      +   '<span><i class="fas fa-list-check"></i> ' + step.totalSections + ' sections</span>'
+      +   (d != null && hasExamSafe() ? '<span><i class="fas fa-flag-checkered"></i> ' + esc(goalTargetSafe()) + ' dans ' + d + ' j</span>' : '')
+      + '</div>'
+      + '<div class="pc-bar"><div class="pc-bar-fill" style="width:' + pct + '%"></div></div>'
+      + '<div class="pc-stats"><span><strong>' + doneCount() + '</strong> / ' + M.steps.length + ' étapes</span>'
+      +   '<span><strong>' + pct + '%</strong> du parcours</span>'
+      +   (finish ? '<span>Fin prévue : <strong>' + finish + '</strong></span>' : '')
+      + '</div>'
+      + '<div class="pc-actions">' + action + '</div>'
+      + '<div class="pc-links"><a href="progression.html"><i class="fas fa-chart-line"></i> Voir ma progression</a>'
+      +   ' &nbsp;·&nbsp; <a href="arv-progress.html"><i class="fas fa-book"></i> Toutes les matières</a></div>';
+  }
+
+  function doneBannerHtml() {
+    return '<div class="pc-top"><span class="pc-badge"><i class="fas fa-trophy"></i> Parcours terminé</span></div>'
+      + '<div class="pc-title">Les 57 chapitres sont maîtrisés !</div>'
+      + classLineHtml()
+      + '<div class="pc-meta">'
+      +   (hasExamSafe() && daysToExam() != null
+      ?     '<span><i class="fas fa-stopwatch"></i> Il reste ' + daysToExam() + ' jours avant ' + esc(goalTargetSafe()) + ' : passe dans Test moi.</span>'
+      :     '<span><i class="fas fa-stopwatch"></i> Passe dans Test moi pour t\'entraîner sur toutes tes matières.</span>')
+      + '</div>'
+      + '<div class="pc-actions"><a class="pc-btn pc-btn-main" href="exam.html"><i class="fas fa-stopwatch"></i> Test moi</a>'
+      + '<a class="pc-btn pc-btn-ghost" href="progression.html"><i class="fas fa-chart-line"></i> Voir ma progression</a></div>';
+  }
+
+  /* ---------- rendu index ---------- */
+  // ✅ v8.43 — CARTE INTELLIGENTE « Ton parcours vers la réussite » : simple et
+  // luxueuse. La carte COMPARE le temps passé entre les chapitres/sections
+  // (getSmartCard — instantané depuis le cache, puis frais) et détecte la
+  // LACUNE ; au toucher, elle mène DIRECTEMENT au chapitre concerné
+  // (demande propriétaire : « il compare les temps entre les différentes
+  // chapitres et sections qu'on a passés, en fonction de ce temps il
+  // déterminera là où l'utilisateur a des lacunes, et quand l'utilisateur
+  // touche la carte il mène directement au chapitre concerné »).
+  var SMART_CACHE_KEY = 'arv_smart_cache_v1';
+  var DASH_CACHE_KEY = 'arvexa_dash_cache_v1'; // écrit par la page Résumé (bloc smart v8.43)
+
+  /* ✅ v8.63a — garde anti-croisement par compte : le cache de la carte
+     intelligente est estampillé uid ; un cache d'un AUTRE compte n'est
+     jamais adopté (les vraies données arrivent de Firebase). */
+  function __smartUid() {
+    try {
+      if (window.__ARVEXA_CURRENT_UID) return window.__ARVEXA_CURRENT_UID;
+      var s = JSON.parse(localStorage.getItem('arvexa_session') || 'null');
+      return (s && s.uid) || '';
+    } catch (e) { return ''; }
+  }
+
+  function readSmartCache() {
+    var uid = __smartUid();
+    try {
+      var d = JSON.parse(localStorage.getItem(SMART_CACHE_KEY) || 'null');
+      if (d && d.success && d.study && (!uid || !d._uid || d._uid === uid)) return d;
+    } catch (e) {}
+    try {
+      var dash = JSON.parse(localStorage.getItem(DASH_CACHE_KEY) || 'null');
+      if (dash && dash._uid && uid && dash._uid !== uid) dash = null;
+      if (dash && dash.smart && dash.subjects) {
+        return { success: true, study: dash.smart.study || dash.studyTime, summary: dash.summary, subjects: dash.subjects, lacune: dash.smart.lacune || null };
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function fetchSmart() {
+    if (typeof window.__arvexaGetIdToken !== 'function') return Promise.resolve(null);
+    return Promise.resolve()
+      .then(function () { return window.__arvexaGetIdToken(); })
+      .then(function (token) {
+        if (!token) return null;
+        return fetch('/api/progress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ action: 'getSmartCard' })
+        });
+      })
+      .then(function (r) { return r ? r.json() : null; })
+      .then(function (data) {
+        if (data && data.success && data.study) {
+          try {
+            localStorage.setItem(SMART_CACHE_KEY, JSON.stringify({
+              at: Date.now(), success: true, _uid: __smartUid(),
+              study: data.study, summary: data.summary,
+              subjects: data.subjects, lacune: data.lacune,
+              streak: data.streak || null
+            }));
+          } catch (e) {}
+          renderIndexCard();
+          return data;
+        }
+        return null;
+      })
+      .catch(function () { return null; });
+  }
+
+  function fmtMinLocal(m) {
+    m = Math.max(0, Math.round(Number(m) || 0));
+    if (m < 1) return '0 min';
+    if (m < 60) return m + ' min';
+    var h = Math.floor(m / 60), r = m % 60;
+    return r === 0 ? h + ' h' : h + ' h ' + (r < 10 ? '0' : '') + r;
+  }
+
+  function smartPhrase(d) {
+    var subjects = (d && Array.isArray(d.subjects) ? d.subjects : [])
+      .filter(function (s) { return (s.sectionsCount || 0) > 0; })
+      .slice()
+      .sort(function (a, b) { return (b.minutes || 0) - (a.minutes || 0); });
+    var nS = (d && d.summary && d.summary.totalSections) || 0;
+    if (subjects.length === 0 || nS === 0) {
+      return { html: 'Ajoute ton premier cours dans <em>Résumé</em> — l\'IA le classe pour toi.', cta: 'Ouvrir le Résumé', href: 'arv-progress.html' };
+    }
+    var top = subjects[0];
+    var lac = d.lacune || null;
+    // ✅ v8.61a — PRÉCISION : quand la carte intelligente connaît la
+    // SECTION exacte à travailler (sectionId renvoyé par getSmartCard),
+    // la cta ouvre DIRECTEMENT cette section — plus de clics en trop,
+    // plus d'ambiguïté sur le choix matière/chapitre/section.
+    var lacHref = null;
+    if (lac && lac.subject && lac.id) {
+      lacHref = (lac.sectionId)
+        ? 'arv-progress.html#/section/' + lac.subject + '/' + lac.id + '/' + lac.sectionId
+        : 'arv-progress.html#/chapter/' + lac.subject + '/' + lac.id;
+    }
+    var lacCta = lac ? ('Reprendre ' + (lac.sectionTitle || lac.title)) : '';
+    // ✅ v8.46a — phrases COURTES (carte plus petite, moins d\'éléments) :
+    // l\'essentiel tient en 1-2 lignes, la cta porte l\'action précise.
+    if (lac && lac.subject && lac.id) {
+      if ((lac.studyMinutes || 0) < 5) {
+        return {
+          html: 'Ton temps va surtout à ' + esc(top.label) + ' — <em>' + esc(lac.title) + '</em> attend encore : c\'est ta lacune du moment.',
+          cta: lacCta,
+          href: lacHref
+        };
+      }
+      return {
+        html: '<em>' + esc(lac.title) + '</em> en ' + esc(lac.subjectLabel) + ' est ta lacune — ' + esc(fmtMinLocal(lac.studyMinutes)) + ' pour ' + lac.sectionsCount + ' section' + (lac.sectionsCount > 1 ? 's' : '') + '. Un point à revoir.',
+        cta: lacCta,
+        href: lacHref
+      };
+    }
+    return { html: 'Temps bien réparti sur ' + subjects.length + ' matière' + (subjects.length > 1 ? 's' : '') + ' — chaque chapitre compte.', cta: 'Ouvrir le Résumé', href: 'arv-progress.html' };
+  }
+
+  /* ✅ v8.51a — CARTE EN DUR : la carte « Ton parcours » de l'index est
+     ÉCRITE STATIQUEMENT dans index.html (squelette + styles ps-*). Cette
+     fonction ne RECONSTRUIT plus jamais le DOM : elle MET À JOUR les
+     valeurs du squelette (puce examen, phrase, temps, trait, %, cta) —
+     plus aucun re-rendu visible, la carte ne « charge » plus. Les données
+     restent vivantes : cache local puis getSmartCard (Firebase) en fond. */
+  var __psHref = 'arv-progress.html';
+
+  /* ✅ cible adaptative de la carte (multi-niveaux) :
+     « ton examen national » (Terminale), « le BEPC » (3ᵉ/4ᵉ), « ta licence » (L1-L3),
+     « ton objectif » (6ᵉ/5ᵉ/classe libre) — via arvexa-classes.js. */
+  function goalTargetSafe() {
+    try {
+      var CL = window.ARVEXA_CLASSES;
+      var up = window.ARVEXA_USER_PROFILE || {};
+      if (CL && CL.goalTarget && (up.classId || up.customClass)) return CL.goalTarget(up.classId);
+    } catch (e) {}
+    return 'ton objectif';
+  }
+
+  /* ✅ v8.82 — la puce de droite affiche la CLASSE de l'élève (demande
+     propriétaire : « au lieu de mettre l'objectif on va décrire la classe »). */
+  function classLabelSafe() {
+    try {
+      var CL = window.ARVEXA_CLASSES;
+      var up = window.ARVEXA_USER_PROFILE || {};
+      if (CL && CL.full && (up.classId || up.customClass)) {
+        return CL.full(up.classId, up.customClass || '', up.series || '');
+      }
+    } catch (e) {}
+    return 'Ta classe';
+  }
+
+  /* ✅ v8.55a — garde « examen national » : TRUE seulement pour les
+     classes qui ont un vrai examen national — même logique que la
+     carte intelligente (isLegacy + exam). Évite tout compte à rebours hors examen
+     pour une licence, une 6ᵉ ou une classe libre. */
+  function hasExamSafe() {
+    try {
+      var CLx = window.ARVEXA_CLASSES;
+      var uPx = window.ARVEXA_USER_PROFILE || {};
+      if (CLx && uPx.classId) return (CLx.isLegacy && CLx.isLegacy(uPx.classId)) ? true : !!CLx.exam(uPx.classId);
+    } catch (e) {}
+    return true;
+  }
+
+  /* ✅ v9.7 — INSTANTANÉ DE PEINTURE (carte « FIXE ») — demande du
+     propriétaire : « la carte ton parcours, à chaque fois qu'on revient à
+     l'accueil ça se charge ; on va rendre la carte fixe, ça ne bouge pas —
+     mais les données changent bien sûr ».
+     PRINCIPE : chaque peinture mémorise le rendu EXACT (chaînes déjà
+     calculées). Au retour sur l'accueil — chargement complet OU navigation
+     SPA — un script inline de index.html applique cet instantané PENDANT
+     le parse du body : la carte naît avec ses vraies valeurs (plus jamais
+     « Ton parcours se prépare… » ni de saut de hauteur), puis les données
+     vivantes (cache local + getSmartCard) la repeignent derrière, sans
+     reconstruction du DOM. */
+  var PAINT_KEY = 'arv_parcours_paint_v1';
+
+  function savePaintSnapshot(d, ph, pct, lacT) {
+    var byId = function (id) { return document.getElementById(id); };
+    try {
+      localStorage.setItem(PAINT_KEY, JSON.stringify({
+        uid: __smartUid(), at: Date.now(),
+        examTxt: (byId('psExamTxt') || {}).textContent || '',
+        phrase: ph.html || '',
+        time: (byId('psStatTime') || {}).textContent || '',
+        streak: (byId('psStatStreak') || {}).textContent || '',
+        sections: (byId('psStatSections') || {}).textContent || '',
+        bar: (pct != null ? pct : 0),
+        pct: (pct != null ? pct + ' %' : ''),
+        lacV: !!(d && d.lacune && d.lacune.title),
+        lacT: lacT || '',
+        cta: ph.cta || '',
+        href: ph.href || 'arv-progress.html'
+      }));
+    } catch (e) {}
+  }
+
+  function applyPaintSnapshot() {
+    var el = document.getElementById('parcoursCard');
+    if (!el) return false;
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(PAINT_KEY) || 'null'); } catch (e) {}
+    if (!d || typeof d !== 'object' || !d.phrase) return false;
+    var uid = __smartUid();
+    if (d.uid && uid && d.uid !== uid) return false; /* autre compte : jamais adopté */
+    var byId = function (id) { return document.getElementById(id); };
+    var examTxt = byId('psExamTxt'), examEl = byId('psExam');
+    if (examTxt && d.examTxt) examTxt.textContent = d.examTxt;
+    if (examEl && d.examTxt) examEl.style.display = '';
+    var phrase = byId('psPhrase');
+    if (phrase && d.phrase) phrase.innerHTML = d.phrase;
+    var stT = byId('psStatTime'); if (stT && d.time) stT.textContent = d.time;
+    var stS = byId('psStatStreak'); if (stS && d.streak) stS.textContent = d.streak;
+    var stN = byId('psStatSections'); if (stN && d.sections) stN.textContent = String(d.sections);
+    var fill = byId('psBarFill'); if (fill && d.bar != null) fill.style.width = d.bar + '%';
+    var pctEl = byId('psPct');
+    if (pctEl && d.pct) { pctEl.textContent = d.pct; pctEl.style.display = ''; }
+    var lacEl = byId('psLacune'), lacTxt = byId('psLacuneTxt');
+    if (lacEl) lacEl.classList.toggle('ps-on', !!d.lacV);
+    if (lacTxt && d.lacV && d.lacT) lacTxt.textContent = d.lacT;
+    var ctaTxt = byId('psCta'); if (ctaTxt && d.cta) ctaTxt.textContent = d.cta;
+    if (d.href) __psHref = d.href;
+    return true;
+  }
+  window.ARVEXA_PARCOURS_SNAPSHOT = { apply: applyPaintSnapshot };
+  /* ✅ v9.7 — TRUE si le dernier rendu connu a été appliqué à cette carte :
+     quand le cache intelligent local est vide (autre appareil, cache
+     purgé…), on ne JAMAIS repeindre par-dessus avec la phrase d'accueil
+     par défaut — la carte reste FIXE avec ses vraies valeurs, les données
+     fraîches de getSmartCard prendront le relais. */
+  var __psSnapApplied = false;
+
+  function updateSmartCard(el, d) {
+    if (!el) return;
+    /* ✅ v9.7 — CARTE FIXE : aucune donnée locale ET un instantané déjà
+       appliqué → on ne touche à rien (pas de retour à « Ton parcours se
+       prépare… » qui ferait « recharger » la carte au retour accueil). */
+    if (!d && __psSnapApplied) return;
+    var ph = smartPhrase(d || {});
+    var study = (d && d.study) || {};
+    var summary = (d && d.summary) || {};
+    var lac = (d && d.lacune) || null;
+    var pct = M ? Math.round(doneCount() / Math.max(1, M.steps.length) * 100) : null;
+    var byId = function (id) { return document.getElementById(id); };
+
+    /* ✅ v8.82 — titre FIGÉ : « Ton parcours » (plus d'objectif variable). */
+    var target = goalTargetSafe();
+    var titleEl = byId('parcoursTitle');
+    if (titleEl) titleEl.textContent = '🧭 Ton parcours';
+    var cap = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
+
+    /* Puce cible — jours affichés SEULEMENT pour les classes à examen
+       national : le compte à rebours n'a pas de sens pour une
+       licence ou une classe libre. */
+    var days = daysToExam();
+    var hasExam = true;
+    try {
+      var CLx = window.ARVEXA_CLASSES;
+      var uPx = window.ARVEXA_USER_PROFILE || {};
+      if (CLx && uPx.classId) hasExam = (CLx.isLegacy && CLx.isLegacy(uPx.classId)) ? true : !!CLx.exam(uPx.classId);
+    } catch (eH) {}
+    var examEl = byId('psExam'), examTxt = byId('psExamTxt');
+    /* ✅ v8.82 — la puce de droite décrit la CLASSE de l'élève. */
+    if (examTxt) examTxt.textContent = classLabelSafe();
+    if (examEl) examEl.style.display = '';
+
+    var phrase = byId('psPhrase');
+    if (phrase) phrase.innerHTML = ph.html;
+
+    /* ✅ v8.53a — rangée de stats en dur (temps total · série · sections) */
+    var stT = byId('psStatTime');
+    if (stT) stT.textContent = study.totalLabel || fmtMinLocal(study.totalMinutes || 0);
+    var stS = byId('psStatStreak');
+    if (stS) {
+      /* ✅ v9.6 — SÉRIE FIDÈLE (bugs signalés : « ça ne fonctionne pas comme
+         il faut ») : le MAXIMUM entre la série SERVEUR (activité réelle
+         multi-appareils, getDashboard → d.streak.current) et la série LOCALE
+         du module multi-appareils. Jamais 0 si l'élève a bossé.
+         ✅ v9.8 — AFFICHAGE STABLE : la règle unique ARVEXA_STREAK.display
+         (max serveur/local) est partagée par TOUTES les pages — le compteur
+         ne peut plus basculer d'une source à l'autre ni retomber à « … »
+         pendant une session. */
+      var sSrv = 0;
+      try { sSrv = Math.max(0, Math.floor(Number((d && d.streak && (d.streak.current || d.streak.count)) || 0))); } catch (eS0) {}
+      var sTxt = '';
+      try {
+        if (window.ARVEXA_STREAK && typeof window.ARVEXA_STREAK.display === 'function') {
+          sTxt = window.ARVEXA_STREAK.display(sSrv) + ' j';
+        } else {
+          var sLoc = ((window.ARVEXA_STREAK && window.ARVEXA_STREAK.get().count) || 0);
+          sTxt = Math.max(sSrv, sLoc) + ' j';
+        }
+      } catch (eS1) { sTxt = sSrv + ' j'; }
+      stS.textContent = sTxt;
+    }
+    var stN = byId('psStatSections');
+    if (stN) stN.textContent = String(summary.totalSections || 0);
+
+    var fill = byId('psBarFill');
+    if (fill) fill.style.width = (pct != null ? pct : 0) + '%';
+    var pctEl = byId('psPct');
+    if (pctEl) {
+      /* ✅ v9.7 — plus de display:none : la carte garde SA structure
+         constante (fixe), seule la valeur change. */
+      pctEl.textContent = pct != null ? pct + ' %' : '—';
+      pctEl.style.display = '';
+    }
+
+    /* ✅ v8.53a — chip LACUNE (détectée par getSmartCard : le chapitre qui
+       reçoit le moins de temps par section) affiché en dur sur la carte.
+       ✅ v9.7 — CARTE FIXE : la puce réserve DÉSORMAIS sa place
+       (visibility, jamais display:none) → la hauteur de la carte est
+       constante, rien ne « saute » au retour sur l'accueil. */
+    var lacEl = byId('psLacune'), lacTxt = byId('psLacuneTxt');
+    if (lacEl) lacEl.classList.toggle('ps-on', !!(lac && lac.title));
+    var lacT = '';
+    if (lac && lac.title) {
+      lacT = 'Lacune : ' + lac.title
+        + (lac.studyMinutes != null ? ' — ' + fmtMinLocal(lac.studyMinutes) + ' pour ' + (lac.sectionsCount || 0) + ' section' + ((lac.sectionsCount || 1) > 1 ? 's' : '') : '');
+      if (lacTxt) lacTxt.textContent = lacT;
+    }
+
+    var ctaTxt = byId('psCta');
+    if (ctaTxt) ctaTxt.textContent = ph.cta;
+    __psHref = ph.href || 'arv-progress.html';
+    var wrap = byId('psWrap');
+    if (wrap && !wrap.__psBound) {
+      wrap.__psBound = true;
+      wrap.addEventListener('click', function () { window.location.href = __psHref; });
+    }
+
+    /* ✅ v9.7 — mémorise le rendu exact pour la prochaine arrivée sur
+       l'accueil (script inline index.html) — carte fixe, données vivantes. */
+    savePaintSnapshot(d, ph, pct, lacT);
+  }
+
+  function renderIndexCard() {
+    var el = document.getElementById('parcoursCard');
+    injectCss(); /* classes pc-* partagées (inertes sur l'index : le style ps-* y est déjà statique) */
+    if (el) el.classList.add('parcours-card', 'pc-wrap');
+    /* ✅ v9.7 — peinture immédiate du DERNIER rendu connu (aucun « … »,
+       aucune carte qui « se charge ») — puis valeurs du cache local, puis
+       données vivantes getSmartCard en fond. */
+    __psSnapApplied = applyPaintSnapshot();
+    updateSmartCard(el, readSmartCache());
+    /* ✅ v8.51a — PORTE PARCOURS : la carte est peinte (valeurs à jour) →
+       la porte « parcours » du splash peut se fermer. Idempotent. */
+    try { if (window.__arvexaReady) window.__arvexaReady('parcours'); } catch (e) {}
+  }
+
+  /* ---------- rendu page plan (aucune page ne porte #pcApp depuis v8.51a — conservé par sécurité) ---------- */
+  function renderPage() {
+    var root = document.getElementById('pcApp');
+    if (!root) return;
+    injectCss(); /* les classes pc-* partagées (carte étape) sont injectées aussi ici */
+    var cur = currentStep();
+    var pct = Math.round(doneCount() / M.steps.length * 100);
+    var weekNow = cur ? cur.week : (M.steps.length ? M.steps[M.steps.length - 1].week : 1);
+
+    var html = '<section class="pc-hero">'
+      + '<div class="pc-hero-badge"><i class="fas fa-route"></i> Ton parcours vers ' + goalTargetSafe() + '</div>'
+      + '<h1 class="pc-hero-title">Une seule route, ' + M.steps.length + ' étapes, <em>zéro hésitation</em></h1>'
+      + '<p class="pc-hero-sub">Le programme mêle toutes les matières semaine par semaine jusqu\'à ton objectif. '
+      + 'Valide une étape dès que tu maîtrises son chapitre — le parcours avance, toi aussi.</p>'
+      + classLineHtml()
+      + '<div class="pc-hero-stats">'
+      +   '<div class="pc-stat"><strong>' + doneCount() + '</strong><span>étapes faites</span></div>'
+      +   '<div class="pc-stat"><strong>' + pct + '%</strong><span>du parcours</span></div>'
+      +   '<div class="pc-stat"><strong>S' + weekNow + '</strong><span>semaine actuelle</span></div>'
+      +   '<div class="pc-stat"><strong>' + fmtDate(M.finishDate) + '</strong><span>fin prévue</span></div>'
+      + '</div></section>';
+
+    html += '<section class="pc-current"><h2 class="pc-h2"><i class="fas fa-location-dot"></i> Ton étape maintenant</h2>'
+      + '<div class="pc-card">' + (cur ? stepCardHtml(cur) : doneBannerHtml()) + '</div></section>';
+
+    /* frise par semaines */
+    html += '<section class="pc-timeline"><h2 class="pc-h2"><i class="fas fa-map"></i> Le plan complet</h2>';
+    var byWeek = {};
+    M.steps.forEach(function (s) { (byWeek[s.week] = byWeek[s.week] || []).push(s); });
+    Object.keys(byWeek).map(Number).sort(function (a, b) { return a - b; }).forEach(function (w) {
+      var ms = (M.milestones || []).find(function (m) { return m.week === w; });
+      if (ms) {
+        html += '<a class="pc-milestone" href="' + ms.link + '"><i class="fas fa-stopwatch"></i><span>'
+          + esc(ms.label) + ' — semaine ' + w + '</span><strong>' + fmtDate(ms.date) + '</strong></a>';
+      }
+      html += '<div class="pc-weekblock"><div class="pc-weekhead"><strong>Semaine ' + w + '</strong><span>'
+        + fmtDate(byWeek[w][0].dateStart) + ' → ' + fmtDate(byWeek[w][byWeek[w].length - 1].dateEnd) + '</span></div>';
+      byWeek[w].forEach(function (s) {
+        var st = status(s);
+        var dot = st === 'done' ? '<span class="pc-dot done"><i class="fas fa-check"></i></span>'
+          : st === 'started' ? '<span class="pc-dot started"><i class="fas fa-half-stroke-circle"></i></span>'
+          : '<span class="pc-dot"></span>';
+        html += '<div class="pc-row ' + st + '">' + dot
+          + '<span class="pc-num">' + s.n + '</span>'
+          + '<span class="pc-ico" style="background:' + (M.subjects[s.subject] || {}).color + '"><i class="fas ' + (M.subjects[s.subject] || {}).icon + '"></i></span>'
+          + '<div class="pc-rowmain"><div class="pc-rowtitle">' + esc(s.title) + '</div>'
+          + '<div class="pc-rowsub">' + esc((M.subjects[s.subject] || {}).label) + ' · ~' + s.durationMin + ' min · ' + s.totalSections + ' sections</div></div>'
+          + '<a class="pc-mini" href="' + chapterLink(s) + '"><i class="fas fa-' + (st === 'todo' ? 'play' : 'arrow-right') + '"></i> ' + (st === 'todo' ? 'Commencer' : 'Ouvrir') + '</a>'
+          + '<button class="pc-mini pc-val' + (st === 'done' ? ' on' : '') + '" data-pc-toggle="' + s.n + '" title="Valider / annuler"><i class="fas fa-check"></i></button>'
+          + '</div>';
+      });
+      html += '</div>';
+    });
+    /* ✅ v8.50a — jalon adapté à la classe figée localement (BEPC 2027 pour la 3ᵉ, etc.) */
+    var mGoal = 'Objectif ' + (M.examDate ? new Date(M.examDate).getFullYear() : '');
+    try {
+      var mCl = window.ARVEXA_CLASSES || null;
+      var mProf = window.ARVEXA_USER_PROFILE || {};
+      if (mCl && mCl.goal && mProf.classId) {
+        mGoal = mCl.goal(mProf.classId, M.examDate ? new Date(M.examDate).getFullYear() : null);
+      }
+    } catch (mE) {}
+    html += '<a class="pc-milestone exam" href="index.html"><i class="fas fa-graduation-cap"></i><span>' + mGoal + ' — le grand jour</span><strong>'
+      + fmtDate(M.examDate) + '</strong></a></section>';
+
+    /* matières (accès complet conservé) */
+    html += '<section class="pc-subjects" id="matieres"><h2 class="pc-h2"><i class="fas fa-book"></i> Toutes les matières</h2>'
+      + '<p class="pc-note">Le parcours décide de l\'ordre — mais garde la main : ouvre une matière librement.</p><div class="pc-subjgrid">';
+    Object.keys(M.subjects).forEach(function (k) {
+      var s = M.subjects[k];
+      html += '<a class="pc-subjcard" href="arv-progress.html">'
+        + '<span class="pc-ico lg" style="background:' + s.color + '"><i class="fas ' + s.icon + '"></i></span>'
+        + '<strong>' + esc(s.label) + '</strong><span class="pc-subjn">' + s.chapters + ' chapitres</span></a>';
+    });
+    html += '</div></section>'
+      + '<p class="pc-footnote">Plan indicatif généré le ' + fmtDate(M.generated.slice(0, 10)) + ' — v1.0 Modèle A.</p>';
+
+    root.innerHTML = html;
+  }
+
+  /* ---------- interactions ---------- */
+  function onClick(e) {
+    var t = e.target.closest('[data-pc-validate],[data-pc-unvalidate],[data-pc-toggle]');
+    if (!t) return;
+    e.preventDefault();
+    var n = parseInt(t.getAttribute('data-pc-validate') || t.getAttribute('data-pc-unvalidate') || t.getAttribute('data-pc-toggle'), 10);
+    if (isNaN(n)) return;
+    if (t.hasAttribute('data-pc-unvalidate')) {
+      delete validated[n];
+    } else if (t.hasAttribute('data-pc-toggle')) {
+      if (validated[n]) delete validated[n]; else validated[n] = true;
+    } else {
+      validated[n] = true;
+    }
+    saveValidated();
+    renderIndexCard();
+    renderPage();
+  }
+
+  function init(manifest) {
+    M = manifest;
+    loadLocal();
+    document.addEventListener('click', onClick);
+    renderIndexCard();
+    renderPage();
+    // ✅ v8.43 — temps réels de la carte intelligente : au démarrage + à
+    // chaque retour sur l'accueil (visible).
+    setTimeout(fetchSmart, 1200);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') { loadLocal(); renderIndexCard(); renderPage(); setTimeout(fetchSmart, 400); }
+    });
+    /* ✅ v9.6 — COMPTEURS TOUJOURS VIVANTS : la carte du parcours se repeint
+       dès que le tableau de bord serveur arrive (fetchBadgeDashboard diffuse
+       'arvexa-progress-updated' sur l'accueil) et à chaque évolution de la
+       série 🔥 (module arvexa-streak, même depuis un autre onglet). Fini les
+       compteurs restés à 0 alors que les données sont déjà là. */
+    window.addEventListener('arvexa-progress-updated', function () {
+      loadLocal();
+      renderIndexCard();
+    });
+    window.addEventListener('arvexa-streak-change', function () {
+      loadLocal();
+      renderIndexCard();
+    });
+  }
+
+  function boot() {
+    fetch('parcours.json', { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(init)
+      .catch(function (err) {
+        console.warn('[parcours] manifest indisponible :', err);
+        // ✅ v8.43 — même sans le manifest, la carte INTELLIGENTE reste
+        // fonctionnelle (cache local + getSmartCard) : seul le trait de
+        // progression du plan officiel disparaît.
+        M = null;
+        renderIndexCard();
+        setTimeout(fetchSmart, 800);
+      });
+  }
+
+  /* ✅ v8.34 — quand le profil arrive (index.html), la carte affiche
+     immédiatement la vraie classe, sans attendre un re-rendu. */
+  window.addEventListener('arvexa:profile', function () {
+    renderIndexCard(); // ✅ v8.43 — la carte intelligente n'a pas besoin du manifest
+    if (!M) return;
+    renderPage();
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+
+</script>
+<script>
+/* ✅ v10.5 — arvexa-vivant.js injecté directement dans la page (fichier supprimé, demande du propriétaire) */
+/* ═══════════════════════════════════════════════════════════════════
+   ARVEXA SCHOOL — ARVEXA-VIVANT.JS — v8.80 (neutralisé)
+   ═══════════════════════════════════════════════════════════════════
+   Historique : chargeait le moteur de sons arvexa-sound.js (mascotte
+   retirée en v1.4). Ce fichier n'existe plus : le charger provoquait
+   une erreur 404 sur CHAQUE page (une requête morte qui ralentit
+   l'ouverture). Le chargeur est donc devenu un no-op silencieux.
+   Pour réactiver un moteur de sons un jour : créer arvexa-sound.js
+   puis remettre l'appel load('arvexa-sound.js') ci-dessous.
+   ═══════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.__ARVEXA_VIVANT__) return;
+  window.__ARVEXA_VIVANT__ = true;
+  /* v8.80 — aucun chargement : rien à sonner, zéro requête morte. */
+})();
+
+</script>
 <script src="arvexa-modal.js" defer></script>
 <!-- ⚡ v8.56a — capture du code parrainage ?ref=CODE (30 jours, lue à l'inscription) -->
 <script>
